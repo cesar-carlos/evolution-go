@@ -4,15 +4,12 @@
 
 **Gateway de API WhatsApp de alta performance desenvolvido em Go**
 
-[![Documentação: 100%](https://img.shields.io/badge/Documenta%C3%A7%C3%A3o-100%25-success?style=flat-square)]()
-[![Endpoints: 79](https://img.shields.io/badge/Endpoints-79-blue?style=flat-square)]()
-[![Guias: 30](https://img.shields.io/badge/Guias-30-informational?style=flat-square)]()
 
 </div>
 
 ---
 
-Bem-vindo à documentação oficial do Evolution GO! Aqui você encontrará guias completos, referências de API e melhores práticas para integrar o WhatsApp às suas aplicações de forma profissional e escalável.
+Esta wiki reúne os guias do projeto e os complementos do fork cesar-carlos. Comece pelo [índice do fork](../README.md) para distinguir contrato implementado, homologação e registros de produção. A cobertura não é apresentada como completa; consulte as [lacunas conhecidas](../fork/DOCUMENTATION-REVIEW.md).
 
 ## 🚀 Começo Rápido
 
@@ -26,6 +23,7 @@ Bem-vindo à documentação oficial do Evolution GO! Aqui você encontrará guia
 ## 📖 O que você quer fazer?
 
 ### Enviar Mensagens
+- [Enviar botões, listas e carrossel](./guias-api/api-interactive.md)
 - [Enviar texto, imagens e documentos](./guias-api/api-messages.md)
 - [Criar enquetes interativas](./guias-api/api-messages.md#enviar-enquete)
 - [Enviar localizações e contatos](./guias-api/api-messages.md#enviar-localização)
@@ -73,21 +71,22 @@ Entenda como o Evolution GO funciona por dentro.
 
 ### 📡 API Reference
 
-Referência completa de todos os endpoints disponíveis.
+Guias por domínio. A [referência de rotas](./referencia/api-reference.md) foi conferida com o código; os exemplos detalhados podem ter lacunas registradas na revisão.
 
-| API | Endpoints | Descrição |
-|-----|-----------|-----------|
-| [**Overview**](./guias-api/api-overview.md) | - | Visão geral da API REST |
-| [**Instâncias**](./guias-api/api-instances.md) | 16 | Criar, conectar, gerenciar instâncias |
-| [**Mensagens**](./guias-api/api-messages.md) | 16 | Enviar texto, mídia, enquetes, stickers |
-| [**Usuários**](./guias-api/api-user.md) | 13 | Perfil, contatos, privacidade, bloqueio |
-| [**Grupos**](./guias-api/api-groups.md) | 11 | Criar e administrar grupos |
-| [**Chats**](./guias-api/api-chats.md) | 7 | Pin, archive, mute, histórico |
-| [**Labels**](./guias-api/api-labels.md) | 6 | Etiquetar chats e mensagens |
-| [**Chamadas**](./guias-api/api-call.md) | 1 | Rejeitar chamadas recebidas |
-| [**Comunidades**](./guias-api/api-community.md) | 3 | Criar e gerenciar comunidades |
-| [**Newsletters**](./guias-api/api-newsletter.md) | 6 | Canais do WhatsApp |
-| [**Webhooks**](./guias-api/api-webhooks.md) | - | Configurar eventos em tempo real |
+| API | Descrição |
+|-----|-----------|
+| [**Overview**](./guias-api/api-overview.md) | Visão geral da API REST |
+| [**Instâncias**](./guias-api/api-instances.md) | Criar, conectar, gerenciar instâncias |
+| [**Mensagens**](./guias-api/api-messages.md) | Enviar texto, mídia, enquetes, stickers |
+| [**Interativos**](./guias-api/api-interactive.md) | Botões, listas, carrossel e limites de homologação |
+| [**Usuários**](./guias-api/api-user.md) | Perfil, contatos, privacidade, bloqueio |
+| [**Grupos**](./guias-api/api-groups.md) | Criar e administrar grupos |
+| [**Chats**](./guias-api/api-chats.md) | Pin, archive, mute, histórico |
+| [**Labels**](./guias-api/api-labels.md) | Etiquetar chats e mensagens |
+| [**Chamadas**](./guias-api/api-call.md) | Rejeitar chamadas recebidas |
+| [**Comunidades**](./guias-api/api-community.md) | Criar e gerenciar comunidades |
+| [**Newsletters**](./guias-api/api-newsletter.md) | Canais do WhatsApp |
+| [**Webhooks**](./recursos-avancados/events-system.md) | Configurar eventos em tempo real |
 
 ### 🚀 Recursos Avançados
 
@@ -125,7 +124,7 @@ Consulta rápida para desenvolvedores.
 
 | Documento | Descrição |
 |-----------|-----------|
-| [**API Reference**](./referencia/api-reference.md) | Todos os 79 endpoints em uma página |
+| [**API Reference**](./referencia/api-reference.md) | Rotas por domínio e autenticação |
 | [**Environment Variables**](./referencia/environment-variables.md) | Lista completa de variáveis de ambiente |
 | [**Error Codes**](./referencia/error-codes.md) | Códigos HTTP e erros da aplicação |
 | [**FAQ**](./referencia/faq.md) | Perguntas frequentes e soluções |
@@ -140,10 +139,10 @@ Consulta rápida para desenvolvedores.
 - **Problemas técnicos?** Veja o guia de [Debugging](./desenvolvimento/debugging.md)
 
 ### 🔗 Links Importantes
-- 🌐 [Repositório Oficial](https://git.evoai.app/Evolution/evolution-go)
+- 🌐 [Repositório Oficial](https://github.com/evolution-foundation/evolution-go)
 - 📚 [Biblioteca Whatsmeow](https://github.com/tulir/whatsmeow)
-- 🔧 [API Swagger](http://localhost:4000/swagger/index.html) (quando servidor estiver rodando)
-- 🐛 [Reportar Issues](https://git.evoai.app/Evolution/evolution-go/issues)
+- 🔧 [API Swagger](http://localhost:8080/swagger/index.html) (quando servidor estiver rodando)
+- 🐛 [Reportar Issues](https://github.com/evolution-foundation/evolution-go/issues)
 
 ### 💬 Suporte
 - **Issues técnicos**: Abra uma issue no repositório
@@ -152,7 +151,7 @@ Consulta rápida para desenvolvedores.
 
 ## 🎯 Recursos Principais
 
-- ✅ **79 endpoints** REST documentados
+- Referência de rotas REST conferida com o código
 - ✅ **Multi-instância** - Gerencie múltiplas contas WhatsApp
 - ✅ **Multi-device** - Suporte WhatsApp Multi-Device nativo
 - ✅ **Eventos em tempo real** - Webhooks, RabbitMQ, NATS, WebSocket
@@ -164,7 +163,8 @@ Consulta rápida para desenvolvedores.
 
 <div align="center">
 
-**Mantido por EvoAI Services** • **Versão da Documentação: 1.0.0**
+Documentação original de EvoAI Services, revisada neste fork.
+Versão do código: [VERSION](../../VERSION); revisão e limites: [registro documental](../fork/DOCUMENTATION-REVIEW.md).
 
 [⬆️ Voltar ao topo](#-documentação-evolution-go)
 

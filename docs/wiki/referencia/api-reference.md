@@ -1,10 +1,12 @@
 # Referência da API
 
-Referência rápida de endpoints disponíveis na API Evolution GO.
+Referência conferida em 2026-11-29 com [routes.go](../../../pkg/routes/routes.go), na versão indicada em [VERSION](../../../VERSION). A existência de uma rota não comprova homologação no WhatsApp.
+
+Os grupos abaixo cobrem as rotas de negócio desse arquivo. Interfaces, WebSocket, passkey e saúde são descritos separadamente ao final.
 
 ## Autenticação
 
-Todos os endpoints requerem header de autenticação:
+As rotas de negócio abaixo requerem o header `apikey`. A chave global autentica somente as operações administrativas; as demais usam o token da instância. Saúde e interfaces possuem regras próprias.
 
 ```
 apikey: SUA-CHAVE-API
@@ -13,20 +15,24 @@ apikey: SUA-CHAVE-API
 ## Base URL
 
 ```
-http://localhost:4000
+http://localhost:8080
 ```
 
 ---
 
 ## Endpoints por Categoria
 
-### Instâncias (16 endpoints)
+### Instâncias (17 endpoints)
 
 **Gerenciamento (requer GLOBAL_API_KEY):**
 - `POST /instance/create` - Criar nova instância
 - `GET /instance/all` - Listar todas as instâncias
 - `GET /instance/info/:instanceId` - Detalhes da instância
 - `DELETE /instance/delete/:instanceId` - Remover instância
+- `POST /instance/proxy/:instanceId` - Configurar proxy
+- `DELETE /instance/proxy/:instanceId` - Remover proxy
+- `POST /instance/forcereconnect/:instanceId` - Forçar reconexão
+- `GET /instance/logs/:instanceId` - Consultar logs
 
 **Operações (requer token da instância):**
 - `POST /instance/connect` - Iniciar conexão
@@ -36,12 +42,14 @@ http://localhost:4000
 - `POST /instance/disconnect` - Desconectar
 - `POST /instance/reconnect` - Reconectar
 - `DELETE /instance/logout` - Fazer logout
+- `GET /instance/:instanceId/advanced-settings` - Consultar configurações
+- `PUT /instance/:instanceId/advanced-settings` - Atualizar configurações da própria instância
 
 **Documentação completa:** [API de Instâncias](../guias-api/api-instances.md)
 
 ---
 
-### Mensagens (16 endpoints)
+### Mensagens (20 endpoints)
 
 **Envio:**
 - `POST /send/text` - Mensagem de texto
@@ -53,21 +61,25 @@ http://localhost:4000
 - `POST /send/sticker` - Sticker
 - `POST /send/button` - Botões interativos
 - `POST /send/list` - Lista de opções
+- `POST /send/carousel` - Carrossel
+- `POST /send/status/text` - Status de texto
+- `POST /send/status/media` - Status de mídia
 
 **Operações:**
 - `POST /message/react` - Reagir à mensagem
 - `POST /message/markread` - Marcar como lida
+- `POST /message/markplayed` - Marcar áudio como reproduzido
 - `POST /message/edit` - Editar mensagem
 - `POST /message/delete` - Deletar mensagem
 - `POST /message/presence` - Status de presença (digitando/gravando)
 - `POST /message/downloadmedia` - Download de mídia
 - `POST /message/status` - Status de entrega/leitura
 
-**Documentação completa:** [API de Mensagens](../guias-api/api-messages.md)
+**Documentação completa:** [API de Mensagens](../guias-api/api-messages.md) e [interativos](../guias-api/api-interactive.md)
 
 ---
 
-### Usuários (13 endpoints)
+### Usuários (12 endpoints)
 
 - `POST /user/info` - Informações do usuário
 - `POST /user/check` - Verificar número no WhatsApp
@@ -86,7 +98,7 @@ http://localhost:4000
 
 ---
 
-### Grupos (11 endpoints)
+### Grupos (12 endpoints)
 
 - `GET /group/list` - Listar grupos
 - `POST /group/create` - Criar grupo
@@ -99,6 +111,7 @@ http://localhost:4000
 - `POST /group/join` - Entrar via link
 - `POST /group/leave` - Sair do grupo
 - `GET /group/myall` - Grupos do usuário
+- `POST /group/settings` - Atualizar configurações do grupo
 
 **Documentação completa:** [API de Grupos](../guias-api/api-groups.md)
 
@@ -162,11 +175,24 @@ http://localhost:4000
 
 ---
 
+### Resultados de enquetes (1 endpoint)
+
+- `GET /polls/:pollMessageId/results` - Consultar resultados com token da instância
+
 ## Recursos Adicionais
+
+- `GET /server/ok`: saúde sem `apikey`; não comprova conexão de todas as sessões.
+- `/manager` e `/sender`: interfaces; [Sender e autenticação](../../fork/SENDER.md).
+- `GET /sender/session` e `GET /sender/resolve-lids`: token da instância.
+- `GET /sender/ws`: autenticação específica documentada no Sender.
+- `GET /ws`: usa `GLOBAL_API_KEY` no parâmetro `token`, com `instanceId`; não confundir com o WebSocket do Sender.
+- `/passkey-ceremony/:token`: cerimônia protegida por token temporário, sem `apikey`; veja [passkey](../guias-api/passkey-pairing.md).
+
+A porta dos exemplos é a de `.env.example` (8080). O Compose raiz usa 8081 quando `SERVER_PORT` não está definido. Ajuste à configuração efetiva.
 
 ### Documentação Interativa
 
-- **Swagger UI**: http://localhost:4000/swagger/index.html (quando servidor estiver rodando)
+- **Swagger UI**: http://localhost:8080/swagger/index.html (quando servidor estiver rodando)
 - Teste endpoints diretamente no navegador
 - Visualize payloads de request/response
 - Documentação completa com exemplos
@@ -179,6 +205,4 @@ http://localhost:4000
 
 ---
 
-**Total de endpoints disponíveis: 79**
-
-**Documentação Evolution GO v1.0**
+As contagens por categoria excluem interfaces, assets, WebSocket, saúde e passkey. Consulte o [índice da documentação](../../README.md) e as [lacunas da revisão](../../fork/DOCUMENTATION-REVIEW.md).

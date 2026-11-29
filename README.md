@@ -3,6 +3,7 @@
 > endosso da Evolution Foundation. As informações e atribuições do projeto original
 > são preservadas abaixo.
 >
+> [Índice da documentação](docs/README.md) ·
 > [Manutenção e decisões](docs/fork/MAINTENANCE.md) ·
 > [Inventário das correções](docs/fork/PATCHES.md) ·
 > [Releases do fork](https://github.com/cesar-carlos/evolution-go/releases) ·
@@ -39,8 +40,12 @@ docker pull ghcr.io/cesar-carlos/evolution-go@sha256:8f1771b2dd75e7f07b57d42550d
 
 O Compose raiz aceita `EVOLUTION_IMAGE` com essa referência completa. Consulte
 [.env.example](.env.example) para configuração e o guia de manutenção para
-homologação, atualizações e reversão. Listas/botões foram adaptados nesta versão;
-a homologação de exibição e cliques no WhatsApp permanece pendente.
+homologação, atualizações e reversão. A homologação móvel da F-028, realizada em
+2026-11-18 na **0.7.3-cesar.3**, confirmou uma lista com uma opção e um carrossel
+com dois cards, com as três respostas recebidas pela API. Consulte o
+[registro e seus limites](docs/fork/INTERACTIVE-COMPATIBILITY.md#homologação-móvel-de-f-028--2026-11-18):
+esse resultado não comprova todas as combinações de botões, mídias ou clientes
+Android/iOS/Web/Desktop, nem a entrega a consumidores externos.
 
 [Release publicada](https://github.com/cesar-carlos/evolution-go/releases/tag/v0.7.2-cesar.1) ·
 [Registro da verificação pública](docs/fork/releases/v0.7.2-cesar.1.json).
@@ -195,14 +200,17 @@ http://localhost:8080/swagger/index.html
 
 ### Key Endpoints
 
+Use `GLOBAL_API_KEY` for instance creation/deletion and the instance token for
+QR, status and sending. See the [route reference](docs/wiki/referencia/api-reference.md).
+
 | Method | Endpoint | Description |
 |---|---|---|
 | `POST` | `/instance/create` | Create WhatsApp instance |
-| `GET` | `/instance/{name}/qrcode` | Get QR code for pairing |
-| `POST` | `/message/sendText` | Send text message |
-| `POST` | `/message/sendMedia` | Send media message |
-| `GET` | `/instance/{name}/status` | Get instance status |
-| `DELETE` | `/instance/{name}` | Delete instance |
+| `GET` | `/instance/qr` | Get QR code using the instance token |
+| `POST` | `/send/text` | Send text message |
+| `POST` | `/send/media` | Send media message |
+| `GET` | `/instance/status` | Get instance status |
+| `DELETE` | `/instance/delete/:instanceId` | Delete instance |
 
 ---
 
@@ -233,7 +241,7 @@ evolution-go/
 
 | Component | Technology |
 |---|---|
-| Language | Go 1.24+ |
+| Language | Go version declared in [go.mod](go.mod) (currently 1.26.0) |
 | HTTP framework | Gin |
 | WhatsApp | [whatsmeow](https://github.com/tulir/whatsmeow) |
 | Database | PostgreSQL |

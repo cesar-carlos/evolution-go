@@ -150,8 +150,9 @@ este guia não autoriza iniciar serviços de produção durante testes da manute
 Os checks automatizados não usam licença, WhatsApp, banco de produção nem credenciais
 reais. Smoke checks conferem os recursos da imagem e executam apenas `server -h`.
 Homologação funcional deve registrar versão/digest, ambiente e resultados para sessões,
-consultas, menções, eventos, configurações e isolamento. Renderização/cliques de
-listas/botões e comportamento em aparelhos continuam pendências próprias.
+consultas, menções, eventos, configurações e isolamento. A [homologação móvel de F-028](INTERACTIVE-COMPATIBILITY.md#homologação-móvel-de-f-028--2026-11-18)
+cobre somente o cenário registrado de lista e carrossel; outras combinações de
+botões, mídia e clientes exigem validação própria.
 
 Antes de implantar, registre o digest anterior e revise migrações de aplicação,
 whatsmeow e formato de sessões. Voltar a imagem não desfaz migrações. Se o banco não

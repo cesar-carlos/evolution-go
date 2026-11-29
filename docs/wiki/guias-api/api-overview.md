@@ -1,19 +1,19 @@
 # Visão Geral da API
 
-Guia completo para usar a API REST do Evolution GO.
+Visão geral da API REST do Evolution GO. Consulte a [referência de rotas](../referencia/api-reference.md) para a lista conferida com o código e o [índice do fork](../../README.md) para limites e homologações.
 
 ## Base URL
 
 ```
-http://localhost:4000
+http://localhost:8080
 ```
 
 ## Autenticação
 
-Todas as requisições precisam do header `apikey`:
+As rotas de negócio autenticadas usam o header `apikey`. Saúde, interfaces, WebSocket e passkey têm regras próprias descritas na referência de rotas:
 
 ```bash
-curl -H "apikey: SUA-CHAVE-API" http://localhost:4000/endpoint
+curl -H "apikey: SUA-CHAVE-API" http://localhost:8080/endpoint
 ```
 
 **Tipos de API Key**:
@@ -31,7 +31,7 @@ Content-Type: application/json
 ### Exemplo de Requisição
 
 ```bash
-curl -X POST http://localhost:4000/instance/create \
+curl -X POST http://localhost:8080/instance/create \
   -H "Content-Type: application/json" \
   -H "apikey: GLOBAL_API_KEY" \
   -d '{
@@ -98,6 +98,7 @@ Enviar e gerenciar mensagens
 - `POST /send/poll` - Enquete
 - `POST /send/button` - Botões interativos
 - `POST /send/list` - Lista de opções
+- `POST /send/carousel` - Carrossel; veja [interativos](api-interactive.md)
 
 ### Gerenciar Mensagens
 Interagir com mensagens enviadas/recebidas
@@ -203,7 +204,7 @@ O Evolution GO formata automaticamente números quando necessário.
 
 ## Paginação
 
-Endpoints que retornam listas suportam paginação:
+Não existe paginação uniforme para todas as rotas. Consulte os parâmetros do endpoint; não presuma suporte ao exemplo genérico abaixo:
 
 ```bash
 GET /endpoint?page=1&limit=50
@@ -211,10 +212,10 @@ GET /endpoint?page=1&limit=50
 
 ## WebSocket
 
-Para receber eventos em tempo real via WebSocket:
+O WebSocket global exige `GLOBAL_API_KEY` em `token` e o identificador da instância em `instanceId`. Não use o token da instância nesse endpoint. O [Sender](../../fork/SENDER.md) possui autenticação própria. Evite registrar URLs com credenciais:
 
 ```
-ws://localhost:4000/ws?token=SUA-CHAVE-API&instanceId=minha-instancia
+ws://localhost:8080/ws?token=SUA-CHAVE-API&instanceId=minha-instancia
 ```
 
 ## Webhooks
@@ -229,16 +230,14 @@ Eventos serão enviados via POST para a URL configurada.
 
 ## Rate Limiting
 
-Atualmente não há rate limiting configurado, mas é recomendado:
-- Máximo 50 requisições por segundo por instância
-- Aguarde resposta antes de enviar próxima mensagem
+Não há uma taxa universal de envio homologada. O fork possui cooldown por instância após `rate-overlimit` e cache de `/user/info`; consulte F-031/F-032 no [inventário](../../fork/PATCHES.md). Não interprete esses mecanismos como autorização para 50 requisições por segundo. Respeite erros e prazos retornados; não repita envios de resultado incerto.
 
 ## Swagger/OpenAPI
 
 Documentação interativa disponível em:
 
 ```
-http://localhost:4000/swagger/index.html
+http://localhost:8080/swagger/index.html
 ```
 
 Recursos do Swagger:
@@ -253,7 +252,7 @@ Recursos do Swagger:
 
 ```bash
 # 1. Criar instância (usa GLOBAL_API_KEY)
-curl -X POST http://localhost:4000/instance/create \
+curl -X POST http://localhost:8080/instance/create \
   -H "Content-Type: application/json" \
   -H "apikey: GLOBAL_API_KEY" \
   -d '{
@@ -262,7 +261,7 @@ curl -X POST http://localhost:4000/instance/create \
   }'
 
 # 2. Conectar (usa token da instância)
-curl -X POST http://localhost:4000/instance/connect \
+curl -X POST http://localhost:8080/instance/connect \
   -H "Content-Type: application/json" \
   -H "apikey: token-vendas-123" \
   -d '{
@@ -270,14 +269,14 @@ curl -X POST http://localhost:4000/instance/connect \
   }'
 
 # 3. Ver QR Code (usa token da instância)
-curl -X GET http://localhost:4000/instance/qr \
+curl -X GET http://localhost:8080/instance/qr \
   -H "apikey: token-vendas-123"
 ```
 
 ### Enviar Mensagem com Mídia
 
 ```bash
-curl -X POST http://localhost:4000/send/media \
+curl -X POST http://localhost:8080/send/media \
   -H "Content-Type: application/json" \
   -H "apikey: token-vendas-123" \
   -d '{
@@ -291,7 +290,7 @@ curl -X POST http://localhost:4000/send/media \
 ### Criar Grupo
 
 ```bash
-curl -X POST http://localhost:4000/group/create \
+curl -X POST http://localhost:8080/group/create \
   -H "Content-Type: application/json" \
   -H "apikey: token-vendas-123" \
   -d '{
