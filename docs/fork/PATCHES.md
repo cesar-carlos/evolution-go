@@ -832,3 +832,37 @@ e sessões com checksums e restauração de teste aprovados antes da implantaç�
 API saudável, HTTP 200, 38 instâncias e as mesmas 20 conectadas; configurações
 e volumes preservados. NATS continua desabilitado globalmente e por instância,
 com URL vazia. Entrega real ao broker permanece não homologada.
+
+## F-033 — Timeout e cancelamento do producer webhook
+
+- Estado: `local`; revisão em 2026-11-29 sobre main `fc42f83`, base oficial 0.7.3.
+- Implementação: branch `codex/f033-webhook-lifecycle`; release e implantação pendentes.
+- Revisão do [PR #32](https://github.com/cesar-carlos/evolution-go/pull/32): fechamento
+  dos producers movido para depois do encerramento de HTTP/sessões, preservando
+  admissão de eventos durante a drenagem. Corrige o apontamento do Bugbot sobre
+  fechamento antecipado de webhook/NATS; entregas ainda pendentes são canceladas.
+- Problema: HTTP sem timeout, resposta sem limite, espera de retry não cancelável
+  e goroutines sem encerramento ou limite de concorrência.
+- Correção: cliente reutilizado com timeout de 10s, orçamento de 3min por destino,
+  até 5 tentativas com espera cancelável de 30s e 64 entregas simultâneas; shutdown
+  cancela e aguarda workers. Resposta limitada a 64KiB e removida dos logs, junto
+  da URL/erro bruto. Dispatcher distingue agendamento de entrega.
+- Contrato: payloads/destinos/filtros preservados; erros permanentes não são
+  repetidos. Saturação rejeita a chamada inteira sem fila/replay. Sem novo env,
+  migração de banco ou mudança de API HTTP. O construtor Go retorna o producer
+  concreto para permitir `Close`, mantendo implementação de `Producer`.
+- Evidências: `pkg/events/webhook/webhook_producer_test.go`; timeout de headers/body,
+  retries, cancelamento, orçamento total, destinos, capacidade e concorrência.
+- Limitações e migração: [entrega webhook](WEBHOOK-DELIVERY.md). Resultado incerto
+  pode gerar duplicidade; não há persistência ou homologação em produção.
+- Retirada: upstream equivalente preserva contratos e oferece timeout, recursos
+  limitados e shutdown cancelável, comprovados pelas mesmas regressões.
+
+Validação local F-033: Docker Linux, Go 1.26.10 com CGO; `go build ./...`,
+`go test -timeout 5m ./...`, `go vet ./pkg/events/... ./pkg/whatsmeow/... ./cmd/evolution-go/...`
+e `go test -race -timeout 5m ./pkg/events/... ./pkg/whatsmeow/... ./cmd/evolution-go/...`
+aprovados. Na revisão para PR, a suíte final do webhook passou também em 20
+repetições com race detector, incluindo TLS, 2xx com body travado e rejeição
+atômica dos dois destinos por falta de capacidade; vet dos consumidores aprovado.
+Links locais e `git diff --check` aprovados. Sem execução de CI nesta tarefa,
+sem serviços de produção e sem homologação real de entrega a consumidores.

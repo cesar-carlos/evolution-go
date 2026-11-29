@@ -255,7 +255,10 @@ func setupRouter(db *gorm.DB, authDB *sql.DB, sqliteDB *sql.DB, config *config.C
 		websocket_producer.ServeWs(c.Writer, c.Request, instanceId, websocketProducer)
 	})
 
-	return r, whatsmeowService, natsProducer.Close
+	return r, whatsmeowService, func() {
+		webhookProducer.Close()
+		natsProducer.Close()
+	}
 }
 
 func migrate(db *gorm.DB) {
@@ -405,8 +408,8 @@ func main() {
 		logger.LogInfo("RabbitMQ URL not configured, skipping RabbitMQ connection")
 	}
 
-	r, sessions, closeNATS := setupRouter(db, authDB, sqliteDB, cfg, conn, exPath, runtimeCtx)
-	defer closeNATS()
+	r, sessions, closeEvents := setupRouter(db, authDB, sqliteDB, cfg, conn, exPath, runtimeCtx)
+	defer closeEvents()
 
 	// Graceful shutdown with heartbeat
 	heartbeatCtx, heartbeatCancel := context.WithCancel(context.Background())
@@ -449,6 +452,9 @@ func main() {
 	if err := sessions.Shutdown(shutdownCtx); err != nil {
 		logger.LogError("[SHUTDOWN] Authentication store shutdown incomplete: %v", err)
 	}
+	// Keep event admission open while HTTP work and sessions are draining.
+	// Only then cancel outstanding deliveries and release producer resources.
+	closeEvents()
 	licenseStopped := make(chan struct{})
 	go func() { core.Shutdown(runtimeCtx); close(licenseStopped) }()
 	select {
