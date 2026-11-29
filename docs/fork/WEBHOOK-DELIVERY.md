@@ -1,6 +1,7 @@
 # Entrega e encerramento do webhook — F-033
 
-Correção local sobre `0.7.3-cesar.6`, ainda sem release ou implantação.
+Correção integrada pelo PR #32, preparada para a release `0.7.3-cesar.7`.
+Publicação e implantação são verificadas separadamente.
 Preserva o POST JSON, payloads, nomes de eventos e os destinos global/por instância
 recebidos pelo producer. O filtro de eventos e a condição de despacho do service
 não mudam: esta correção não habilita destinos nem muda assinaturas de instâncias.

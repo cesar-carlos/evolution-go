@@ -836,7 +836,7 @@ com URL vazia. Entrega real ao broker permanece não homologada.
 ## F-033 — Timeout e cancelamento do producer webhook
 
 - Estado: `local`; revisão em 2026-11-29 sobre main `fc42f83`, base oficial 0.7.3.
-- Implementação: branch `codex/f033-webhook-lifecycle`; release e implantação pendentes.
+- Implementação: PR #32, commits `df95933`/`ef86c82`, merge `c4d6187`; preparada para 0.7.3-cesar.7.
 - Revisão do [PR #32](https://github.com/cesar-carlos/evolution-go/pull/32): fechamento
   dos producers movido para depois do encerramento de HTTP/sessões, preservando
   admissão de eventos durante a drenagem. Corrige o apontamento do Bugbot sobre
@@ -866,3 +866,12 @@ repetições com race detector, incluindo TLS, 2xx com body travado e rejeição
 atômica dos dois destinos por falta de capacidade; vet dos consumidores aprovado.
 Links locais e `git diff --check` aprovados. Sem execução de CI nesta tarefa,
 sem serviços de produção e sem homologação real de entrega a consumidores.
+
+## Release 0.7.3-cesar.7
+
+Inclui F-033 e todos os patches anteriores sobre a base oficial 0.7.3.
+Timeout e cancelamento de webhook, limites de recursos e ordem de shutdown
+corrigidos. Payloads, filtros e configurações existentes preservados; sem
+mudanças de dependências, banco ou formato de sessões. NATS não é habilitado.
+Consulte [comportamento e limites de entrega](WEBHOOK-DELIVERY.md).
+Publicação, digest, backup e implantação serão registrados após verificação.
