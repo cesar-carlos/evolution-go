@@ -836,7 +836,7 @@ com URL vazia. Entrega real ao broker permanece não homologada.
 ## F-033 — Timeout e cancelamento do producer webhook
 
 - Estado: `local`; revisão em 2026-11-29 sobre main `fc42f83`, base oficial 0.7.3.
-- Implementação: PR #32, commits `df95933`/`ef86c82`, merge `c4d6187`; preparada para 0.7.3-cesar.7.
+- Implementação: PR #32, commits `df95933`/`ef86c82`, merge `c4d6187`; publicada na 0.7.3-cesar.7.
 - Revisão do [PR #32](https://github.com/cesar-carlos/evolution-go/pull/32): fechamento
   dos producers movido para depois do encerramento de HTTP/sessões, preservando
   admissão de eventos durante a drenagem. Corrige o apontamento do Bugbot sobre
@@ -864,8 +864,11 @@ e `go test -race -timeout 5m ./pkg/events/... ./pkg/whatsmeow/... ./cmd/evolutio
 aprovados. Na revisão para PR, a suíte final do webhook passou também em 20
 repetições com race detector, incluindo TLS, 2xx com body travado e rejeição
 atômica dos dois destinos por falta de capacidade; vet dos consumidores aprovado.
-Links locais e `git diff --check` aprovados. Sem execução de CI nesta tarefa,
-sem serviços de produção e sem homologação real de entrega a consumidores.
+Links locais e `git diff --check` aprovados. Na revisão posterior, a CI do
+[PR #32](https://github.com/cesar-carlos/evolution-go/actions/runs/46309865023) e da
+[main integrada](https://github.com/cesar-carlos/evolution-go/actions/runs/46310253510)
+passaram. A implantação está registrada abaixo; entrega real a consumidores
+permanece sem homologação.
 
 ## Release 0.7.3-cesar.7
 
@@ -874,4 +877,11 @@ Timeout e cancelamento de webhook, limites de recursos e ordem de shutdown
 corrigidos. Payloads, filtros e configurações existentes preservados; sem
 mudanças de dependências, banco ou formato de sessões. NATS não é habilitado.
 Consulte [comportamento e limites de entrega](WEBHOOK-DELIVERY.md).
-Publicação, digest, backup e implantação serão registrados após verificação.
+Publicação e implantação verificadas em 2026-11-29: [evidência da release](releases/v0.7.3-cesar.7.json).
+Workflow aprovado, aliases de versão/SHA coincidentes e pulls anônimos amd64/arm64
+confirmados. Backup de bancos e sessões com 12 checksums; restauração isolada
+validou 38 instâncias, 25 dispositivos e 10003 registros de sessão antes da troca.
+API saudável, HTTP 200 e as mesmas 22 sessões conectadas/logadas entre 38 instâncias.
+Configurações e volumes preservados; somente `EVOLUTION_IMAGE` mudou no ambiente.
+NATS permanece desabilitado, sem URL. Nenhuma nova mensagem real foi enviada;
+entrega de webhook a consumidores externos não foi homologada.

@@ -14,21 +14,22 @@ previews/imagens, interfaces Manager/Sender e armazenamento/ciclo de sessões co
 Inclui [correções de carrossel e BUTTON_CLICK no NATS](docs/fork/CAROUSEL-NATS.md).
 Inclui F-029: [falhas e recuperação do producer NATS](docs/fork/NATS-DELIVERY.md), sem habilitação automática.
 Inclui F-030/F-031/F-032: erros HTTP de avatar, cooldown por instância e cache de `/user/info`.
+Inclui F-033: [timeout, cancelamento e limites do webhook](docs/fork/WEBHOOK-DELIVERY.md).
 [Participações, respostas e complementos aos PRs de origem](docs/fork/UPSTREAM-CONTRIBUTIONS.md).
 
-Publicação verificada em 2026-11-24.
+Publicação e implantação verificadas em 2026-11-29.
 Consulte as [mudanças de contrato e migração da base 0.7.3](docs/fork/UPGRADE-0.7.3.md).
-Última imagem publicada e verificada: [0.7.3-cesar.6](https://github.com/cesar-carlos/evolution-go/releases/tag/v0.7.3-cesar.6).
+Última imagem publicada e verificada: [0.7.3-cesar.7](https://github.com/cesar-carlos/evolution-go/releases/tag/v0.7.3-cesar.7).
 
 ```sh
-docker pull ghcr.io/cesar-carlos/evolution-go@sha256:72c9ebc97ef45df4793efc3674c766c376301a357b61bb08b82592d1fa02e206
+docker pull ghcr.io/cesar-carlos/evolution-go@sha256:97d0c1209c7dc5d2d3fedd5cf61d117d2abfbbf7125e65ad79f50df124edc265
 ```
 
 O digest acima foi verificado por download anônimo em ambas as arquiteturas.
-[Registro da verificação](docs/fork/releases/v0.7.3-cesar.6.json). Use essa referência
+[Registro da verificação](docs/fork/releases/v0.7.3-cesar.7.json). Use essa referência
 completa em `EVOLUTION_IMAGE` para instalação reproduzível.
 
-A versão anterior e seu digest permanecem no [registro de 0.7.3-cesar.4](docs/fork/releases/v0.7.3-cesar.4.json).
+A versão anterior e seu digest permanecem no [registro de 0.7.3-cesar.6](docs/fork/releases/v0.7.3-cesar.6.json).
 Antes de reverter, confira a compatibilidade do banco conforme o guia de manutenção.
 
 Imagem inicial (referência de reversão): `ghcr.io/cesar-carlos/evolution-go:0.7.2-cesar.1`.

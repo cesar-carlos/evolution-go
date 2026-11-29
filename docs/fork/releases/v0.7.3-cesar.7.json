@@ -1,0 +1,95 @@
+{
+  "version": "0.7.3-cesar.7",
+  "tag": "v0.7.3-cesar.7",
+  "date": "2026-11-29",
+  "commit": "0a998ba28d0b0db7e9af4121dadf9b85c44a076d",
+  "upstream": {
+    "repository": "evolution-foundation/evolution-go",
+    "tag": "0.7.3",
+    "sha": "80d7c72c0727e091425d10f5654b7ccf07e01abe"
+  },
+  "image": "ghcr.io/cesar-carlos/evolution-go",
+  "digest": "sha256:97d0c1209c7dc5d2d3fedd5cf61d117d2abfbbf7125e65ad79f50df124edc265",
+  "platforms": [
+    "linux/amd64",
+    "linux/arm64"
+  ],
+  "aliases": [
+    "0.7.3-cesar.7",
+    "sha-0a998ba28d0b0db7e9af4121dadf9b85c44a076d"
+  ],
+  "latest_alias_published": false,
+  "release": "https://github.com/cesar-carlos/evolution-go/releases/tag/v0.7.3-cesar.7",
+  "workflow": "https://github.com/cesar-carlos/evolution-go/actions/runs/46311582568",
+  "previous_release": {
+    "tag": "v0.7.3-cesar.6",
+    "digest": "sha256:72c9ebc97ef45df4793efc3674c766c376301a357b61bb08b82592d1fa02e206"
+  },
+  "verification": {
+    "status": "verified",
+    "main_quality": "https://github.com/cesar-carlos/evolution-go/actions/runs/46311206792",
+    "main_quality_result": "success",
+    "release_workflow_result": "success",
+    "workflow_attempt": 1,
+    "anonymous_pull": true,
+    "anonymous_pull_platforms": [
+      "linux/amd64",
+      "linux/arm64"
+    ],
+    "anonymous_config": "Fresh directory containing only config.json with {}",
+    "version_and_sha_aliases_match_digest": true,
+    "manifest_revision_version_source_and_upstream_verified": true,
+    "runtime_smoke_checks": [
+      "linux/amd64",
+      "linux/arm64"
+    ],
+    "anonymous_manifest_inspection": true
+  },
+  "migration": {
+    "changes_since_previous_release": "F-033 bounds webhook HTTP attempts, retries and concurrency, cancels pending delivery on shutdown, and closes event producers after HTTP/session shutdown. Existing payloads, filters and configuration preserved. No dependency or database/session schema changes."
+  },
+  "limitations": {
+    "real_nats_delivery_validated": false,
+    "new_real_whatsapp_messages_sent": false,
+    "real_webhook_consumer_delivery_validated": false
+  },
+  "production": {
+    "checked_at_utc": "2026-11-29T21:50:15.493965+00:00",
+    "version": "0.7.3-cesar.7",
+    "image": "ghcr.io/cesar-carlos/evolution-go@sha256:97d0c1209c7dc5d2d3fedd5cf61d117d2abfbbf7125e65ad79f50df124edc265",
+    "health": "healthy",
+    "restart_count": 0,
+    "instances": 38,
+    "connected": 22,
+    "logged_in": 22,
+    "baseline": {
+      "instances": 38,
+      "connected": 22,
+      "logged_in": 22
+    },
+    "missing_active": 0,
+    "settings_preserved": true,
+    "environment_changed_keys": [
+      "EVOLUTION_IMAGE"
+    ],
+    "nats_global_disabled": true,
+    "nats_url_empty": true,
+    "nats_instances_disabled": true,
+    "mounts_preserved": true,
+    "public_http": 200,
+    "critical_log_markers": {
+      "panic:": 0,
+      "fatal error:": 0,
+      "migration failed": 0
+    },
+    "backup": {
+      "completed": true,
+      "checksum_files": 12,
+      "restore_test_passed": true,
+      "restored_instances": 38,
+      "restored_devices": 25,
+      "restored_sessions": 10003,
+      "auth_schema": 16
+    }
+  }
+}
