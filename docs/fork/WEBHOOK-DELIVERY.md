@@ -43,8 +43,10 @@ Os eventos sobrevivem à requisição HTTP que os originou, mas pertencem ao cic
 de vida do producer. `Close` bloqueia novas admissões, cancela requisições em voo
 e esperas de retry, aguarda as goroutines e fecha conexões ociosas. É idempotente
 e seguro em concorrência com `Produce`; novas admissões retornam `ErrClosed`.
-O entrypoint chama esse encerramento ao receber o sinal de shutdown e mantém
-o fechamento NATS existente. Eventos pendentes são cancelados, não drenados.
+Ao receber o sinal de shutdown, o entrypoint primeiro encerra o HTTP e as sessões,
+mantendo a admissão de eventos durante essas etapas. Depois fecha webhook e NATS.
+Se o encerramento das sessões exceder seu orçamento, o erro é registrado e os
+producers ainda são fechados. Eventos pendentes são cancelados, não drenados.
 
 Não há persistência, outbox ou garantia de entrega após reinício. O limite é global,
 sem cotas por instância; saturação de um destino pode afetar novas admissões.

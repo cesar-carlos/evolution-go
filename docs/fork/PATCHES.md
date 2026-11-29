@@ -837,6 +837,10 @@ com URL vazia. Entrega real ao broker permanece não homologada.
 
 - Estado: `local`; revisão em 2026-11-29 sobre main `fc42f83`, base oficial 0.7.3.
 - Implementação: branch `codex/f033-webhook-lifecycle`; release e implantação pendentes.
+- Revisão do [PR #32](https://github.com/cesar-carlos/evolution-go/pull/32): fechamento
+  dos producers movido para depois do encerramento de HTTP/sessões, preservando
+  admissão de eventos durante a drenagem. Corrige o apontamento do Bugbot sobre
+  fechamento antecipado de webhook/NATS; entregas ainda pendentes são canceladas.
 - Problema: HTTP sem timeout, resposta sem limite, espera de retry não cancelável
   e goroutines sem encerramento ou limite de concorrência.
 - Correção: cliente reutilizado com timeout de 10s, orçamento de 3min por destino,

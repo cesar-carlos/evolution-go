@@ -438,7 +438,6 @@ func main() {
 	// Stop heartbeat loop
 	heartbeatCancel()
 	sessions.BeginShutdown()
-	closeEvents()
 
 	shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer shutdownCancel()
@@ -453,6 +452,9 @@ func main() {
 	if err := sessions.Shutdown(shutdownCtx); err != nil {
 		logger.LogError("[SHUTDOWN] Authentication store shutdown incomplete: %v", err)
 	}
+	// Keep event admission open while HTTP work and sessions are draining.
+	// Only then cancel outstanding deliveries and release producer resources.
+	closeEvents()
 	licenseStopped := make(chan struct{})
 	go func() { core.Shutdown(runtimeCtx); close(licenseStopped) }()
 	select {
