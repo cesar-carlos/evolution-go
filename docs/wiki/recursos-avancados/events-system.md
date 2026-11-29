@@ -1,6 +1,6 @@
 # Sistema de Eventos
 
-Sistema completo de notificações em tempo real do Evolution GO. Receba eventos do WhatsApp através de múltiplos canais: Webhooks, RabbitMQ, NATS e WebSocket.
+Guia dos canais de eventos do Evolution GO. Configuração de um canal não comprova entrega ao consumidor; para NATS, consulte o [contrato de entrega e recuperação](../../fork/NATS-DELIVERY.md). Receba eventos do WhatsApp através de múltiplos canais: Webhooks, RabbitMQ, NATS e WebSocket.
 
 ## 📋 Índice
 
@@ -74,7 +74,7 @@ Você pode ativar múltiplos canais simultaneamente - os eventos serão enviados
 |----------|----------|------------|--------------|--------------|-------------|
 | **Webhook** | Baixa | Média | Não | Baixa | Integração simples com APIs |
 | **RabbitMQ** | Média | Alta | Sim | Alta | Arquiteturas distribuídas, filas |
-| **NATS** | Muito Baixa | Muito Alta | Opcional | Média | Real-time, pub/sub, microserviços |
+| **NATS** | Muito Baixa | Muito Alta | Não (Core NATS neste fork) | Média | Real-time, pub/sub, microserviços |
 | **WebSocket** | Muito Baixa | Alta | Não | Média | Aplicações web, dashboards |
 
 ---
@@ -88,7 +88,7 @@ Envia eventos via HTTP POST para uma URL que você configurar. É o método mais
 ### Características
 
 - **Retry automático**: 5 tentativas com intervalo de 30 segundos entre cada tentativa
-- **Timeout**: Configurável
+- **Timeout**: O cliente HTTP deste producer não define timeout explícito; não há variável de timeout implementada nesse caminho.
 - **Content-Type**: `application/json`
 - **Método**: HTTP POST
 
@@ -1122,7 +1122,7 @@ location /ws {
 - [Armazenamento de Mídia](./media-storage.md) - MinIO/S3 para arquivos
 - [Conexão QR Code](./qrcode-connection.md) - Processo de autenticação
 - [Multi-Dispositivo](./multi-device.md) - Suporte Multi-Device
-- [API de Webhooks](../guias-api/api-webhooks.md) - Configurar webhooks via API
+- [API de Instâncias](../guias-api/api-instances.md) - Configurar eventos por instância
 
 ---
 

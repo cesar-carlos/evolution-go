@@ -110,7 +110,7 @@ O Evolution GO utiliza a whatsmeow como base e adiciona camada empresarial com A
 
 ## Stack Tecnológico
 
-- **Linguagem**: Go 1.24+
+- **Linguagem**: Go 1.26.0 ou superior (conforme `go.mod`)
 - **Framework Web**: Gin
 - **Protocolo WhatsApp**: whatsmeow
 - **ORM**: GORM
@@ -177,7 +177,7 @@ O sistema coleta métricas anônimas para melhorias:
 
 ### Requisitos
 
-- Go 1.24+ (instalação local) ou Docker 20.10+
+- Go 1.26.0 ou superior (conforme `go.mod`) (instalação local) ou Docker 20.10+
 - PostgreSQL 12+ ou SQLite
 - Chave de API para autenticação
 
@@ -185,7 +185,7 @@ O sistema coleta métricas anônimas para melhorias:
 
 ```bash
 # Clonar repositório
-git clone https://git.evoai.app/Evolution/evolution-go.git
+git clone https://github.com/evolution-foundation/evolution-go.git
 cd evolution-go
 
 # Configurar ambiente

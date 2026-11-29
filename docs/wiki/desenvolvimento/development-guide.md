@@ -1,5 +1,10 @@
 # Guia de Desenvolvimento
 
+> Para este fork, consulte o [índice e as fontes de verdade](../../README.md).
+> Exemplos com porta 4000 pressupõem essa configuração; `.env.example` usa 8080
+> e o Compose raiz usa 8081 quando `SERVER_PORT` não está definido. Ajuste a URL
+> à instalação. Clonar o upstream não inclui os patches exclusivos deste fork.
+
 Guia completo para desenvolver e contribuir com o Evolution GO.
 
 ## Índice
@@ -21,7 +26,7 @@ Guia completo para desenvolver e contribuir com o Evolution GO.
 
 O Evolution GO é um **gateway de API WhatsApp** escrito em Go, utilizando:
 
-- **Linguagem**: Go 1.24+
+- **Linguagem**: Go 1.26.0 ou superior (conforme `go.mod`)
 - **Framework Web**: Gin
 - **ORM**: GORM
 - **Banco de Dados**: PostgreSQL / SQLite
@@ -34,7 +39,7 @@ O Evolution GO é um **gateway de API WhatsApp** escrito em Go, utilizando:
 
 ### Obrigatórios
 
-- **Go 1.24+** ([Download](https://go.dev/dl/))
+- **Go 1.26.0 ou superior (conforme `go.mod`)** ([Download](https://go.dev/dl/))
 - **Git** ([Download](https://git-scm.com/downloads))
 - **PostgreSQL 12+** ([Download](https://www.postgresql.org/download/))
   - Ou usar Docker: `docker run -d -p 5432:5432 -e POSTGRES_PASSWORD=postgres postgres:15-alpine`
@@ -61,11 +66,11 @@ O Evolution GO é um **gateway de API WhatsApp** escrito em Go, utilizando:
 
 ```bash
 # Via HTTPS
-git clone https://git.evoai.app/Evolution/evolution-go.git
+git clone https://github.com/evolution-foundation/evolution-go.git
 cd evolution-go
 
 # Ou via SSH (se configurado)
-git clone git@git.evochat.com:Evolution/evolution-go.git
+git clone git@github.com:evolution-foundation/evolution-go.git
 cd evolution-go
 ```
 
@@ -284,7 +289,7 @@ go run cmd/evolution-go/main.go -dev
 
 ```bash
 # Build local
-make build-local
+make build
 
 # Executar binário
 ./build/evolution-go
@@ -326,7 +331,7 @@ make dev
 make build
 
 # Build local (seu SO)
-make build-local
+make build
 
 # Build e executar
 make run
@@ -453,7 +458,7 @@ Salvar em `.vscode/settings.json`.
     {
       "label": "Build",
       "type": "shell",
-      "command": "make build-local"
+      "command": "make build"
     },
     {
       "label": "Lint",

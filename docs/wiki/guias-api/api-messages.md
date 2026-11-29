@@ -1011,7 +1011,7 @@ curl -X POST http://localhost:4000/message/presence \
 
 Faz download de mídia de uma mensagem recebida e retorna em base64.
 
-**Endpoint**: `POST /message/downloadimage`
+**Endpoint**: `POST /message/downloadmedia`
 
 **Body**:
 ```json
@@ -1055,7 +1055,7 @@ Faz download de mídia de uma mensagem recebida e retorna em base64.
 
 **Exemplo cURL**:
 ```bash
-curl -X POST http://localhost:4000/message/downloadimage \
+curl -X POST http://localhost:4000/message/downloadmedia \
   -H "Content-Type: application/json" \
   -H "apikey: SUA-CHAVE-API" \
   -d '{

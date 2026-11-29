@@ -1,6 +1,6 @@
 # API de Mensagens Interativas
 
-Documentação completa dos endpoints para enviar mensagens interativas no WhatsApp: botões, listas e carrosséis. Todos os endpoints são compatíveis com **Android**, **iOS (iPhone)** e **WhatsApp Web/Desktop**.
+Documentação dos endpoints para enviar mensagens interativas no WhatsApp: botões, listas e carrosséis. O suporte no contrato da API não garante exibição e interação em todas as versões de **Android**, **iOS (iPhone)** e **WhatsApp Web/Desktop**. Veja o cenário homologado e seus limites nas [notas de compatibilidade](#notas-de-compatibilidade).
 
 ## 📋 Índice
 
@@ -355,7 +355,7 @@ apikey: SUA-CHAVE-API
 | Campo | Tipo | Obrigatório | Descrição |
 |-------|------|-------------|-----------|
 | `number` | string | ✅ Sim | Número do destinatário |
-| `cards` | array | ✅ Sim | Array de cards (mínimo 2, máximo ~10) |
+| `cards` | array | ✅ Sim | Array não vazio; a homologação móvel usou dois cards |
 | `body` | string | ❌ Não | Texto do corpo principal (acima dos cards) |
 | `footer` | string | ❌ Não | Rodapé principal |
 | `delay` | int32 | ❌ Não | Delay em milissegundos antes de enviar |
@@ -366,16 +366,16 @@ apikey: SUA-CHAVE-API
 
 | Campo | Tipo | Obrigatório | Descrição |
 |-------|------|-------------|-----------|
-| `header` | object | ✅ Sim | Cabeçalho do card (deve conter imagem) |
+| `header` | object | ❌ Não | Cabeçalho do card; mídia opcional |
 | `header.title` | string | ❌ Não | Título do card |
 | `header.subtitle` | string | ❌ Não | Subtítulo do card |
-| `header.imageUrl` | string | ✅ Sim* | URL da imagem do card |
+| `header.imageUrl` | string | ❌ Não | URL da imagem do card; não combinar com vídeo |
 | `header.videoUrl` | string | ❌ Não | URL de vídeo (alternativa à imagem) |
-| `body` | string | ✅ Sim | Texto do corpo do card |
+| `body` | object | ✅ Sim | Objeto com `text` não vazio |
 | `footer` | string | ❌ Não | Rodapé do card |
 | `buttons` | array | ❌ Não | Array de botões do card |
 
-> ⚠️ **Importante**: Todos os cards **devem** ter imagem (`imageUrl`) para o carrossel renderizar corretamente em todos os dispositivos. As imagens recebem thumbnail JPEG automaticamente para carregamento instantâneo.
+> A API aceita cards sem mídia ou com imagem ou vídeo, sem combinar ambos no mesmo card. Isso não comprova renderização em todos os dispositivos. Consulte o [contrato do carrossel](../../fork/CAROUSEL-NATS.md#post-sendcarousel) e o [registro de homologação](../../fork/INTERACTIVE-COMPATIBILITY.md#homologação-móvel-de-f-028--2026-11-18).
 
 **Parâmetros do Botão do Card**:
 
@@ -510,7 +510,7 @@ curl -X POST http://localhost:4000/send/carousel \
 
 ## Evento ButtonClick
 
-Quando um usuário clica em um botão, seleciona um item de lista ou interage com um card de carrossel, a API dispara o evento `ButtonClick` para todos os canais configurados na instância.
+Quando o WhatsApp envia uma resposta interativa reconhecida, a API gera o evento `ButtonClick` e o encaminha conforme a configuração e as assinaturas de cada canal. Ações de URL/telefone podem não gerar resposta de clique. O recebimento pela API não comprova entrega a consumidores externos; consulte os [limites de entrega NATS](../../fork/NATS-DELIVERY.md).
 
 ### Canais de Disparo
 
@@ -569,7 +569,7 @@ A instância deve ter o evento `BUTTON_CLICK` ou `MESSAGE` habilitado na configu
 | `native_flow_response` | Clique em botão enviado via `/send/button` ou `/send/carousel` |
 | `list_response` | Seleção de item em lista enviada via `/send/list` |
 | `buttons_response` | Resposta a botões legados (ButtonsMessage) |
-| `template_button_reply` | Resposta a template buttons |
+| `template_button_reply` | Resposta a template buttons; formato recebido nos dois cards homologados na F-028 |
 
 ### Exemplo: Botão Reply Clicado
 
@@ -659,7 +659,7 @@ A instância deve ter o evento `BUTTON_CLICK` ou `MESSAGE` habilitado na configu
 - **Reply**: Máximo 3 botões. **Não** pode misturar com outros tipos no mesmo envio.
 - **PIX**: Deve ser enviado **sozinho**, sem outros botões.
 - **URL / Call / Copy**: Podem ser combinados livremente entre si.
-- **Carrossel**: Todos os tipos (exceto PIX) podem ser combinados no mesmo card.
+- **Carrossel**: Não aceita PIX nem mistura de REPLY com CTA no mesmo card; separe-os em cards distintos.
 - **Lista**: Não possui botões nos items. Usa `rowId` para rastreio.
 
 ### Estrutura de Cada Tipo
@@ -699,26 +699,39 @@ A instância deve ter o evento `BUTTON_CLICK` ou `MESSAGE` habilitado na configu
 
 ## Notas de Compatibilidade
 
-### Regras para Funcionamento em Todos os Dispositivos
+### Orientações de envio
+
+Estas orientações não garantem compatibilidade universal. O contrato aceito pela
+API e a renderização no cliente WhatsApp são verificações distintas.
 
 | Regra | Detalhe |
 |-------|---------|
 | Footer vazio | **Não** envie campo `footer` vazio. Omita o campo ou preencha com texto |
-| Imagens no carrossel | **Todos** os cards devem ter `imageUrl` para renderizar corretamente |
-| Mínimo de cards | Carrossel requer no **mínimo 2 cards** |
-| Thumbnails | Gerados automaticamente pela API (72px JPEG) para carregamento instantâneo |
+| Mídia no carrossel | Opcional; imagem e vídeo não podem ser enviados juntos no mesmo card |
+| Quantidade de cards | Array não vazio; cenário homologado com dois cards, sem comprovar card único ou outras quantidades |
+| Thumbnails | A preparação de miniaturas não garante carregamento instantâneo nem renderização em todos os clientes |
 | Formato do número | DDI + DDD + número, sem caracteres especiais (`5511999999999`) |
 | Grupos | Use o JID do grupo (ex: `120363XXXXX@g.us`) |
 | Mensagem quoted | Adicione `"quoted": {"messageId": "ID"}` ao payload |
 
-### Compatibilidade Testada
+### Homologação registrada
 
-| Tipo de Mensagem | Android | iOS (iPhone) | WhatsApp Web |
-|------------------|---------|--------------|--------------|
-| Botões (reply) | ✅ | ✅ | ✅ |
-| Botões (url) | ✅ | ✅ | ✅ |
-| Botões (call) | ✅ | ✅ | ✅ |
-| Botões (copy) | ✅ | ✅ | ✅ |
-| Botões (pix) | ✅ | ✅ | ✅ |
-| Lista | ✅ | ✅ | ✅ |
-| Carrossel | ✅ | ✅ | ✅ |
+Em **2026-11-18**, na release **0.7.3-cesar.3**, a homologação móvel da F-028
+confirmou, em conversa individual:
+
+| Cenário | Resultado |
+|---------|-----------|
+| Lista com uma opção | Exibida no celular; um `list_response` recebido pela API |
+| Carrossel com dois cards | Exibido no celular; dois `template_button_reply` recebidos pela API |
+
+Ambos os envios retornaram HTTP 200, sem o erro 405 da lista. As três respostas
+tinham os IDs esperados. O [registro canônico da homologação](../../fork/INTERACTIVE-COMPATIBILITY.md#homologação-móvel-de-f-028--2026-11-18)
+contém a versão, o commit e o digest usados.
+
+O modelo do aparelho, o sistema operacional e a versão do cliente não foram
+informados. Esse teste não comprova todos os clientes Android/iOS/Web/Desktop,
+grupos, listas multisseção, outras mídias ou todos os tipos de botões, incluindo
+URL, call, copy e PIX. Os exemplos deste guia não constituem evidência de homologação.
+
+NATS estava desabilitado durante esse teste. As respostas recebidas pela API não
+atestam entrega pelo broker nem confirmação de consumidores externos de webhook.

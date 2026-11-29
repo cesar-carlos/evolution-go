@@ -1,5 +1,10 @@
 # Início Rápido
 
+> Para este fork, consulte o [índice e as fontes de verdade](../../README.md).
+> Exemplos com porta 4000 pressupõem essa configuração; `.env.example` usa 8080
+> e o Compose raiz usa 8081 quando `SERVER_PORT` não está definido. Ajuste a URL
+> à instalação. Clonar o upstream não inclui os patches exclusivos deste fork.
+
 Tutorial prático para configurar sua primeira instância WhatsApp e enviar mensagens via Evolution GO.
 
 ## Pré-requisitos
@@ -315,15 +320,15 @@ Confirme a chave configurada no `docker-compose.yml` ou `.env`.
 
 - **[API de Mensagens](../guias-api/api-messages.md)** - Todos os tipos de mensagens
 - **[API de Grupos](../guias-api/api-groups.md)** - Gerenciamento de grupos
-- **[API de Usuários](../guias-api/api-users.md)** - Perfis e contatos
+- **[API de Usuários](../guias-api/api-user.md)** - Perfis e contatos
 - **[Referência Completa](../guias-api/api-overview.md)** - Todos os endpoints
 
 ### Recursos Avançados
 
 - **[Sistema de Eventos](../recursos-avancados/events-system.md)** - Webhooks e filas
-- **[Webhooks](../recursos-avancados/webhooks.md)** - Receber notificações
-- **[RabbitMQ](../recursos-avancados/rabbitmq.md)** - Processamento assíncrono
-- **[MinIO/S3](../recursos-avancados/minio.md)** - Armazenamento de mídia
+- **[Webhooks](../recursos-avancados/events-system.md)** - Receber notificações
+- **[RabbitMQ](../recursos-avancados/events-system.md)** - Processamento assíncrono
+- **[MinIO/S3](../recursos-avancados/media-storage.md)** - Armazenamento de mídia
 
 ### Deploy e Segurança
 

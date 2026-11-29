@@ -39,7 +39,7 @@ da conta (Touch ID / Windows Hello / passkey sincronizada).
 > num companion web.
 
 **Solução do Evolution GO:** uma pequena extensão de navegador
-(`tools/passkey-helper`) roda **apenas** em `web.whatsapp.com`, executa a
+(`passkey-helper`) roda **apenas** em `web.whatsapp.com`, executa a
 cerimônia WebAuthn ali (onde o `rpId` é aceito), e devolve a assinatura para a
 API do Evolution GO, que a repassa ao WhatsApp via whatsmeow.
 
@@ -149,9 +149,8 @@ PASSKEY_PUBLIC_URL=https://sua-api.exemplo.com
 
 ### Instalar a extensão (uma vez por navegador)
 
-A extensão fica na pasta **`passkey-helper/`** do repositório público (Manifest
-V3, Chromium — Chrome/Edge). No repositório de desenvolvimento ela está em
-`tools/passkey-helper/`.
+A extensão fica na pasta **`passkey-helper/`** deste repositório
+(Manifest V3, Chromium — Chrome/Edge).
 
 **Chrome:** `chrome://extensions` → ativar **Modo do desenvolvedor** → **Carregar
 sem compactação** → selecionar a pasta `passkey-helper`.
@@ -188,7 +187,7 @@ dispositivo". Nesses casos a conta provavelmente está travada por passkey.
 2. `PASSKEY_PUBLIC_URL` no `.env` apontando para uma URL **pública** da API,
    alcançável pelo navegador (ver §4). Em teste local use um túnel (ngrok /
    cloudflared) — **não** `localhost` se o navegador estiver em outra máquina.
-3. A **extensão** `tools/passkey-helper` instalada no Chrome/Edge (ver §4).
+3. A **extensão** `passkey-helper` instalada no Chrome/Edge (ver §4).
 4. O navegador logado na mesma conta (Google/iCloud) onde a passkey do WhatsApp
    está salva, **ou** o celular por perto para a biometria.
 
@@ -363,7 +362,7 @@ Arquivos principais:
 | `pkg/passkey/handler/passkey_handler.go`       | os 3 endpoints públicos                            |
 | `pkg/whatsmeow/service/whatsmeow.go`           | eventos `PairPasskey*`, `handleQRCodes`, bridges   |
 | `pkg/instance/service/instance_service.go`     | `GetQr` expõe o estado da cerimônia ao manager     |
-| `tools/passkey-helper/`                        | extensão de navegador (content script + manifest)  |
+| `passkey-helper/`                        | extensão de navegador (content script + manifest)  |
 
 ---
 

@@ -165,6 +165,9 @@ ausência de credenciais. Isso não comprova integrações reais nem todos os ca
   Evidências e retomada: [diagnóstico de Actions](CI-PR17.md).
 - Revisão documental em 2026-10-09: rule de persistência/Docker passou a referenciar
   a política de imagem do fork, removendo a indicação conflitante da imagem upstream.
+- Revisão documental em 2026-11-29: índice do fork, navegação da wiki, referência
+  de rotas/autenticação e limites de homologação alinhados ao código. Escopo,
+  verificações e lacunas: [revisão da documentação](DOCUMENTATION-REVIEW.md).
 - Limitações: regras não garantem implementação correta; ferramentas executadas e limitações
   devem constar no relatório. Não editar Swagger gerado manualmente.
 - Retirada: reavaliar por necessidade do fork; não remover automaticamente ao sincronizar.

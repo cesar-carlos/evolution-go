@@ -1,5 +1,10 @@
 # Guia de Instalação
 
+> Para este fork, consulte o [índice e as fontes de verdade](../../README.md).
+> Exemplos com porta 4000 pressupõem essa configuração; `.env.example` usa 8080
+> e o Compose raiz usa 8081 quando `SERVER_PORT` não está definido. Ajuste a URL
+> à instalação. Clonar o upstream não inclui os patches exclusivos deste fork.
+
 Métodos de instalação do Evolution GO para diferentes ambientes.
 
 ## Índice
@@ -26,7 +31,7 @@ Métodos de instalação do Evolution GO para diferentes ambientes.
 
 ### Instalação Local
 
-- Go 1.24+
+- Go 1.26.0 ou superior (conforme `go.mod`)
 - PostgreSQL 12+
 - Git
 - Mínimo 1GB RAM
@@ -49,7 +54,7 @@ Método mais simples e adequado para produção.
 **Opção A: Clonar repositório**
 
 ```bash
-git clone https://git.evoai.app/Evolution/evolution-go.git
+git clone https://github.com/evolution-foundation/evolution-go.git
 cd evolution-go
 ```
 
@@ -163,7 +168,7 @@ go version
 ### 4. Clonar Repositório
 
 ```bash
-git clone https://git.evoai.app/Evolution/evolution-go.git
+git clone https://github.com/evolution-foundation/evolution-go.git
 cd evolution-go
 ```
 
@@ -216,7 +221,7 @@ go run cmd/evolution-go/main.go -dev
 
 **Build produção:**
 ```bash
-make build-local
+make build
 ./build/evolution-go
 ```
 
