@@ -2,96 +2,169 @@ package webhook_producer
 
 import (
 	"bytes"
+	"context"
+	"crypto/tls"
 	"errors"
-	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"strings"
+	"sync"
 	"time"
 
 	producer_interfaces "github.com/evolution-foundation/evolution-go/pkg/events/interfaces"
 	logger_wrapper "github.com/evolution-foundation/evolution-go/pkg/logger"
 )
 
+const (
+	requestTimeout   = 10 * time.Second
+	deliveryTimeout  = 3 * time.Minute
+	retryInterval    = 30 * time.Second
+	maxAttempts      = 5
+	maxDeliveries    = 64
+	maxResponseBytes = 64 << 10
+)
+
+// ErrClosed means no delivery was accepted because shutdown has begun.
+var ErrClosed = errors.New("webhook producer closed")
+
+// ErrCapacity means neither destination was accepted; callers must not infer delivery.
+var ErrCapacity = errors.New("webhook delivery capacity exhausted")
+
 type webhookProducer struct {
 	url           string
 	loggerWrapper *logger_wrapper.LoggerManager
+	client        *http.Client
+	ctx           context.Context
+	cancel        context.CancelFunc
+	mu            sync.Mutex
+	closed        bool
+	active        int
+	wg            sync.WaitGroup
+	closeOnce     sync.Once
+	retryDelay    time.Duration
+	deliveryLimit time.Duration
 }
 
-func NewWebhookProducer(
-	url string,
-	loggerWrapper *logger_wrapper.LoggerManager,
-) producer_interfaces.Producer {
+var _ producer_interfaces.Producer = (*webhookProducer)(nil)
+
+// NewWebhookProducer owns asynchronous deliveries independently of HTTP request
+// lifetimes. The owner must call Close to cancel requests/backoff and join workers.
+func NewWebhookProducer(url string, loggerWrapper *logger_wrapper.LoggerManager) *webhookProducer {
+	ctx, cancel := context.WithCancel(context.Background())
 	return &webhookProducer{
-		url:           url,
-		loggerWrapper: loggerWrapper,
+		url: url, loggerWrapper: loggerWrapper,
+		client: &http.Client{Timeout: requestTimeout, Transport: http.DefaultTransport.(*http.Transport).Clone()},
+		ctx:    ctx, cancel: cancel, retryDelay: retryInterval, deliveryLimit: deliveryTimeout,
 	}
 }
 
-func (p *webhookProducer) Produce(
-	queueName string,
-	payload []byte,
-	webhookUrl string,
-	userID string,
-) error {
-	splitQueue := strings.Split(queueName, ".")
-
-	if len(splitQueue) < 2 {
+// Produce admits both configured destinations atomically and copies the payload.
+// A nil error confirms admission only, not delivery or consumer acknowledgement.
+func (p *webhookProducer) Produce(queueName string, payload []byte, webhookURL string, userID string) error {
+	if !strings.Contains(queueName, ".") {
 		return nil
 	}
-
-	if p.url != "" {
-		go p.sendWebhookWithRetry(p.url, payload, 5, 30*time.Second, userID)
+	var destinations []string
+	for _, destination := range []string{p.url, webhookURL} {
+		if destination == "" {
+			continue
+		}
+		u, err := url.Parse(destination)
+		if err != nil || u.Hostname() == "" || (u.Scheme != "http" && u.Scheme != "https") {
+			return errors.New("invalid webhook URL") // Do not expose credential-bearing URLs.
+		}
+		destinations = append(destinations, destination)
 	}
-	if webhookUrl != "" {
-		go p.sendWebhookWithRetry(webhookUrl, payload, 5, 30*time.Second, userID)
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.closed {
+		return ErrClosed
 	}
-
+	if p.active+len(destinations) > maxDeliveries {
+		return ErrCapacity
+	}
+	if len(destinations) == 0 {
+		return nil
+	}
+	body := bytes.Clone(payload)
+	p.active += len(destinations)
+	p.wg.Add(len(destinations))
+	for _, destination := range destinations {
+		go func() {
+			defer p.wg.Done()
+			defer func() { p.mu.Lock(); p.active--; p.mu.Unlock() }()
+			ctx, cancel := context.WithTimeout(p.ctx, p.deliveryLimit)
+			defer cancel()
+			p.sendWebhookWithRetry(ctx, destination, body, userID)
+		}()
+	}
 	return nil
 }
 
-func (p *webhookProducer) sendWebhookWithRetry(url string, body []byte, maxRetries int, retryInterval time.Duration, userID string) {
-	for i := 0; i < maxRetries; i++ {
-		err, responseBody, statusCode := p.sendWebhook(url, body, userID)
-		if err == nil {
-			p.loggerWrapper.GetLogger(userID).LogInfo("[%s] webhook sent successfully - url: %s, status: %d, response: %s", userID, url, statusCode, string(responseBody))
+func (p *webhookProducer) sendWebhookWithRetry(ctx context.Context, destination string, body []byte, userID string) {
+	for attempt := 1; attempt <= maxAttempts; attempt++ {
+		if ctx.Err() != nil {
 			return
 		}
-		p.loggerWrapper.GetLogger(userID).LogWarn("[%s] webhook failed - url: %s, attempt: %d, error: %v", userID, url, i+1, err)
-
-		time.Sleep(retryInterval)
+		status, retry, err := p.sendWebhook(ctx, destination, body)
+		if p.loggerWrapper != nil {
+			// Neither the URL, raw error nor response body is safe to log.
+			if err == nil {
+				p.loggerWrapper.GetLogger(userID).LogInfo("webhook delivered: status=%d attempt=%d", status, attempt)
+			} else {
+				p.loggerWrapper.GetLogger(userID).LogWarn("webhook attempt failed: status=%d attempt=%d retryable=%t", status, attempt, retry)
+			}
+		}
+		if err == nil || !retry || attempt == maxAttempts || ctx.Err() != nil {
+			return
+		}
+		timer := time.NewTimer(p.retryDelay)
+		select {
+		case <-ctx.Done():
+			timer.Stop()
+			return
+		case <-timer.C:
+		}
 	}
-	p.loggerWrapper.GetLogger(userID).LogError("[%s] webhook failed after maximum retries - url: %s", userID, url)
 }
 
-func (p *webhookProducer) sendWebhook(url string, body []byte, userID string) (error, []byte, int) {
-	req, err := http.NewRequest("POST", url, bytes.NewBuffer(body))
+func (p *webhookProducer) sendWebhook(ctx context.Context, destination string, body []byte) (int, bool, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, destination, bytes.NewReader(body))
 	if err != nil {
-		return err, nil, 0
+		return 0, false, err
 	}
-
 	req.Header.Set("Content-Type", "application/json")
-
-	client := &http.Client{}
-	resp, err := client.Do(req)
+	resp, err := p.client.Do(req)
 	if err != nil {
-		return err, nil, 0
+		var certificateError *tls.CertificateVerificationError
+		// A rejected redirect (non-nil response) or invalid TLS certificate is
+		// configuration/validation failure, not a transient delivery failure.
+		return 0, ctx.Err() == nil && resp == nil && !errors.As(err, &certificateError), err
 	}
 	defer resp.Body.Close()
-
-	responseBody, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return fmt.Errorf("erro ao ler resposta: %v", err), nil, 0
+	// Drain only a bounded amount for connection reuse. The body is not an ACK
+	// payload and is never retained or logged. Client.Timeout also bounds this read.
+	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, maxResponseBytes))
+	if resp.StatusCode >= 200 && resp.StatusCode < 300 {
+		return resp.StatusCode, false, nil
 	}
-
-	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return errors.New("received non-2xx response: " + resp.Status), responseBody, resp.StatusCode
-	}
-
-	return nil, responseBody, resp.StatusCode
+	retry := resp.StatusCode == http.StatusRequestTimeout || resp.StatusCode == http.StatusTooManyRequests || resp.StatusCode >= 500
+	return resp.StatusCode, retry, errors.New("webhook returned non-2xx status")
 }
 
-// CreateGlobalQueues não faz nada para webhook producer
-func (p *webhookProducer) CreateGlobalQueues() error {
-	return nil
+// Close is concurrent-safe and idempotent. Pending deliveries are canceled, not
+// drained or replayed; new admission stops before waiting for owned workers.
+func (p *webhookProducer) Close() {
+	p.closeOnce.Do(func() {
+		p.mu.Lock()
+		p.closed = true
+		p.cancel()
+		p.mu.Unlock()
+		p.wg.Wait()
+		p.client.CloseIdleConnections()
+	})
 }
+
+// CreateGlobalQueues is a no-op for webhook delivery.
+func (p *webhookProducer) CreateGlobalQueues() error { return nil }

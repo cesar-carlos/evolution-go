@@ -30,7 +30,7 @@ ativação de NATS ou alteração de código/configuração foi feito nesta revi
 | Prioridade | Lacuna e evidência | Melhoria necessária |
 |---|---|---|
 | Alta | Exemplos de payload/resposta dos guias não foram todos confrontados campo a campo com handlers e DTOs; a conferência integral desta revisão cobre método/caminho dos grupos de negócio | Revisar exemplos por domínio e comparar com Swagger/handlers, sem presumir envelope de resposta uniforme |
-| Alta | `pkg/events/webhook/webhook_producer.go` usa `http.Client{}` sem timeout explícito | Tratar timeout e cancelamento em tarefa de código própria, com testes; não prometer entrega garantida |
+| Alta — tratada localmente em F-033 | Na revisão original, `pkg/events/webhook/webhook_producer.go` usava `http.Client{}` sem timeout explícito | [Correção de timeout/cancelamento](WEBHOOK-DELIVERY.md), ainda sem publicação/implantação; não implica entrega garantida |
 | Alta | Registro de homologação não demonstra entrega de `BUTTON_CLICK` a broker e consumidor externos | Em tarefa autorizada, conectar consumidor antes dos cliques e correlacionar IDs, sem expor tokens |
 | Média | Guias de instalação/deploy incluem exemplos alternativos com porta 4000 e topologias diferentes do Compose raiz | Harmonizar os roteiros com uma topologia explicitamente escolhida e validá-los em ambiente descartável; os exemplos antigos não representam o default |
 | Média | Rotas como configurações avançadas, resultados de enquetes e status constam na referência, mas faltam guias detalhados consistentes | Acrescentar payloads, respostas, erros e limites a partir dos respectivos handlers |

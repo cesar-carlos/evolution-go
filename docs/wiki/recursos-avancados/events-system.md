@@ -87,8 +87,9 @@ Envia eventos via HTTP POST para uma URL que você configurar. É o método mais
 
 ### Características
 
-- **Retry automático**: 5 tentativas com intervalo de 30 segundos entre cada tentativa
-- **Timeout**: O cliente HTTP deste producer não define timeout explícito; não há variável de timeout implementada nesse caminho.
+- **Retry automático**: Até 5 tentativas para falhas de transporte, HTTP 408/429/5xx, com intervalo cancelável de 30 segundos; outros status não-2xx não são repetidos.
+- **Timeout**: 10 segundos por tentativa e prazo total de 3 minutos por destino, com cancelamento no shutdown.
+- **Capacidade**: Até 64 entregas simultâneas por processo; sem fila persistente ou replay. Consulte [F-033: limites e confirmação de entrega](../../fork/WEBHOOK-DELIVERY.md).
 - **Content-Type**: `application/json`
 - **Método**: HTTP POST
 

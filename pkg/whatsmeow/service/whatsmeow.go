@@ -2290,7 +2290,7 @@ func (w *whatsmeowService) sendToQueueOrWebhook(instance *instance_model.Instanc
 			w.loggerWrapper.GetLogger(instance.Id).LogError("[%s] Failed to send message to webhook: %s", instance.Id, err)
 			return
 		}
-		w.loggerWrapper.GetLogger(instance.Id).LogInfo("[%s] Message sent to webhook successfully", instance.Id)
+		w.loggerWrapper.GetLogger(instance.Id).LogInfo("[%s] Webhook delivery scheduled", instance.Id)
 	}
 }
 

@@ -255,7 +255,10 @@ func setupRouter(db *gorm.DB, authDB *sql.DB, sqliteDB *sql.DB, config *config.C
 		websocket_producer.ServeWs(c.Writer, c.Request, instanceId, websocketProducer)
 	})
 
-	return r, whatsmeowService, natsProducer.Close
+	return r, whatsmeowService, func() {
+		webhookProducer.Close()
+		natsProducer.Close()
+	}
 }
 
 func migrate(db *gorm.DB) {
@@ -405,8 +408,8 @@ func main() {
 		logger.LogInfo("RabbitMQ URL not configured, skipping RabbitMQ connection")
 	}
 
-	r, sessions, closeNATS := setupRouter(db, authDB, sqliteDB, cfg, conn, exPath, runtimeCtx)
-	defer closeNATS()
+	r, sessions, closeEvents := setupRouter(db, authDB, sqliteDB, cfg, conn, exPath, runtimeCtx)
+	defer closeEvents()
 
 	// Graceful shutdown with heartbeat
 	heartbeatCtx, heartbeatCancel := context.WithCancel(context.Background())
@@ -435,6 +438,7 @@ func main() {
 	// Stop heartbeat loop
 	heartbeatCancel()
 	sessions.BeginShutdown()
+	closeEvents()
 
 	shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer shutdownCancel()
