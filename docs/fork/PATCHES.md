@@ -889,6 +889,7 @@ entrega de webhook a consumidores externos não foi homologada.
 ## F-034 — Envio recusa sessão não pareada e mapeia número inexistente
 
 - Estado: `local`; revisão em 2026-12-02 sobre a base oficial 0.7.3.
+- Implementação: PR #35, commit `19be5b0`, merge `1a7701e`; preparada para 0.7.3-cesar.8.
 - Problema/esperado: `POST /send/text` (e demais `/send/*`) devolvia 500 quando o
   destino não existia no WhatsApp, e uma instância sem JID disparava
   `StartInstance`/QR no caminho de envio. Recusar send sem JID com
@@ -904,3 +905,13 @@ entrega de webhook a consumidores externos não foi homologada.
   de novo. Status 400/409 é mudança intencional de contrato em relação ao 500.
 - Retirada: upstream equivalente recusa send sem sessão pareada, mapeia número
   inexistente para 400 e preserva as regressões HTTP sem iniciar QR.
+
+## Release 0.7.3-cesar.8
+
+Inclui F-034 e todos os patches anteriores sobre a base oficial 0.7.3.
+Envio recusa sessão sem JID (HTTP 409) e mapeia número inexistente para 400,
+sem gerar QR no caminho de send. Instância já pareada continua podendo restaurar
+a sessão em memória. Sem mudanças de dependências, banco, formato de sessões
+ou habilitação de NATS. O contrato HTTP 400/409 é intencional em relação ao 500
+anterior. Publicação, digest, backup e implantação serão registrados após
+verificação.

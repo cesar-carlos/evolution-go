@@ -9,12 +9,13 @@
 > [Releases do fork](https://github.com/cesar-carlos/evolution-go/releases) ·
 > [Imagem GHCR](https://github.com/cesar-carlos/evolution-go/pkgs/container/evolution-go)
 
-Versão deste código: **0.7.3-cesar.7**, com [compatibilidade interativa](docs/fork/INTERACTIVE-COMPATIBILITY.md),
+Versão deste código: **0.7.3-cesar.8**, com [compatibilidade interativa](docs/fork/INTERACTIVE-COMPATIBILITY.md),
 previews/imagens, interfaces Manager/Sender e armazenamento/ciclo de sessões corrigidos.
 Inclui [correções de carrossel e BUTTON_CLICK no NATS](docs/fork/CAROUSEL-NATS.md).
 Inclui F-029: [falhas e recuperação do producer NATS](docs/fork/NATS-DELIVERY.md), sem habilitação automática.
 Inclui F-030/F-031/F-032: erros HTTP de avatar, cooldown por instância e cache de `/user/info`.
 Inclui F-033: [timeout, cancelamento e limites do webhook](docs/fork/WEBHOOK-DELIVERY.md).
+Inclui F-034: envio recusa sessão não pareada (HTTP 409) e mapeia número inexistente para 400.
 [Participações, respostas e complementos aos PRs de origem](docs/fork/UPSTREAM-CONTRIBUTIONS.md).
 
 Publicação e implantação verificadas em 2026-11-29.
