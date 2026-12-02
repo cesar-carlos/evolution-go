@@ -75,7 +75,7 @@ http://localhost:8080
 - `POST /message/downloadmedia` - Download de mídia
 - `POST /message/status` - Status de entrega/leitura
 
-**Documentação completa:** [API de Mensagens](../guias-api/api-messages.md) e [interativos](../guias-api/api-interactive.md)
+**Documentação completa:** [API de Mensagens](../guias-api/api-messages.md) (inclui [erros HTTP de envio](../guias-api/api-messages.md#erros-http-de-envio)) e [interativos](../guias-api/api-interactive.md)
 
 ---
 

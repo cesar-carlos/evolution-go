@@ -112,9 +112,12 @@ docker-compose logs -f evolution-go
 ### Falha no Envio de Mensagens
 
 **Verificações**:
-1. Status da conexão: `GET /instance/status?instanceName=NOME`
+1. Status da conexão: `GET /instance/status` com o token da instância
 2. Formato do número: DDI + DDD + número (ex: `5511999999999`)
-3. Validação do destinatário: `CHECK_USER_EXISTS=true`
+3. **400** `number is not registered on WhatsApp`: o destino não existe no WhatsApp (`CHECK_USER_EXISTS=true`). Não retente.
+4. **409** `no active WhatsApp session`: instância sem JID; pareie em `/instance/connect`. O send não cria QR.
+
+Ver [erros HTTP de envio](../guias-api/api-messages.md#erros-http-de-envio).
 
 ### Desconexão Espontânea
 

@@ -2821,7 +2821,13 @@ const docTemplate = `{
                         }
                     },
                     "400": {
-                        "description": "Error on validation",
+                        "description": "Validation error or number not registered on WhatsApp",
+                        "schema": {
+                            "$ref": "#/definitions/gin.H"
+                        }
+                    },
+                    "409": {
+                        "description": "No active WhatsApp session",
                         "schema": {
                             "$ref": "#/definitions/gin.H"
                         }
@@ -2867,7 +2873,13 @@ const docTemplate = `{
                         }
                     },
                     "400": {
-                        "description": "Error on validation",
+                        "description": "Validation error or number not registered on WhatsApp",
+                        "schema": {
+                            "$ref": "#/definitions/gin.H"
+                        }
+                    },
+                    "409": {
+                        "description": "No active WhatsApp session",
                         "schema": {
                             "$ref": "#/definitions/gin.H"
                         }
@@ -2913,7 +2925,13 @@ const docTemplate = `{
                         }
                     },
                     "400": {
-                        "description": "Error on validation",
+                        "description": "Validation error or number not registered on WhatsApp",
+                        "schema": {
+                            "$ref": "#/definitions/gin.H"
+                        }
+                    },
+                    "409": {
+                        "description": "No active WhatsApp session",
                         "schema": {
                             "$ref": "#/definitions/gin.H"
                         }
@@ -2959,7 +2977,13 @@ const docTemplate = `{
                         }
                     },
                     "400": {
-                        "description": "Error on validation",
+                        "description": "Validation error or number not registered on WhatsApp",
+                        "schema": {
+                            "$ref": "#/definitions/gin.H"
+                        }
+                    },
+                    "409": {
+                        "description": "No active WhatsApp session",
                         "schema": {
                             "$ref": "#/definitions/gin.H"
                         }
@@ -3005,7 +3029,13 @@ const docTemplate = `{
                         }
                     },
                     "400": {
-                        "description": "Error on validation",
+                        "description": "Validation error or number not registered on WhatsApp",
+                        "schema": {
+                            "$ref": "#/definitions/gin.H"
+                        }
+                    },
+                    "409": {
+                        "description": "No active WhatsApp session",
                         "schema": {
                             "$ref": "#/definitions/gin.H"
                         }
@@ -3051,7 +3081,13 @@ const docTemplate = `{
                         }
                     },
                     "400": {
-                        "description": "Error on validation",
+                        "description": "Validation error or number not registered on WhatsApp",
+                        "schema": {
+                            "$ref": "#/definitions/gin.H"
+                        }
+                    },
+                    "409": {
+                        "description": "No active WhatsApp session",
                         "schema": {
                             "$ref": "#/definitions/gin.H"
                         }
@@ -3097,7 +3133,13 @@ const docTemplate = `{
                         }
                     },
                     "400": {
-                        "description": "Error on validation",
+                        "description": "Validation error or number not registered on WhatsApp",
+                        "schema": {
+                            "$ref": "#/definitions/gin.H"
+                        }
+                    },
+                    "409": {
+                        "description": "No active WhatsApp session",
                         "schema": {
                             "$ref": "#/definitions/gin.H"
                         }
@@ -3143,7 +3185,13 @@ const docTemplate = `{
                         }
                     },
                     "400": {
-                        "description": "Error on validation",
+                        "description": "Validation error or number not registered on WhatsApp",
+                        "schema": {
+                            "$ref": "#/definitions/gin.H"
+                        }
+                    },
+                    "409": {
+                        "description": "No active WhatsApp session",
                         "schema": {
                             "$ref": "#/definitions/gin.H"
                         }
@@ -3212,7 +3260,13 @@ const docTemplate = `{
                         }
                     },
                     "400": {
-                        "description": "Error on validation",
+                        "description": "Validation error or number not registered on WhatsApp",
+                        "schema": {
+                            "$ref": "#/definitions/gin.H"
+                        }
+                    },
+                    "409": {
+                        "description": "No active WhatsApp session",
                         "schema": {
                             "$ref": "#/definitions/gin.H"
                         }
@@ -3258,7 +3312,13 @@ const docTemplate = `{
                         }
                     },
                     "400": {
-                        "description": "Error on validation",
+                        "description": "Validation error or number not registered on WhatsApp",
+                        "schema": {
+                            "$ref": "#/definitions/gin.H"
+                        }
+                    },
+                    "409": {
+                        "description": "No active WhatsApp session",
                         "schema": {
                             "$ref": "#/definitions/gin.H"
                         }
@@ -3304,7 +3364,13 @@ const docTemplate = `{
                         }
                     },
                     "400": {
-                        "description": "Error on validation",
+                        "description": "Validation error or number not registered on WhatsApp",
+                        "schema": {
+                            "$ref": "#/definitions/gin.H"
+                        }
+                    },
+                    "409": {
+                        "description": "No active WhatsApp session",
                         "schema": {
                             "$ref": "#/definitions/gin.H"
                         }
@@ -3350,7 +3416,13 @@ const docTemplate = `{
                         }
                     },
                     "400": {
-                        "description": "Error on validation",
+                        "description": "Validation error or number not registered on WhatsApp",
+                        "schema": {
+                            "$ref": "#/definitions/gin.H"
+                        }
+                    },
+                    "409": {
+                        "description": "No active WhatsApp session",
                         "schema": {
                             "$ref": "#/definitions/gin.H"
                         }

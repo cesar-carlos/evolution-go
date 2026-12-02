@@ -885,3 +885,22 @@ API saudável, HTTP 200 e as mesmas 22 sessões conectadas/logadas entre 38 inst
 Configurações e volumes preservados; somente `EVOLUTION_IMAGE` mudou no ambiente.
 NATS permanece desabilitado, sem URL. Nenhuma nova mensagem real foi enviada;
 entrega de webhook a consumidores externos não foi homologada.
+
+## F-034 — Envio recusa sessão não pareada e mapeia número inexistente
+
+- Estado: `local`; revisão em 2026-12-02 sobre a base oficial 0.7.3.
+- Problema/esperado: `POST /send/text` (e demais `/send/*`) devolvia 500 quando o
+  destino não existia no WhatsApp, e uma instância sem JID disparava
+  `StartInstance`/QR no caminho de envio. Recusar send sem JID com
+  `ErrNoActiveSession` (HTTP 409), sem criar device; mapear
+  `ErrNumberNotRegistered` para HTTP 400. Instância já pareada continua podendo
+  restaurar a sessão em memória. Sem env novo.
+- Evidências: `pkg/sendMessage/handler/send_error_test.go`,
+  `pkg/sendMessage/service/send_session_test.go`,
+  `pkg/sendMessage/service/carousel_test.go`. Contrato: anotações Swagger
+  (`@Failure 400`/`409` em `/send/*`), [erros de envio](../wiki/guias-api/api-messages.md#erros-http-de-envio)
+  e [códigos de erro](../wiki/referencia/error-codes.md).
+- Limitações: não reconecta instâncias com QR esgotado; o caller precisa parear
+  de novo. Status 400/409 é mudança intencional de contrato em relação ao 500.
+- Retirada: upstream equivalente recusa send sem sessão pareada, mapeia número
+  inexistente para 400 e preserva as regressões HTTP sem iniciar QR.

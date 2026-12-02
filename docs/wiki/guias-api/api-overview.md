@@ -326,8 +326,11 @@ Certifique-se de que criou a instância primeiro
 
 ### Mensagem não enviada
 1. Verifique status da conexão
-2. Confirme formato do número
-3. Verifique se número existe no WhatsApp
+2. Confirme formato do número (DDI + DDD + número)
+3. HTTP **400** `number is not registered on WhatsApp`: destino sem WhatsApp; não retente
+4. HTTP **409** `no active WhatsApp session`: instância sem sessão; pareie em `/instance/connect` (o send não inicia QR)
+
+Detalhes: [erros de envio](./api-messages.md#erros-http-de-envio).
 
 ## Próximos Passos
 

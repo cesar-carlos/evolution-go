@@ -74,6 +74,20 @@ curl -H "apikey: SUA-CHAVE-API" http://localhost:4000/endpoint
 
 **Resolução**: Conectar instância via QR Code (`POST /instance/connect`) ou pairing code.
 
+### 409 No Active WhatsApp Session
+
+```json
+{
+  "error": "no active WhatsApp session"
+}
+```
+
+**Causa**: `POST /send/*` com instância sem JID/sessão pareada (QR esgotado, nunca conectada ou logout).
+
+**Comportamento**: a API recusa o envio com 409 e **não** inicia QR nem cria device.
+
+**Resolução**: parear de novo em `POST /instance/connect` (QR ou pairing) ou usar o token de uma instância já conectada. Não retente o send até haver sessão.
+
 ---
 
 ## Erros de Validação
@@ -168,17 +182,17 @@ docker-compose exec evolution-go nc -zv postgres 5432
 
 ## Erros de Negócio
 
-### User Not Found on WhatsApp
+### 400 Number Not Registered on WhatsApp
 
 ```json
 {
-  "error": "User not found on WhatsApp"
+  "error": "number is not registered on WhatsApp"
 }
 ```
 
-**Causa**: Número destinatário não está registrado no WhatsApp.
+**Causa**: `CHECK_USER_EXISTS=true` (padrão) e o WhatsApp não reconhece o destino em `POST /send/*`. Antes isto saía como HTTP 500.
 
-**Resolução**: Verificar número ou desabilitar validação (`CHECK_USER_EXISTS=false`).
+**Resolução**: Conferir DDI+DDD+número, usar `POST /user/check`, ou omitir a checagem com `CHECK_USER_EXISTS=false` (o envio ainda pode falhar no protocolo). Não retente o mesmo número.
 
 ### Message Send Failed
 
@@ -250,11 +264,13 @@ Logs incluem:
 - JSON malformado
 - Campos obrigatórios ausentes
 - Formato inválido
+- Número não registrado no WhatsApp (`number is not registered on WhatsApp`)
 
 ### Recurso (404, 409)
 - Instância não encontrada
 - Recurso duplicado
 - Estado inconsistente
+- Envio sem sessão pareada (`no active WhatsApp session`)
 
 ### Servidor (500, 503)
 - Erro de banco de dados
@@ -268,6 +284,7 @@ Logs incluem:
 - **[Debugging](../desenvolvimento/debugging.md)** - Guia completo de debugging
 - **[FAQ](./faq.md)** - Problemas comuns e soluções
 - **[Logs](../fundamentos/configuration.md#logs-e-debug)** - Configuração de logs
+- **[Erros HTTP de envio](../guias-api/api-messages.md#erros-http-de-envio)** - 400/409 em `POST /send/*`
 
 ---
 

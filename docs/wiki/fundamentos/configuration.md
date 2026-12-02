@@ -244,7 +244,9 @@ Valida existência do destinatário no WhatsApp antes de enviar mensagem.
 CHECK_USER_EXISTS=true
 ```
 
-**Nota**: `false` pode resultar em erros de envio para números inválidos.
+**Nota**: com `true`, número inexistente em `POST /send/*` retorna HTTP **400**
+(`number is not registered on WhatsApp`). Com `false` a consulta `IsOnWhatsApp`
+é omitida; o envio pode falhar depois no protocolo.
 
 ### EVENT_IGNORE_GROUP
 

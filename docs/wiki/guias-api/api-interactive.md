@@ -2,6 +2,8 @@
 
 Documentação dos endpoints para enviar mensagens interativas no WhatsApp: botões, listas e carrosséis. O suporte no contrato da API não garante exibição e interação em todas as versões de **Android**, **iOS (iPhone)** e **WhatsApp Web/Desktop**. Veja o cenário homologado e seus limites nas [notas de compatibilidade](#notas-de-compatibilidade).
 
+`POST /send/button`, `/send/list` e `/send/carousel` compartilham os erros de envio: **400** se o destino não existe no WhatsApp (`number is not registered on WhatsApp`) e **409** se a instância não tem sessão pareada (`no active WhatsApp session`, sem iniciar QR). Tabela completa: [erros HTTP de envio](api-messages.md#erros-http-de-envio).
+
 ## 📋 Índice
 
 - [Enviar Botões](#enviar-botões)
