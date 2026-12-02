@@ -381,7 +381,11 @@ type MessageSendStruct struct {
 	MessageContextInfo *waE2E.ContextInfo
 }
 
-func (s *sendService) ensureClientConnected(instanceId string) (*whatsmeow.Client, error) {
+func (s *sendService) ensureClientConnected(instance *instance_model.Instance) (*whatsmeow.Client, error) {
+	if !hasPairedWhatsAppJID(instance) {
+		return nil, ErrNoActiveSession
+	}
+	instanceId := instance.Id
 	client := s.whatsmeowService.GetClient(instanceId)
 	s.loggerWrapper.GetLogger(instanceId).LogInfo("[%s] Checking client connection status - Client exists: %v", instanceId, client != nil)
 
@@ -390,7 +394,7 @@ func (s *sendService) ensureClientConnected(instanceId string) (*whatsmeow.Clien
 		err := s.whatsmeowService.StartInstance(instanceId)
 		if err != nil {
 			s.loggerWrapper.GetLogger(instanceId).LogError("[%s] Failed to start instance: %v", instanceId, err)
-			return nil, errors.New("no active session found")
+			return nil, ErrNoActiveSession
 		}
 
 		s.loggerWrapper.GetLogger(instanceId).LogInfo("[%s] Instance started, waiting 2 seconds...", instanceId)
@@ -409,13 +413,13 @@ func (s *sendService) ensureClientConnected(instanceId string) (*whatsmeow.Clien
 				instanceId,
 				client != nil,
 				client != nil && client.IsConnected())
-			return nil, errors.New("no active session found")
+			return nil, ErrNoActiveSession
 		}
 	} else if !client.IsConnected() {
 		s.loggerWrapper.GetLogger(instanceId).LogError("[%s] Existing client is disconnected - Connected status: %v",
 			instanceId,
 			client.IsConnected())
-		return nil, errors.New("client disconnected")
+		return nil, errClientDisconnected
 	}
 
 	s.loggerWrapper.GetLogger(instanceId).LogInfo("[%s] Client successfully validated - Connected: %v", instanceId, client.IsConnected())
@@ -423,20 +427,22 @@ func (s *sendService) ensureClientConnected(instanceId string) (*whatsmeow.Clien
 }
 
 // ensureClientConnectedWithRetry attempts to ensure client connection with automatic reconnection and retry
-func (s *sendService) ensureClientConnectedWithRetry(instanceId string, maxRetries int) (*whatsmeow.Client, error) {
+func (s *sendService) ensureClientConnectedWithRetry(instance *instance_model.Instance, maxRetries int) (*whatsmeow.Client, error) {
+	if !hasPairedWhatsAppJID(instance) {
+		return nil, ErrNoActiveSession
+	}
+	instanceId := instance.Id
 	for attempt := 1; attempt <= maxRetries; attempt++ {
 		s.loggerWrapper.GetLogger(instanceId).LogInfo("[%s] Connection attempt %d/%d", instanceId, attempt, maxRetries)
 
-		client, err := s.ensureClientConnected(instanceId)
+		client, err := s.ensureClientConnected(instance)
 		if err == nil {
 			return client, nil
 		}
 
-		// Check if it's a disconnection error that we can retry
-		if err.Error() == "client disconnected" || err.Error() == "no active session found" {
+		if errors.Is(err, errClientDisconnected) || errors.Is(err, ErrNoActiveSession) {
 			s.loggerWrapper.GetLogger(instanceId).LogWarn("[%s] Client disconnected on attempt %d/%d, attempting reconnection...", instanceId, attempt, maxRetries)
 
-			// Attempt to reconnect the client
 			reconnectErr := s.whatsmeowService.ReconnectClient(instanceId)
 			if reconnectErr != nil {
 				s.loggerWrapper.GetLogger(instanceId).LogError("[%s] Failed to reconnect client on attempt %d: %v", instanceId, attempt, reconnectErr)
@@ -445,16 +451,14 @@ func (s *sendService) ensureClientConnectedWithRetry(instanceId string, maxRetri
 				time.Sleep(3 * time.Second)
 			}
 
-			// If this is not the last attempt, continue to retry
 			if attempt < maxRetries {
-				waitTime := time.Duration(attempt*2) * time.Second // Progressive backoff
+				waitTime := time.Duration(attempt*2) * time.Second
 				s.loggerWrapper.GetLogger(instanceId).LogInfo("[%s] Waiting %v before retry attempt %d", instanceId, waitTime, attempt+1)
 				time.Sleep(waitTime)
 				continue
 			}
 		}
 
-		// If it's the last attempt or a non-retryable error, return the error
 		s.loggerWrapper.GetLogger(instanceId).LogError("[%s] Failed to ensure client connection after %d attempts: %v", instanceId, attempt, err)
 		return nil, err
 	}
@@ -529,7 +533,7 @@ func (s *sendService) validateAndCheckUserExists(phone string, formatJid *bool, 
 	}
 
 	// Get the client to check if user exists on WhatsApp
-	client, err := s.ensureClientConnected(instance.Id)
+	client, err := s.ensureClientConnected(instance)
 	if err != nil {
 		return types.NewJID("", types.DefaultUserServer), fmt.Errorf("failed to connect client: %v", err)
 	}
@@ -613,12 +617,12 @@ func (s *sendService) sendTextWithRetry(data *TextStruct, instance *instance_mod
 	for attempt := 1; attempt <= maxRetries; attempt++ {
 		s.loggerWrapper.GetLogger(instance.Id).LogInfo("[%s] SendText attempt %d/%d", instance.Id, attempt, maxRetries)
 
-		_, err := s.ensureClientConnectedWithRetry(instance.Id, 2)
+		_, err := s.ensureClientConnectedWithRetry(instance, 2)
 		if err != nil {
-			if attempt == maxRetries {
-				return nil, err
+			if errors.Is(err, errClientDisconnected) && attempt < maxRetries {
+				continue
 			}
-			continue
+			return nil, err
 		}
 
 		msg := &waE2E.Message{
@@ -640,7 +644,7 @@ func (s *sendService) sendTextWithRetry(data *TextStruct, instance *instance_mod
 
 		if err != nil {
 			// Check if it's a client disconnection error
-			if strings.Contains(err.Error(), "client disconnected") || strings.Contains(err.Error(), "no active session") {
+			if errors.Is(err, errClientDisconnected) {
 				s.loggerWrapper.GetLogger(instance.Id).LogWarn("[%s] SendText failed due to disconnection on attempt %d/%d: %v", instance.Id, attempt, maxRetries, err)
 				if attempt < maxRetries {
 					waitTime := time.Duration(attempt) * time.Second
@@ -816,12 +820,12 @@ func (s *sendService) sendMediaFileWithRetry(data *MediaStruct, fileData []byte,
 	for attempt := 1; attempt <= maxRetries; attempt++ {
 		s.loggerWrapper.GetLogger(instance.Id).LogInfo("[%s] SendMediaFile attempt %d/%d", instance.Id, attempt, maxRetries)
 
-		client, err := s.ensureClientConnectedWithRetry(instance.Id, 2)
+		client, err := s.ensureClientConnectedWithRetry(instance, 2)
 		if err != nil {
-			if attempt == maxRetries {
-				return nil, err
+			if errors.Is(err, errClientDisconnected) && attempt < maxRetries {
+				continue
 			}
-			continue
+			return nil, err
 		}
 
 		mime, _ := mimetype.DetectReader(bytes.NewReader(fileData))
@@ -1070,7 +1074,7 @@ func (s *sendService) sendMediaFileWithRetry(data *MediaStruct, fileData []byte,
 
 		if err != nil {
 			// Check if it's a client disconnection error
-			if strings.Contains(err.Error(), "client disconnected") || strings.Contains(err.Error(), "no active session") {
+			if errors.Is(err, errClientDisconnected) {
 				s.loggerWrapper.GetLogger(instance.Id).LogWarn("[%s] SendMediaFile failed due to disconnection on attempt %d/%d: %v", instance.Id, attempt, maxRetries, err)
 				if attempt < maxRetries {
 					waitTime := time.Duration(attempt) * time.Second
@@ -1098,12 +1102,12 @@ func (s *sendService) sendMediaUrlWithRetry(data *MediaStruct, instance *instanc
 		s.loggerWrapper.GetLogger(instance.Id).LogInfo("[%s] SendMediaUrl attempt %d/%d for URL: %s", instance.Id, attempt, maxRetries, data.Url)
 		startTime := time.Now()
 
-		client, err := s.ensureClientConnectedWithRetry(instance.Id, 2)
+		client, err := s.ensureClientConnectedWithRetry(instance, 2)
 		if err != nil {
-			if attempt == maxRetries {
-				return nil, err
+			if errors.Is(err, errClientDisconnected) && attempt < maxRetries {
+				continue
 			}
-			continue
+			return nil, err
 		}
 
 		s.loggerWrapper.GetLogger(instance.Id).LogInfo("[%s] Iniciando download da URL: %s", instance.Id, data.Url)
@@ -1380,7 +1384,7 @@ func (s *sendService) sendMediaUrlWithRetry(data *MediaStruct, instance *instanc
 
 		if err != nil {
 			// Check if it's a client disconnection error
-			if strings.Contains(err.Error(), "client disconnected") || strings.Contains(err.Error(), "no active session") {
+			if errors.Is(err, errClientDisconnected) {
 				s.loggerWrapper.GetLogger(instance.Id).LogWarn("[%s] SendMediaUrl failed due to disconnection on attempt %d/%d: %v", instance.Id, attempt, maxRetries, err)
 				if attempt < maxRetries {
 					waitTime := time.Duration(attempt) * time.Second
@@ -1411,12 +1415,12 @@ func (s *sendService) sendPollWithRetry(data *PollStruct, instance *instance_mod
 	for attempt := 1; attempt <= maxRetries; attempt++ {
 		s.loggerWrapper.GetLogger(instance.Id).LogInfo("[%s] SendPoll attempt %d/%d", instance.Id, attempt, maxRetries)
 
-		client, err := s.ensureClientConnectedWithRetry(instance.Id, 2)
+		client, err := s.ensureClientConnectedWithRetry(instance, 2)
 		if err != nil {
-			if attempt == maxRetries {
-				return nil, err
+			if errors.Is(err, errClientDisconnected) && attempt < maxRetries {
+				continue
 			}
-			continue
+			return nil, err
 		}
 
 		msg := client.BuildPollCreation(data.Question, data.Options, data.MaxAnswer)
@@ -1433,7 +1437,7 @@ func (s *sendService) sendPollWithRetry(data *PollStruct, instance *instance_mod
 
 		if err != nil {
 			// Check if it's a client disconnection error
-			if strings.Contains(err.Error(), "client disconnected") || strings.Contains(err.Error(), "no active session") {
+			if errors.Is(err, errClientDisconnected) {
 				s.loggerWrapper.GetLogger(instance.Id).LogWarn("[%s] SendPoll failed due to disconnection on attempt %d/%d: %v", instance.Id, attempt, maxRetries, err)
 				if attempt < maxRetries {
 					waitTime := time.Duration(attempt) * time.Second
@@ -1477,7 +1481,7 @@ func convertToWebP(imageData string) ([]byte, error) {
 }
 
 func (s *sendService) SendSticker(data *StickerStruct, instance *instance_model.Instance) (*MessageSendStruct, error) {
-	client, err := s.ensureClientConnected(instance.Id)
+	client, err := s.ensureClientConnected(instance)
 	if err != nil {
 		return nil, err
 	}
@@ -1528,7 +1532,7 @@ func (s *sendService) SendSticker(data *StickerStruct, instance *instance_model.
 }
 
 func (s *sendService) SendLocation(data *LocationStruct, instance *instance_model.Instance) (*MessageSendStruct, error) {
-	_, err := s.ensureClientConnected(instance.Id)
+	_, err := s.ensureClientConnected(instance)
 	if err != nil {
 		return nil, err
 	}
@@ -1557,7 +1561,7 @@ func (s *sendService) SendLocation(data *LocationStruct, instance *instance_mode
 }
 
 func (s *sendService) SendContact(data *ContactStruct, instance *instance_model.Instance) (*MessageSendStruct, error) {
-	_, err := s.ensureClientConnected(instance.Id)
+	_, err := s.ensureClientConnected(instance)
 	if err != nil {
 		return nil, err
 	}
@@ -1613,7 +1617,7 @@ func (s *sendService) SendButton(data *ButtonStruct, instance *instance_model.In
 	if err != nil {
 		return nil, err
 	}
-	client, err := s.ensureClientConnected(instance.Id)
+	client, err := s.ensureClientConnected(instance)
 	if err != nil {
 		return nil, err
 	}
@@ -1823,7 +1827,7 @@ func (s *sendService) sendMessageContext(ctx context.Context, instance *instance
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	client, err := s.ensureSendClient(ctx, instance.Id)
+	client, err := s.ensureSendClient(ctx, instance)
 	if err != nil {
 		return nil, err
 	}
@@ -2278,7 +2282,7 @@ func (s *sendService) sendMessageContext(ctx context.Context, instance *instance
 }
 
 func (s *sendService) SendStatusText(data *StatusTextStruct, instance *instance_model.Instance) (*MessageSendStruct, error) {
-	client, err := s.ensureClientConnected(instance.Id)
+	client, err := s.ensureClientConnected(instance)
 	if err != nil {
 		return nil, err
 	}
@@ -2334,7 +2338,7 @@ func (s *sendService) SendStatusText(data *StatusTextStruct, instance *instance_
 }
 
 func (s *sendService) SendStatusMediaUrl(data *StatusMediaStruct, instance *instance_model.Instance) (*MessageSendStruct, error) {
-	client, err := s.ensureClientConnected(instance.Id)
+	client, err := s.ensureClientConnected(instance)
 	if err != nil {
 		return nil, err
 	}
@@ -2372,7 +2376,7 @@ func (s *sendService) SendStatusMediaUrl(data *StatusMediaStruct, instance *inst
 }
 
 func (s *sendService) SendStatusMediaFile(data *StatusMediaStruct, fileData []byte, instance *instance_model.Instance) (*MessageSendStruct, error) {
-	client, err := s.ensureClientConnected(instance.Id)
+	client, err := s.ensureClientConnected(instance)
 	if err != nil {
 		return nil, err
 	}

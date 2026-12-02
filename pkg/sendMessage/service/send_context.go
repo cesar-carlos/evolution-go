@@ -23,7 +23,7 @@ func (s *sendService) SendLink(ctx context.Context, data *LinkStruct, instance *
 	if data == nil || instance == nil {
 		return nil, errors.New("message and instance are required")
 	}
-	client, err := s.ensureSendClient(ctx, instance.Id)
+	client, err := s.ensureSendClient(ctx, instance)
 	if err != nil {
 		return nil, err
 	}
@@ -39,10 +39,14 @@ func (s *sendService) SendLink(ctx context.Context, data *LinkStruct, instance *
 	return s.sendMessageContext(ctx, instance, msg, "ExtendedTextMessage", &SendDataStruct{Id: data.Id, Number: data.Number, Quoted: data.Quoted, Delay: data.Delay, MentionAll: data.MentionAll, MentionedJID: data.MentionedJID, FormatJid: data.FormatJid})
 }
 
-func (s *sendService) ensureSendClient(ctx context.Context, id string) (*whatsmeow.Client, error) {
+func (s *sendService) ensureSendClient(ctx context.Context, instance *instance_model.Instance) (*whatsmeow.Client, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
+	if !hasPairedWhatsAppJID(instance) {
+		return nil, ErrNoActiveSession
+	}
+	id := instance.Id
 	client := s.whatsmeowService.GetClient(id)
 	if client == nil {
 		if err := s.whatsmeowService.StartInstanceContext(ctx, id); err != nil {
@@ -62,7 +66,7 @@ func (s *sendService) ensureSendClient(ctx context.Context, id string) (*whatsme
 		}
 	}
 	if client.Store == nil || !client.IsConnected() || !client.IsLoggedIn() {
-		return nil, errors.New("no active WhatsApp session")
+		return nil, ErrNoActiveSession
 	}
 	return client, nil
 }
@@ -104,5 +108,5 @@ func (s *sendService) validateSendRecipient(ctx context.Context, client *whatsme
 			return validateMessageFields(raw, &noFormat, &data.Quoted.MessageID, &data.Quoted.Participant)
 		}
 	}
-	return types.JID{}, errors.New("number is not registered on WhatsApp")
+	return types.JID{}, ErrNumberNotRegistered
 }

@@ -21,7 +21,8 @@ o Sender anterior pausa para evitar disputa entre abas. Reconexões usam
 backoff até 30 s e param após oito falhas consecutivas; a sessão pode ser reativada.
 
 Texto usa `/send/text`; anexos usam `/send/media` multipart. Resultado incerto não
-gera repetição automática. O histórico é limitado a 50 conversas e 100 mensagens por
+gera repetição automática. A API classifica destino inexistente como **400** e
+instância sem sessão como **409**; nenhum dos dois deve ser retentado. O histórico é limitado a 50 conversas e 100 mensagens por
 conversa; mídia mantida em memória tem teto de 20 MiB e anexos enviados, de 16 MiB.
 Mídia recebida sem bytes pode ser carregada explicitamente pela API existente.
 Conteúdo de mensagens é texto, nunca HTML; arquivos ativos são apenas downloads.

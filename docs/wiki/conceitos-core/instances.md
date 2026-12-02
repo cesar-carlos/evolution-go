@@ -661,16 +661,18 @@ Libera recursos e organiza o sistema.
 
 ## Troubleshooting
 
-### "no active session found"
+### "no active session found" / "no active WhatsApp session"
 
-**Problema**: Cliente não existe.
+**Problema**: Não há sessão WhatsApp utilizável.
 
-**Causa**: Não conectou ainda ou sessão expirou.
+**Causa**: Instância nunca pareada, QR esgotado (`QRCODE_MAX_COUNT`) ou sessão expirada.
 
 **Solução**:
 1. Conecte via `POST /instance/connect`
-2. Escaneie QR Code
-3. Aguarde conectar
+2. Escaneie o QR ou use pairing code
+3. Aguarde conectar; não chame `POST /send/*` até a instância ter JID
+
+Em `POST /send/*`, instância sem JID responde **409** (`no active WhatsApp session`) e **não** gera QR nem cria device. O connect/QR continua só em `/instance/connect`.
 
 ### "client disconnected"
 

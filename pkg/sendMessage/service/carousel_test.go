@@ -41,9 +41,18 @@ func TestCarouselSessionStartUsesRequestContext(t *testing.T) {
 	defer cancel()
 	sessions := &carouselSessionStarter{cancel: cancel}
 	service := &sendService{whatsmeowService: sessions}
-	msg, err := service.SendCarousel(ctx, carouselInput(), &instance_model.Instance{Id: "authenticated"})
+	msg, err := service.SendCarousel(ctx, carouselInput(), &instance_model.Instance{Id: "authenticated", Jid: "5511999999999:12@s.whatsapp.net"})
 	if msg != nil || !errors.Is(err, context.Canceled) || sessions.instanceID != "authenticated" {
 		t.Fatalf("session cancellation/identity lost: %v, %v, %q", msg, err, sessions.instanceID)
+	}
+}
+
+func TestCarouselRefusesUnpairedSession(t *testing.T) {
+	sessions := &carouselSessionStarter{}
+	service := &sendService{whatsmeowService: sessions}
+	msg, err := service.SendCarousel(context.Background(), carouselInput(), &instance_model.Instance{Id: "unpaired"})
+	if msg != nil || !errors.Is(err, ErrNoActiveSession) || sessions.instanceID != "" {
+		t.Fatalf("unpaired carousel started a session: %v, %v, %q", msg, err, sessions.instanceID)
 	}
 }
 

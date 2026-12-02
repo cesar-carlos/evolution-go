@@ -15,6 +15,7 @@ Documentação completa dos endpoints para enviar e gerenciar mensagens WhatsApp
 - [Enviar Botões](api-interactive.md#enviar-botões) ➡️ **Ver [API de Mensagens Interativas](api-interactive.md)**
 - [Enviar Lista](api-interactive.md#enviar-lista) ➡️ **Ver [API de Mensagens Interativas](api-interactive.md)**
 - [Enviar Carrossel](api-interactive.md#enviar-carrossel) ➡️ **Ver [API de Mensagens Interativas](api-interactive.md)**
+- [Erros HTTP de envio](#erros-http-de-envio)
 
 ### Gerenciar Mensagens
 - [Reagir a Mensagem](#reagir-a-mensagem)
@@ -28,6 +29,25 @@ Documentação completa dos endpoints para enviar e gerenciar mensagens WhatsApp
 ---
 
 ## Enviar Mensagens
+
+Todos os `POST /send/*` (texto, mídia, interativos, status) usam o token da
+instância no header `apikey`. Destino inválido e sessão não pareada não são
+falha de servidor.
+
+### Erros HTTP de envio
+
+| Status | `error` | Quando |
+|--------|---------|--------|
+| 400 | `phone number is required`, `message body is required`, … | Campo obrigatório ausente ou payload inválido |
+| 400 | `number is not registered on WhatsApp` | `CHECK_USER_EXISTS=true` (padrão) e o WhatsApp não reconhece o destino. Não retente. |
+| 409 | `no active WhatsApp session` | Instância sem JID/sessão pareada. O envio **não** inicia QR nem cria device. Pareie de novo (`/instance/connect`) ou use outra instância. |
+| 500 | mensagem específica da falha | Erro interno ou sessão conectada que falhou no envio (ex.: `client disconnected`) |
+
+Grupos (`@g.us`), broadcast, newsletter e `@lid` pulam a checagem de cadastro.
+Com `CHECK_USER_EXISTS=false` o envio segue sem `IsOnWhatsApp`; número
+inexistente pode falhar mais tarde no WhatsApp, ainda como erro de envio.
+
+Códigos HTTP: [error-codes.md](../referencia/error-codes.md).
 
 ### Enviar Texto
 
@@ -86,16 +106,25 @@ apikey: SUA-CHAVE-API
 }
 ```
 
-**Resposta de Erro (400)**:
+**Resposta de Erro (400)** — validação ou número inexistente:
 ```json
 {
-  "error": "phone number is required"
+  "error": "number is not registered on WhatsApp"
 }
 ```
 
+**Resposta de Erro (409)** — instância sem sessão pareada:
+```json
+{
+  "error": "no active WhatsApp session"
+}
+```
+
+Os mesmos 400/409 valem para os demais `POST /send/*`. Ver [erros HTTP de envio](#erros-http-de-envio).
+
 **Exemplo cURL**:
 ```bash
-curl -X POST http://localhost:4000/send/text \
+curl -X POST http://localhost:8080/send/text \
   -H "Content-Type: application/json" \
   -H "apikey: SUA-CHAVE-API" \
   -d '{
@@ -1195,7 +1224,9 @@ Isso mostrará "digitando..." por 3 segundos antes de enviar a mensagem.
 
 ### Verificação de Número
 
-Por padrão, o sistema verifica se o número existe no WhatsApp antes de enviar (configurável via `CHECK_USER_EXISTS`). Se desabilitado, mensagens podem falhar silenciosamente.
+Por padrão (`CHECK_USER_EXISTS=true`) o sistema consulta o WhatsApp antes de enviar.
+Número inexistente retorna **400** (`number is not registered on WhatsApp`). Com
+`false`, essa consulta não ocorre; o envio pode falhar depois no protocolo.
 
 ### Formatação de Números
 
@@ -1216,9 +1247,10 @@ Para enviar para JIDs já formatados (grupos, etc), use `formatJid: false`.
 | 400 | `message body is required` | Forneça o campo `text` ou conteúdo |
 | 400 | `minimum 2 options are required` | Enquetes precisam de pelo menos 2 opções |
 | 400 | `Invalid file format` | Formato de arquivo não suportado |
-| 500 | `instance not found` | Instância não existe ou não está conectada |
-| 500 | `client disconnected` | Instância desconectada, reconecte |
-| 500 | `number X is not registered on WhatsApp` | Número não existe no WhatsApp |
+| 400 | `number is not registered on WhatsApp` | Destino sem WhatsApp; não retente. Confira DDI+DDD+número ou use `/user/check` |
+| 409 | `no active WhatsApp session` | Instância sem sessão pareada; não inicia QR. Conecte via `/instance/connect` |
+| 500 | `instance not found` | Token não resolveu a instância |
+| 500 | `client disconnected` | Sessão caiu; reconecte e envie de novo |
 
 ---
 

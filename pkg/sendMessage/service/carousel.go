@@ -25,7 +25,7 @@ func (s *sendService) SendCarousel(ctx context.Context, data *CarouselStruct, in
 	if instance == nil {
 		return nil, errors.New("instance is required")
 	}
-	client, err := s.ensureSendClient(ctx, instance.Id)
+	client, err := s.ensureSendClient(ctx, instance)
 	if err != nil {
 		return nil, err
 	}
