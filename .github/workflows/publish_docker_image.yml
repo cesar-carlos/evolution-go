@@ -30,6 +30,28 @@ jobs:
     with:
       arch: ${{ matrix.arch }}
 
+  check-notes:
+    if: github.event_name == 'pull_request' || github.repository == 'cesar-carlos/evolution-go'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - &notes-checkout
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/upstream-base.json
+            /scripts/release/
+            /VERSION
+            /docs/fork/PATCHES.md
+      - name: Test release notes with the same files used for publication
+        run: |
+          # No image exists yet. The placeholder is used only for this local preview.
+          python3 scripts/release/release.py notes --commit "$(git rev-parse HEAD)" \
+            --digest "sha256:$(printf '%064d' 0)" > preview.md
+          grep -q '^- F-' preview.md
+
   validate:
     if: github.event_name == 'push' && github.ref_type == 'tag' && github.repository == 'cesar-carlos/evolution-go'
     timeout-minutes: 10
@@ -80,7 +102,7 @@ jobs:
       format_base: ${{ needs.validate.outputs.base }}
 
   amd64:
-    needs: [validate, quality]
+    needs: [validate, quality, check-notes]
     permissions:
       contents: read
       packages: write
@@ -90,7 +112,7 @@ jobs:
       existing: ${{ needs.validate.outputs.existing }}
 
   arm64:
-    needs: [validate, quality]
+    needs: [validate, quality, check-notes]
     permissions:
       contents: read
       packages: write
@@ -155,14 +177,7 @@ jobs:
       COMMIT: ${{ needs.validate.outputs.commit }}
       DIGEST: ${{ needs.publish.outputs.digest }}
     steps:
-      - uses: actions/checkout@v6
-        with:
-          persist-credentials: false
-          sparse-checkout-cone-mode: false
-          sparse-checkout: |
-            /.github/upstream-base.json
-            /scripts/release/
-            /VERSION
+      - *notes-checkout
       - name: Create release after successful image publication
         run: |
           python3 scripts/release/release.py notes --commit "$COMMIT" --digest "$DIGEST" > release-notes.md

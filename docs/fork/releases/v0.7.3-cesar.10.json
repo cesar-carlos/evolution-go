@@ -1,0 +1,111 @@
+{
+  "version": "0.7.3-cesar.10",
+  "tag": "v0.7.3-cesar.10",
+  "date": "2026-12-19",
+  "commit": "606e9aa77e4626737ac903e7ab811bafd83f27b3",
+  "upstream": {
+    "repository": "evolution-foundation/evolution-go",
+    "tag": "0.7.3",
+    "sha": "80d7c72c0727e091425d10f5654b7ccf07e01abe"
+  },
+  "image": "ghcr.io/cesar-carlos/evolution-go",
+  "digest": "sha256:e45ac2ade1a20ba327ee9cb3db7dfb88122b789de4cb26551b0eb92317b71ae6",
+  "platforms": [
+    "linux/amd64",
+    "linux/arm64"
+  ],
+  "aliases": [
+    "0.7.3-cesar.10",
+    "sha-606e9aa77e4626737ac903e7ab811bafd83f27b3"
+  ],
+  "latest_alias_published": false,
+  "release": "https://github.com/cesar-carlos/evolution-go/releases/tag/v0.7.3-cesar.10",
+  "workflow": "https://github.com/cesar-carlos/evolution-go/actions/runs/50516288929",
+  "previous_release": {
+    "tag": "v0.7.3-cesar.9",
+    "digest": "sha256:f29e7b5227c82be494e53b319037fa41ba7f358d8f919d1e938ebb2a73e3bba7"
+  },
+  "verification": {
+    "status": "verified",
+    "main_quality": "https://github.com/cesar-carlos/evolution-go/actions/runs/50516141124",
+    "main_quality_result": "success",
+    "release_workflow_result": "failure",
+    "image_publication_result": "success",
+    "github_release_recovered": true,
+    "anonymous_pull": true,
+    "anonymous_pull_platforms": [
+      "linux/amd64",
+      "linux/arm64"
+    ],
+    "anonymous_config": "Fresh directory containing only config.json with {}",
+    "version_and_sha_aliases_match_digest": true,
+    "manifest_revision_version_source_and_upstream_verified": true,
+    "runtime_smoke_checks": [
+      "linux/amd64",
+      "linux/arm64"
+    ],
+    "anonymous_manifest_inspection": true,
+    "release_notes_verified": true
+  },
+  "workflow_comparison": {
+    "method": "wall_seconds measures from workflow created_at to GitHub Release published_at, including queues and recovery. workflow_seconds ends at workflow updated_at. Image interval runs from the first image job start until publish finishes. Parallel jobs are not summed. Excludes PR checks, main CI, evidence and deployment.",
+    "previous": {
+      "workflow": "https://github.com/cesar-carlos/evolution-go/actions/runs/50510963332",
+      "created_at": "2026-12-19T16:26:27Z",
+      "completed_at": "2026-12-19T16:45:26Z",
+      "attempt": 1,
+      "wall_seconds": 1136,
+      "validation_seconds": 15,
+      "go_quality_seconds": 69,
+      "browser_seconds": 37,
+      "images_through_promotion_seconds": 1014,
+      "native_build_jobs": [],
+      "workflow_result": "success",
+      "workflow_seconds": 1139,
+      "published_at": "2026-12-19T16:45:23Z",
+      "go_compile_seconds": {
+        "amd64": 106.2,
+        "arm64": 718.2
+      },
+      "github_release_job_seconds": 11
+    },
+    "current": {
+      "workflow": "https://github.com/cesar-carlos/evolution-go/actions/runs/50516288929",
+      "created_at": "2026-12-19T17:17:46Z",
+      "completed_at": "2026-12-19T17:22:05Z",
+      "attempt": 1,
+      "wall_seconds": 311,
+      "validation_seconds": 10,
+      "go_quality_seconds": 67,
+      "browser_seconds": 24,
+      "images_through_promotion_seconds": 156,
+      "native_build_jobs": [
+        {
+          "name": "amd64 / build",
+          "seconds": 124
+        },
+        {
+          "name": "arm64 / build",
+          "seconds": 91
+        }
+      ],
+      "workflow_result": "failure",
+      "workflow_seconds": 259,
+      "published_at": "2026-12-19T17:22:57Z",
+      "go_compile_seconds": {
+        "amd64": 79.6,
+        "arm64": 49.1
+      },
+      "github_release_job_seconds": 5,
+      "recovery": "The release job lacked docs/fork/PATCHES.md in the sparse checkout. Both verified images and aliases were already public. Published the GitHub Release via API using the unchanged tag's notes generator. The elapsed time includes 52 seconds after the failed run."
+    },
+    "seconds_saved": 825,
+    "percent_saved": 72.62
+  },
+  "migration": {
+    "changes_since_previous_release": "F-011 and F-012 optimize CI and use parallel native builds. No changes to application code, API, session format or database schemas."
+  },
+  "production": {
+    "deployed": false
+  }
+}

@@ -115,7 +115,9 @@ preserva a ancestralidade e exclui o binário legado na raiz.
 
 PRs que alteram Dockerfile, `.dockerignore`, os workflows de imagem ou
 `scripts/release/` também compilam e testam as duas arquiteturas em runners
-nativos, sem login ou publicação. O job de navegador usa o Chromium headless
+nativos, sem login ou publicação. O job `check-notes` usa o mesmo checkout
+da publicação e um digest fictício para conferir a geração das notas antes
+de enviar as imagens ao registro. O job de navegador usa o Chromium headless
 shell. Ao adotar outro canal, ajuste também a instalação do Playwright.
 
 A imagem é `ghcr.io/cesar-carlos/evolution-go:<versao>`, com alias
