@@ -20,7 +20,7 @@
 |---|---|
 | [Código 0.7.3-cesar.9](VERSION) | Corrige [enquetes em SQLite](docs/wiki/conceitos-core/database.md#sessões-e-enquetes-em-sqlite) e preserva a [política de acesso do MinIO](docs/wiki/recursos-avancados/media-storage.md#antes-de-ativar). Mantém os [erros de envio](docs/wiki/guias-api/api-messages.md#erros-http-de-envio) da versão anterior |
 | [Base oficial 0.7.3](.github/upstream-base.json) | Consulte as [mudanças de contrato e migração](docs/fork/UPGRADE-0.7.3.md) |
-| [Registro de 0.7.3-cesar.7](docs/fork/releases/v0.7.3-cesar.7.json) | Publicação e implantação verificadas em 2026-11-29. Essa evidência se limita à versão indicada |
+| [Registro de 0.7.3-cesar.9](docs/fork/releases/v0.7.3-cesar.9.json) | Publicação e implantação verificadas em 2026-12-19. Inclui digest, restauração do backup e comparação das sessões |
 
 O [Compose](docker-compose.yml) seleciona a imagem por `EVOLUTION_IMAGE`. Para
 usar o código local ou reproduzir uma release por digest, veja

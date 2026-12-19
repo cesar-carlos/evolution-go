@@ -1,0 +1,138 @@
+{
+  "version": "0.7.3-cesar.9",
+  "tag": "v0.7.3-cesar.9",
+  "date": "2026-12-19",
+  "commit": "0ed67f3d570f0f55aadeb9a53a1dadd4226a9be8",
+  "upstream": {
+    "repository": "evolution-foundation/evolution-go",
+    "tag": "0.7.3",
+    "sha": "80d7c72c0727e091425d10f5654b7ccf07e01abe"
+  },
+  "image": "ghcr.io/cesar-carlos/evolution-go",
+  "digest": "sha256:f29e7b5227c82be494e53b319037fa41ba7f358d8f919d1e938ebb2a73e3bba7",
+  "platforms": [
+    "linux/amd64",
+    "linux/arm64"
+  ],
+  "aliases": [
+    "0.7.3-cesar.9",
+    "sha-0ed67f3d570f0f55aadeb9a53a1dadd4226a9be8"
+  ],
+  "latest_alias_published": false,
+  "release": "https://github.com/cesar-carlos/evolution-go/releases/tag/v0.7.3-cesar.9",
+  "workflow": "https://github.com/cesar-carlos/evolution-go/actions/runs/50510963332",
+  "previous_release": {
+    "tag": "v0.7.3-cesar.8",
+    "digest": "sha256:9d93fbf336fee3e7240b054b40312313de74a48b6d0d353788efada2e20d041e"
+  },
+  "verification": {
+    "status": "verified",
+    "main_quality": "https://github.com/cesar-carlos/evolution-go/actions/runs/50510794066",
+    "main_quality_result": "success",
+    "release_workflow_result": "success",
+    "anonymous_pull": true,
+    "anonymous_pull_platforms": [
+      "linux/amd64",
+      "linux/arm64"
+    ],
+    "anonymous_config": "Fresh directory containing only config.json with {}",
+    "version_and_sha_aliases_match_digest": true,
+    "manifest_revision_version_source_and_upstream_verified": true,
+    "runtime_smoke_checks": [
+      "linux/amd64",
+      "linux/arm64"
+    ],
+    "anonymous_manifest_inspection": true
+  },
+  "migration": {
+    "changes_since_previous_release": "F-035 stores SQLite polls separately from session data and prevents cross-instance vote replacement. F-036 preserves bucket policy and omits signed URLs from upload logs. Review prior anonymous bucket permissions. PostgreSQL and session schemas are unchanged.",
+    "previous_production": "0.7.3-cesar.7",
+    "previous_production_digest": "sha256:97d0c1209c7dc5d2d3fedd5cf61d117d2abfbbf7125e65ad79f50df124edc265",
+    "production_upgrade": "Also includes F-034 with HTTP 400 for unregistered numbers and HTTP 409 for missing paired sessions."
+  },
+  "limitations": {
+    "real_nats_delivery_validated": false,
+    "new_real_whatsapp_messages_sent": false,
+    "real_webhook_consumer_delivery_validated": false
+  },
+  "production": {
+    "checked_at_utc": "2026-12-19T16:48:44.187162+00:00",
+    "image": "ghcr.io/cesar-carlos/evolution-go@sha256:f29e7b5227c82be494e53b319037fa41ba7f358d8f919d1e938ebb2a73e3bba7",
+    "version": "0.7.3-cesar.9",
+    "revision": "0ed67f3d570f0f55aadeb9a53a1dadd4226a9be8",
+    "health": "healthy",
+    "restart_count": 0,
+    "baseline": {
+      "instances": 37,
+      "connected": 25,
+      "logged_in": 25,
+      "active": 25,
+      "paired": 29,
+      "mismatches": 0,
+      "nats": 0
+    },
+    "current": {
+      "instances": 37,
+      "connected": 25,
+      "logged_in": 25,
+      "active": 25,
+      "paired": 29,
+      "mismatches": 0,
+      "nats": 0
+    },
+    "comparison": {
+      "missing_active": 0,
+      "extra_active": 0,
+      "different_ids": 0,
+      "different_settings": 0,
+      "different_jids": 0,
+      "different_statuses": 0
+    },
+    "mounts_preserved": true,
+    "environment_changed_keys": [
+      "EVOLUTION_IMAGE"
+    ],
+    "postgres_preserved": true,
+    "public_http": 200,
+    "local_ok": true,
+    "critical_log_markers": {
+      "panic:": 0,
+      "fatal error:": 0,
+      "migration failed": 0,
+      "vote storage unavailable": 0,
+      "failed to upgrade": 0,
+      "shutdown incomplete": 0
+    },
+    "db": {
+      "instances": 37,
+      "devices": 28,
+      "sessions": 16457,
+      "schema": 16
+    },
+    "db_active_delta": 0,
+    "nats_global_disabled": true,
+    "nats_url_empty": true,
+    "webhook_observations": {
+      "http_statuses": {
+        "200": 20
+      },
+      "instances_with_2xx": 19,
+      "instances_with_failed_attempts": 0,
+      "instances_with_failures_only": 0
+    },
+    "backup": {
+      "preflight_checksum_files": 13,
+      "checked_at_utc": "2026-12-19T16:47:19.986916+00:00",
+      "checksum_files": 5,
+      "restored": {
+        "instances": 37,
+        "devices": 28,
+        "sessions": 16456,
+        "schema": 16
+      },
+      "consistent": true
+    },
+    "uptime_seconds": 84,
+    "stop_to_local_ready_seconds": 32.2
+  }
+}

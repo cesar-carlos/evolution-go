@@ -917,8 +917,9 @@ Envio recusa sessão sem JID (HTTP 409) e mapeia número inexistente para 400,
 sem gerar QR no caminho de send. Instância já pareada continua podendo restaurar
 a sessão em memória. Sem mudanças de dependências, banco, formato de sessões
 ou habilitação de NATS. O contrato HTTP 400/409 é intencional em relação ao 500
-anterior. Publicação, digest, backup e implantação serão registrados após
-verificação.
+anterior. A [release 0.7.3-cesar.8](https://github.com/cesar-carlos/evolution-go/releases/tag/v0.7.3-cesar.8)
+foi publicada em 2026-12-02. A implantação registrada abaixo passou da
+0.7.3-cesar.7 diretamente para a 0.7.3-cesar.9.
 
 ## F-035 — Enquetes e inicialização com SQLite
 
@@ -976,3 +977,16 @@ revise as políticas existentes e proteja os logs antigos. A atualização
 preserva as permissões do bucket e não revoga URLs já emitidas.
 Quem atualiza da 0.7.3-cesar.7 também recebe as respostas HTTP 400 e 409
 de F-034 no envio de mensagens.
+
+Publicação e implantação verificadas em 2026-12-19. A [evidência da release](releases/v0.7.3-cesar.9.json)
+registra a imagem por digest, as duas arquiteturas e os downloads anônimos.
+O backup final foi restaurado em PostgreSQL 15 isolado antes da troca de imagem.
+A restauração confirmou 37 instâncias, 28 dispositivos e 16.456 registros internos
+de sessão, com a versão 16 do esquema de autenticação.
+
+A API voltou a responder localmente em cerca de 32 segundos. As mesmas 25
+instâncias reconectaram e autenticaram. As outras 12 já estavam desconectadas
+e mantiveram esse estado. Apenas `EVOLUTION_IMAGE` mudou no ambiente. PostgreSQL,
+volumes, identificadores e configurações das instâncias foram preservados.
+Houve respostas HTTP 2xx nos webhooks de 19 instâncias. A verificação não
+confirma processamento pelos consumidores. Não foram enviadas mensagens de teste.
