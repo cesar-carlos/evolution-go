@@ -2,7 +2,7 @@
 
 Comece pelo método, pela rota e pelo status HTTP. Leia `error` e, quando
 presente, `code`. Os corpos variam conforme o handler. Os exemplos de envio
-abaixo consideram a versão 0.7.3-cesar.9 do fork.
+abaixo consideram a versão 0.7.3-cesar.10 do fork.
 
 | HTTP | Situação | Como agir |
 |---|---|---|
