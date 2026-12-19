@@ -109,6 +109,14 @@ A CI roda em PRs e pushes na `main`; imagens são publicadas apenas por tags
 `v*-cesar.*` válidas. A formatação em releases compara os arquivos alterados com a
 base oficial registrada; em PRs compara com a base do PR. Base ausente/inválida falha.
 Não executar formatadores sobre todo o projeto para ocultar dívida anterior.
+Novos commits cancelam a execução anterior do mesmo PR. Pushes para `main`,
+execuções manuais e tags mantêm verificações independentes. O checkout parcial
+preserva a ancestralidade e exclui o binário legado na raiz.
+
+PRs que alteram Dockerfile, `.dockerignore`, os workflows de imagem ou
+`scripts/release/` também compilam e testam as duas arquiteturas em runners
+nativos, sem login ou publicação. O job de navegador usa o Chromium headless
+shell. Ao adotar outro canal, ajuste também a instalação do Playwright.
 
 A imagem é `ghcr.io/cesar-carlos/evolution-go:<versao>`, com alias
 `sha-<SHA-completo>`, para `linux/amd64` e `linux/arm64`. Não há alias `latest`.
@@ -117,7 +125,12 @@ versão e base. A GitHub Release é criada após build, verificação e smoke ch
 
 ### Falha parcial e reexecução
 
-O candidato é publicado pelo SHA; a versão é promovida ao digest verificado.
+Após a aprovação da qualidade, os runners AMD64 e ARM64 compilam em paralelo
+e enviam cada imagem ao GHCR por digest. Cada runner executa os smoke checks
+no próprio digest. Só então o workflow monta o índice com as duas arquiteturas,
+confere o digest e os metadados do candidato `sha-<SHA-completo>` e promove a versão.
+As tags de release são únicas. O workflow dispensa a exportação de cache de
+camadas por tag, que outras tags não poderiam recuperar.
 Ao reexecutar o mesmo run/tag, o workflow verifica os aliases existentes. Só reutiliza
 imagem com a mesma revisão, versão, base e arquiteturas. Aliases divergentes,
 autenticação inválida e falhas de consulta interrompem o processo. Uma versão

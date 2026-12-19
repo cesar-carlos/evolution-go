@@ -20,6 +20,11 @@ on:
 permissions:
   contents: read
 
+# Only superseded PR runs share a group. Each push, dispatch and release is independent.
+concurrency:
+  group: go-quality-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   quality:
     name: Build, vet, tests and race detector
@@ -45,9 +50,14 @@ jobs:
         shell: bash
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
+          # Keep ancestry for merge-base, omit historical blobs and the legacy binary.
           fetch-depth: 0
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/evolution-go
           persist-credentials: false
 
       - name: Set up Go
@@ -77,12 +87,12 @@ jobs:
             echo 'A valid comparison base is required' >&2
             exit 1
           fi
-          git cat-file -e "$base^{commit}"
+          base=$(git rev-parse --verify --end-of-options "$base^{commit}")
           git merge-base --is-ancestor "$base" HEAD
 
           changed_files=$(mktemp)
           trap 'rm -f "$changed_files"' EXIT
-          git diff --name-only --diff-filter=ACMR -z "$base" HEAD -- '*.go' > "$changed_files"
+          git diff --no-renames --name-only --diff-filter=AM -z "$base" HEAD -- '*.go' > "$changed_files"
           failed=0
           while IFS= read -r -d '' file; do
             unformatted=$(gofmt -l "./$file")
@@ -129,14 +139,19 @@ jobs:
       run:
         working-directory: tests/ui
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tests/ui/
+            /manager/dist/
+            /web/sender/
+      - uses: actions/setup-node@v6
         with:
           node-version: '24'
           cache: npm
           cache-dependency-path: tests/ui/package-lock.json
-      - run: npm ci --ignore-scripts
-      - run: npx playwright install --with-deps chromium
+      - run: npm ci --ignore-scripts --prefer-offline
+      - run: npx playwright install --with-deps --only-shell chromium
       - run: npm test

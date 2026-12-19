@@ -1,6 +1,15 @@
 name: Publish fork release
 
+run-name: ${{ github.event_name == 'pull_request' && 'Check native images (no publication)' || github.ref_name }}
+
 on:
+  pull_request:
+    paths:
+      - 'Dockerfile'
+      - '.dockerignore'
+      - '.github/workflows/build_platform.yml'
+      - '.github/workflows/publish_docker_image.yml'
+      - 'scripts/release/**'
   push:
     tags: ['v*-cesar.*']
 
@@ -9,21 +18,40 @@ permissions:
 
 concurrency:
   group: fork-release-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  preview:
+    if: github.event_name == 'pull_request'
+    strategy:
+      matrix:
+        arch: [amd64, arm64]
+    uses: ./.github/workflows/build_platform.yml
+    with:
+      arch: ${{ matrix.arch }}
+
   validate:
-    if: github.repository == 'cesar-carlos/evolution-go'
+    if: github.event_name == 'push' && github.ref_type == 'tag' && github.repository == 'cesar-carlos/evolution-go'
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: read
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.release.outputs.version }}
       commit: ${{ steps.release.outputs.commit }}
       base: ${{ steps.release.outputs.base }}
       image: ${{ steps.release.outputs.image }}
+      existing: ${{ steps.existing.outputs.digest }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           fetch-depth: 0
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/upstream-base.json
+            /scripts/release/
+            /VERSION
           persist-credentials: false
       - name: Verify official base tag
         run: python3 scripts/release/release.py fetch-base
@@ -33,16 +61,48 @@ jobs:
           RELEASE_TAG: ${{ github.ref_name }}
         run: python3 scripts/release/release.py validate --tag "$RELEASE_TAG"
 
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Detect existing version or partial publication
+        id: existing
+        env:
+          COMMIT: ${{ steps.release.outputs.commit }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 scripts/release/release.py state --commit "$COMMIT"
+
   quality:
     needs: validate
     uses: ./.github/workflows/quality.yml
     with:
       format_base: ${{ needs.validate.outputs.base }}
 
-  publish:
+  amd64:
     needs: [validate, quality]
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/build_platform.yml
+    with:
+      arch: amd64
+      existing: ${{ needs.validate.outputs.existing }}
+
+  arm64:
+    needs: [validate, quality]
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/build_platform.yml
+    with:
+      arch: arm64
+      existing: ${{ needs.validate.outputs.existing }}
+
+  publish:
+    needs: [validate, amd64, arm64]
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 10
     permissions:
       contents: read
       packages: write
@@ -52,46 +112,29 @@ jobs:
       IMAGE: ${{ needs.validate.outputs.image }}
       VERSION: ${{ needs.validate.outputs.version }}
       COMMIT: ${{ needs.validate.outputs.commit }}
-      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: docker/setup-qemu-action@v3
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/login-action@v3
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/upstream-base.json
+            /scripts/release/
+            /VERSION
+      - uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Check for an existing version or partial publication
-        id: existing
-        run: python3 scripts/release/release.py state --commit "$COMMIT"
-      - name: Build and push candidate by commit
-        if: steps.existing.outputs.digest == ''
-        uses: docker/build-push-action@v5
-        with:
-          context: .
-          platforms: linux/amd64,linux/arm64
-          push: true
-          tags: ${{ env.IMAGE }}:sha-${{ env.COMMIT }}
-          build-args: VERSION=${{ env.VERSION }}
-          labels: |
-            org.opencontainers.image.source=https://github.com/cesar-carlos/evolution-go
-            org.opencontainers.image.revision=${{ env.COMMIT }}
-            org.opencontainers.image.version=${{ env.VERSION }}
-          annotations: |
-            index:org.opencontainers.image.source=https://github.com/cesar-carlos/evolution-go
-            index:org.opencontainers.image.revision=${{ env.COMMIT }}
-            index:org.opencontainers.image.version=${{ env.VERSION }}
-            index:io.github.cesar-carlos.upstream.revision=${{ needs.validate.outputs.base }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-      - name: Verify candidate identity before promotion
+      - name: Assemble or resume the candidate after both smoke checks
         id: identity
+        env:
+          EXISTING: ${{ needs.validate.outputs.existing }}
+          AMD64: ${{ needs.amd64.outputs.digest }}
+          ARM64: ${{ needs.arm64.outputs.digest }}
         run: |
-          python3 scripts/release/release.py state --commit "$COMMIT"
-          test -n "$(sed -n 's/^digest=//p' "$GITHUB_OUTPUT" | tail -1)"
+          python3 scripts/release/release.py candidate --commit "$COMMIT" \
+            --existing "$EXISTING" --amd64 "$AMD64" --arm64 "$ARM64"
       - name: Promote the verified digest and verify aliases
         env:
           DIGEST: ${{ steps.identity.outputs.digest }}
@@ -99,29 +142,10 @@ jobs:
           docker buildx imagetools create --tag "$IMAGE:$VERSION" --tag "$IMAGE:sha-$COMMIT" "$IMAGE@$DIGEST"
           python3 scripts/release/release.py verify --commit "$COMMIT" --digest "$DIGEST"
           printf 'Image: %s@%s\n' "$IMAGE" "$DIGEST" >> "$GITHUB_STEP_SUMMARY"
-      - name: Smoke check both runtime images without starting the service
-        run: |
-          # shellcheck disable=SC2016
-          for platform in linux/amd64 linux/arm64; do
-            # Inner variables are intentionally evaluated by the container shell.
-            docker run --rm --platform "$platform" --entrypoint /bin/sh "$IMAGE:$VERSION" -ec '
-              test "$(cat /app/VERSION)" = "$1"
-              test -x /app/server
-              grep -a -F -q -- "-X main.version=$1" /app/server
-              test -s /app/manager/dist/index.html
-              test -s /app/manager/dist/assets/manager-mobile.js
-              test -s /app/manager/dist/assets/manager-mobile.css
-              test -s /app/web/sender/index.html
-              test -s /app/web/sender/assets/sender.js
-              test -s /app/web/sender/assets/sender.css
-              command -v ffmpeg
-              command -v pdftoppm
-              /app/server -h 2>&1 | grep -q "dev"
-            ' sh "$VERSION"
-          done
 
   release:
     needs: [validate, publish]
+    timeout-minutes: 10
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -131,9 +155,14 @@ jobs:
       COMMIT: ${{ needs.validate.outputs.commit }}
       DIGEST: ${{ needs.publish.outputs.digest }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/upstream-base.json
+            /scripts/release/
+            /VERSION
       - name: Create release after successful image publication
         run: |
           python3 scripts/release/release.py notes --commit "$COMMIT" --digest "$DIGEST" > release-notes.md
