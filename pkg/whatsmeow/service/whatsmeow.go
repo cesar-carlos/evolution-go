@@ -248,8 +248,10 @@ func (w whatsmeowService) ForceUpdateJid(instanceId string, number string) error
 	}
 
 	if instance.Jid == "" && number != "" {
-		sqlDeviceSearch := fmt.Sprintf("SELECT jid FROM whatsmeow_device WHERE jid LIKE '%%%s%%'", number)
-		rows, err := w.authDB.Query(sqlDeviceSearch)
+		if w.authDB == nil {
+			return fmt.Errorf("recovering a missing JID by number requires PostgreSQL session storage")
+		}
+		rows, err := w.authDB.Query("SELECT jid FROM whatsmeow_device WHERE jid LIKE $1", "%"+number+"%")
 		if err != nil {
 			w.loggerWrapper.GetLogger(instanceId).LogError("[%s] Error getting device: %v", instanceId, err)
 			return err
@@ -2907,8 +2909,13 @@ func NewWhatsmeowService(
 	natsProducer producer_interfaces.Producer,
 	loggerWrapper *logger_wrapper.LoggerManager,
 ) WhatsmeowService {
-	// Inicializar PollService de forma segura
-	pollSvc := poll_service.NewPollService(authDB, loggerWrapper)
+	// SQLite polls use users.db. The session store owns main.db separately.
+	var pollSvc poll_service.PollService
+	if config.PostgresAuthDB == "" {
+		pollSvc = poll_service.NewSQLitePollService(sqliteDB, loggerWrapper)
+	} else {
+		pollSvc = poll_service.NewPollService(authDB, loggerWrapper)
+	}
 
 	return &whatsmeowService{
 		instanceRepository: instanceRepository,

@@ -3,6 +3,7 @@ package poll_service
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -26,26 +27,41 @@ type PollService interface {
 type pollService struct {
 	db            *sql.DB
 	loggerWrapper *logger_wrapper.LoggerManager
+	voteKey       string
+	initErr       error
 }
 
-// NewPollService cria uma nova instância do serviço de polls
+// NewPollService borrows the PostgreSQL auth pool and preserves its existing vote key.
 func NewPollService(db *sql.DB, loggerWrapper *logger_wrapper.LoggerManager) PollService {
-	service := &pollService{
-		db:            db,
-		loggerWrapper: loggerWrapper,
-	}
+	return newPollService(db, loggerWrapper, "TEXT[]", "poll_message_id, voter_jid")
+}
 
-	// Auto-migration: criar tabela se não existir
-	if err := service.autoMigrate(); err != nil {
-		loggerWrapper.GetLogger("poll-service").LogError("[POLL] Auto-migration failed: %v", err)
+// NewSQLitePollService borrows users.db. Selected options are stored as the
+// same array literal used on the PostgreSQL wire, in a plain text column.
+func NewSQLitePollService(db *sql.DB, loggerWrapper *logger_wrapper.LoggerManager) PollService {
+	return newPollService(db, loggerWrapper, "TEXT", "instance_id, poll_message_id, voter_jid")
+}
+
+func newPollService(db *sql.DB, loggerWrapper *logger_wrapper.LoggerManager, optionsType, voteKey string) PollService {
+	service := &pollService{db: db, loggerWrapper: loggerWrapper, voteKey: voteKey}
+	if db == nil {
+		service.initErr = errors.New("poll database is unavailable")
+	} else {
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		defer cancel()
+		service.initErr = service.autoMigrate(ctx, optionsType)
+	}
+	if service.initErr != nil && loggerWrapper != nil {
+		loggerWrapper.GetLogger("poll-service").LogError("[POLL] Vote storage unavailable: %v", service.initErr)
 	}
 
 	return service
 }
 
 // autoMigrate cria a tabela poll_votes se não existir
-func (s *pollService) autoMigrate() error {
-	createTableSQL := `
+func (s *pollService) autoMigrate(ctx context.Context, optionsType string) error {
+	// SQL fragments come exclusively from the two constructors.
+	createTableSQL := fmt.Sprintf(`
 		CREATE TABLE IF NOT EXISTS poll_votes (
 			id VARCHAR(255) PRIMARY KEY,
 			company_id VARCHAR(255) NOT NULL,
@@ -56,10 +72,10 @@ func (s *pollService) autoMigrate() error {
 			voter_jid VARCHAR(255) NOT NULL,
 			voter_phone VARCHAR(255),
 			voter_name VARCHAR(255),
-			selected_options TEXT[] NOT NULL DEFAULT '{}',
-			voted_at TIMESTAMP NOT NULL DEFAULT NOW(),
-			received_at TIMESTAMP NOT NULL DEFAULT NOW(),
-			CONSTRAINT unique_vote_per_poll UNIQUE (poll_message_id, voter_jid)
+			selected_options %s NOT NULL DEFAULT '{}',
+			voted_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+			received_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+			CONSTRAINT unique_vote_per_poll UNIQUE (%s)
 		);
 		
 		CREATE INDEX IF NOT EXISTS idx_poll_votes_company ON poll_votes(company_id);
@@ -67,11 +83,9 @@ func (s *pollService) autoMigrate() error {
 		CREATE INDEX IF NOT EXISTS idx_poll_votes_poll_message ON poll_votes(poll_message_id);
 		CREATE INDEX IF NOT EXISTS idx_poll_votes_chat ON poll_votes(poll_chat_jid);
 		CREATE INDEX IF NOT EXISTS idx_poll_votes_voter ON poll_votes(voter_jid);
-	`
+	`, optionsType, s.voteKey)
 
-	s.loggerWrapper.GetLogger("poll-service").LogInfo("[POLL] Running auto-migration...")
-
-	_, err := s.db.Exec(createTableSQL)
+	_, err := s.db.ExecContext(ctx, createTableSQL)
 	if err != nil {
 		return fmt.Errorf("failed to create poll_votes table: %w", err)
 	}
@@ -81,8 +95,9 @@ func (s *pollService) autoMigrate() error {
 
 // SavePollVote salva um voto de enquete no banco de dados (NÃO-INVASIVO)
 func (s *pollService) SavePollVote(ctx context.Context, vote *model.PollVote) error {
-	// Log seguro - não expõe dados sensíveis
-	s.loggerWrapper.GetLogger("poll-service").LogInfo("[POLL] Saving vote for poll %s from %s", vote.PollMessageID, vote.VoterJid)
+	if s.initErr != nil {
+		return s.initErr
+	}
 
 	// Extrair telefone do JID de forma segura
 	if vote.VoterPhone == "" && strings.Contains(vote.VoterJid, "@") {
@@ -95,7 +110,8 @@ func (s *pollService) SavePollVote(ctx context.Context, vote *model.PollVote) er
 		vote.ID = uuid.New().String()
 	}
 
-	// Query INSERT com ON CONFLICT para evitar duplicatas (SEGURO)
+	// The legacy PostgreSQL key doesn't include instance_id. Never replace
+	// another instance's vote if it shares the same poll and voter IDs.
 	query := `
 		INSERT INTO poll_votes (
 			id, company_id, instance_id, poll_message_id, poll_chat_jid,
@@ -106,14 +122,15 @@ func (s *pollService) SavePollVote(ctx context.Context, vote *model.PollVote) er
 			$6, $7, $8, $9,
 			$10, $11, $12
 		)
-		ON CONFLICT (poll_message_id, voter_jid)
+		ON CONFLICT (` + s.voteKey + `)
 		DO UPDATE SET
 			selected_options = EXCLUDED.selected_options,
 			voted_at = EXCLUDED.voted_at,
 			received_at = EXCLUDED.received_at
+		WHERE poll_votes.instance_id = EXCLUDED.instance_id
 	`
 
-	_, err := s.db.ExecContext(ctx, query,
+	result, err := s.db.ExecContext(ctx, query,
 		vote.ID,
 		vote.CompanyID,
 		vote.InstanceID,
@@ -129,8 +146,14 @@ func (s *pollService) SavePollVote(ctx context.Context, vote *model.PollVote) er
 	)
 
 	if err != nil {
-		s.loggerWrapper.GetLogger("poll-service").LogError("[POLL] Failed to save vote: %v", err)
 		return fmt.Errorf("failed to save poll vote: %w", err)
+	}
+	n, err := result.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("check saved poll vote: %w", err)
+	}
+	if n == 0 {
+		return errors.New("poll vote conflicts with another instance")
 	}
 
 	s.loggerWrapper.GetLogger("poll-service").LogInfo("[POLL] Vote saved successfully for poll %s", vote.PollMessageID)
@@ -139,6 +162,9 @@ func (s *pollService) SavePollVote(ctx context.Context, vote *model.PollVote) er
 
 // GetPollResults retorna os resultados agregados de uma enquete
 func (s *pollService) GetPollResults(ctx context.Context, pollMessageID string, instanceID string) (*model.PollResults, error) {
+	if s.initErr != nil {
+		return nil, s.initErr
+	}
 	s.loggerWrapper.GetLogger("poll-service").LogInfo("[POLL] Fetching results for poll %s", pollMessageID)
 
 	query := `
@@ -180,8 +206,7 @@ func (s *pollService) GetPollResults(ctx context.Context, pollMessageID string, 
 			&vote.ReceivedAt,
 		)
 		if err != nil {
-			s.loggerWrapper.GetLogger("poll-service").LogError("[POLL] Failed to scan vote: %v", err)
-			continue
+			return nil, fmt.Errorf("scan poll vote: %w", err)
 		}
 
 		// Converter array do PostgreSQL para []string
@@ -278,14 +303,6 @@ func BuildPollVoteFromEvent(
 	// NOTA: O JID swap já foi feito antes de chegar aqui!
 	// Se havia LID+WhatsApp, o Sender JÁ É o número real (@s.whatsapp.net) e SenderAlt é o LID
 	voterPhone := voteInfo.Sender.User
-	voterJid := voteInfo.Sender.String()
-
-	fmt.Printf("[POLL DEBUG] ==========================================\n")
-	fmt.Printf("[POLL DEBUG] Voter JID: %s\n", voterJid)
-	fmt.Printf("[POLL DEBUG] Sender.Server: %s\n", voteInfo.Sender.Server)
-	fmt.Printf("[POLL DEBUG] Sender.User: %s\n", voteInfo.Sender.User)
-	fmt.Printf("[POLL DEBUG] FINAL voterPhone: %s\n", voterPhone)
-	fmt.Printf("[POLL DEBUG] ==========================================\n")
 
 	return &model.PollVote{
 		ID:              uuid.New().String(),
