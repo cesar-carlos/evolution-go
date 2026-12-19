@@ -822,6 +822,22 @@ func (mycli *MyClient) myEventHandler(rawEvt interface{}) {
 	snapshot.handleEvent(rawEvt)
 }
 
+// storeEventMedia keeps the signed URL in the event only. Provider errors
+// can include the full request URL, so only log the error type.
+func (mycli *MyClient) storeEventMedia(message map[string]interface{}, id, extension, mimeType string, data []byte) {
+	log := mycli.loggerWrapper.GetLogger(mycli.userID)
+	start := time.Now()
+	mediaURL, err := mycli.mediaStorage.Store(mycli.runtimeContext(), data, id+extension, mimeType)
+	duration := time.Since(start)
+	if err != nil {
+		log.LogError("[%s] S3/Minio upload failed, continuing without URL - ID: %s, Size: %d bytes, Duration: %v, Error: %T", mycli.userID, id, len(data), duration, err)
+		return
+	}
+	log.LogInfo("[%s] S3/Minio upload successful - ID: %s, Size: %d bytes, Duration: %v", mycli.userID, id, len(data), duration)
+	message["mediaUrl"] = mediaURL
+	message["mimetype"] = mimeType
+}
+
 func (mycli *MyClient) handleEvent(rawEvt interface{}) {
 	userID := mycli.userID
 	postMap := make(map[string]interface{})
@@ -1572,24 +1588,7 @@ func (mycli *MyClient) handleEvent(rawEvt interface{}) {
 				// Only process storage if download was successful
 				if err == nil && len(data) > 0 {
 					if mycli.config.MinioEnabled {
-						fileName := evt.Info.ID + extension
-						storageStart := time.Now()
-
-						mycli.loggerWrapper.GetLogger(mycli.userID).LogInfo("[%s] Uploading to S3/Minio - ID: %s, FileName: %s, Size: %d bytes", mycli.userID, evt.Info.ID, fileName, len(data))
-
-						mediaURL, err := mycli.mediaStorage.Store(mycli.runtimeContext(), data, fileName, mimeType)
-						storageDuration := time.Since(storageStart)
-
-						if err != nil {
-							mycli.loggerWrapper.GetLogger(mycli.userID).LogError("[%s] Failed to store media in S3/Minio - ID: %s, Size: %d bytes, Duration: %v, Error: %v", mycli.userID, evt.Info.ID, len(data), storageDuration, err)
-
-							// Continue processing without storage URL
-							mycli.loggerWrapper.GetLogger(mycli.userID).LogWarn("[%s] Continuing message processing without S3 URL - ID: %s", mycli.userID, evt.Info.ID)
-						} else {
-							mycli.loggerWrapper.GetLogger(mycli.userID).LogInfo("[%s] S3/Minio upload successful - ID: %s, Size: %d bytes, Duration: %v, URL: %s", mycli.userID, evt.Info.ID, len(data), storageDuration, mediaURL)
-							messageMap["mediaUrl"] = mediaURL
-							messageMap["mimetype"] = mimeType
-						}
+						mycli.storeEventMedia(messageMap, evt.Info.ID, extension, mimeType, data)
 					} else {
 						mycli.loggerWrapper.GetLogger(mycli.userID).LogInfo("[%s] Encoding to base64 - ID: %s, Size: %d bytes", mycli.userID, evt.Info.ID, len(data))
 						encodeStart := time.Now()
