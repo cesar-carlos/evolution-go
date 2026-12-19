@@ -1014,3 +1014,22 @@ O Dockerfile aceita `VERSION` com terminações de linha LF e CRLF.
 
 Em relação à 0.7.3-cesar.9, não há mudanças na API, nas dependências Go,
 no formato das sessões ou nos esquemas dos bancos. Não há migração de dados.
+
+A [publicação da 0.7.3-cesar.10](https://github.com/cesar-carlos/evolution-go/actions/runs/50516288929)
+levou 5min11s, ante 18min56s na
+[0.7.3-cesar.9](https://github.com/cesar-carlos/evolution-go/actions/runs/50510963332).
+A redução foi de 13min45s (72,6%).
+O cálculo vai da criação do workflow até a publicação da GitHub Release,
+incluindo as filas e a recuperação após a falha nas notas.
+Do início do primeiro build ao fim do job `publish`, o tempo passou de
+16min54s para 2min36s. Os tempos paralelos não são somados.
+
+O workflow terminou com falha após 4min19s. As imagens e os aliases já
+estavam verificados, mas o checkout das notas omitiu `docs/fork/PATCHES.md`.
+A publicação foi concluída pela API do GitHub 52 s depois, usando o gerador
+da tag original, sem mover a tag ou reconstruir a imagem. A correção de
+F-012 compartilha o checkout das notas com um teste que roda antes dos builds
+de release e nos PRs que alteram o processo de publicação.
+
+A [evidência](releases/v0.7.3-cesar.10.json) registra digest, aliases,
+downloads anônimos e tempos. A publicação não incluiu implantação em produção.
