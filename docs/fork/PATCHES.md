@@ -1002,3 +1002,15 @@ e mantiveram esse estado. Apenas `EVOLUTION_IMAGE` mudou no ambiente. PostgreSQL
 volumes, identificadores e configurações das instâncias foram preservados.
 Houve respostas HTTP 2xx nos webhooks de 19 instâncias. A verificação não
 confirma processamento pelos consumidores. Não foram enviadas mensagens de teste.
+
+## Release 0.7.3-cesar.10
+
+O [PR #40](https://github.com/cesar-carlos/evolution-go/pull/40) atualiza F-011
+e F-012 sobre a base oficial 0.7.3. A [CI da integração](https://github.com/cesar-carlos/evolution-go/actions/runs/50515502930)
+e os [testes nativos das imagens](https://github.com/cesar-carlos/evolution-go/actions/runs/50515247825)
+passaram. A publicação compila AMD64 e ARM64 em paralelo, verifica cada
+imagem por digest e só então monta e promove o índice das duas arquiteturas.
+O Dockerfile aceita `VERSION` com terminações de linha LF e CRLF.
+
+Em relação à 0.7.3-cesar.9, não há mudanças na API, nas dependências Go,
+no formato das sessões ou nos esquemas dos bancos. Não há migração de dados.
