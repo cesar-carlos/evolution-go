@@ -1,0 +1,90 @@
+name: Native runtime image
+
+on:
+  workflow_call:
+    inputs:
+      arch:
+        type: string
+        required: true
+      existing:
+        type: string
+        default: ''
+    outputs:
+      digest:
+        description: Immutable reference tested on this architecture
+        value: ${{ jobs.build.outputs.digest }}
+
+jobs:
+  build:
+    runs-on: ${{ inputs.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    timeout-minutes: 30
+    outputs:
+      digest: ${{ steps.smoke.outputs.digest }}
+    env:
+      IMAGE: ghcr.io/cesar-carlos/evolution-go
+      ARCH: ${{ inputs.arch }}
+      EXISTING: ${{ inputs.existing }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/evolution-go
+      - name: Read the checked-out version and revision
+        run: |
+          test "$(dpkg --print-architecture)" = "$ARCH"
+          version=$(cat VERSION)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+-cesar\.[0-9]+$ ]]
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          echo "COMMIT=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+      - uses: docker/setup-buildx-action@v4
+        if: inputs.existing == ''
+      - uses: docker/login-action@v4
+        if: github.event_name == 'push' && github.ref_type == 'tag'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build native image
+        id: image
+        if: inputs.existing == ''
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/${{ inputs.arch }}
+          build-args: VERSION=${{ env.VERSION }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/cesar-carlos/evolution-go
+            org.opencontainers.image.revision=${{ env.COMMIT }}
+            org.opencontainers.image.version=${{ env.VERSION }}
+          # PRs only load the image into their ephemeral Docker engine.
+          outputs: ${{ github.event_name == 'push' && github.ref_type == 'tag' && 'type=image,name=ghcr.io/cesar-carlos/evolution-go,push-by-digest=true,name-canonical=true,push=true' || 'type=docker,name=evolution-go:preview' }}
+      - name: Smoke check runtime without starting the service
+        id: smoke
+        env:
+          BUILT: ${{ steps.image.outputs.digest }}
+        run: |
+          ref=evolution-go:preview
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF_TYPE" == tag ]]; then
+            digest=${EXISTING:-$BUILT}
+            [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+            ref="$IMAGE@$digest"
+            echo "digest=$digest" >> "$GITHUB_OUTPUT"
+          fi
+          # shellcheck disable=SC2016
+          docker run --rm --platform "linux/$ARCH" --entrypoint /bin/sh "$ref" -ec '
+            test "$(cat /app/VERSION)" = "$1"
+            test -x /app/server
+            grep -a -F -q -- "-X main.version=$1" /app/server
+            test -s /app/manager/dist/index.html
+            test -s /app/manager/dist/assets/manager-mobile.js
+            test -s /app/manager/dist/assets/manager-mobile.css
+            test -s /app/web/sender/index.html
+            test -s /app/web/sender/assets/sender.js
+            test -s /app/web/sender/assets/sender.css
+            command -v ffmpeg
+            command -v pdftoppm
+            /app/server -h 2>&1 | grep -q "dev"
+          ' sh "$VERSION"

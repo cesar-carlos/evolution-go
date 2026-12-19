@@ -117,6 +117,59 @@ class ReleaseGuardsTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             release.registry_state(self.version, self.commit, self.base)
 
+    @patch("release.subprocess.check_call")
+    @patch("release.registry_state")
+    def test_resume_requires_both_smoke_checks_on_same_index(self, state, create):
+        state.return_value = self.digest
+        args = (self.version, self.commit, self.base, self.digest, self.digest)
+        self.assertEqual(release.candidate(*args, self.digest), self.digest)
+        with self.assertRaises(ValueError):
+            release.candidate(*args, "sha256:" + "d" * 64)
+        create.assert_not_called()
+
+    @patch("release.subprocess.check_call")
+    @patch("release.registry_state")
+    def test_missing_duplicate_or_stale_digests_block_assembly(self, state, create):
+        args = (self.version, self.commit, self.base, "", self.digest)
+        state.return_value = ""
+        for digest in ("", "bad", self.digest):
+            with self.subTest(digest=digest), self.assertRaises(ValueError):
+                release.candidate(*args, digest)
+        state.return_value = self.digest
+        with self.assertRaisesRegex(ValueError, "changed"):
+            release.candidate(*args, "sha256:" + "d" * 64)
+        create.assert_not_called()
+
+    @patch("release.subprocess.check_call")
+    @patch("release.registry_state")
+    def test_assembly_binds_native_digests_annotations_and_registry(self, state, create):
+        amd, arm = "sha256:" + "d" * 64, "sha256:" + "e" * 64
+
+        def assemble(cmd):
+            self.assertEqual(cmd[-2:], [release.IMAGE + "@" + d for d in (amd, arm)])
+            self.assertEqual(cmd[cmd.index("--tag") + 1], release.IMAGE + ":sha-" + self.commit)
+            for key, value in self.manifest["annotations"].items():
+                self.assertIn("index:" + key + "=" + value, cmd)
+            metadata = Path(cmd[cmd.index("--metadata-file") + 1])
+            metadata.write_text(json.dumps({"containerimage.descriptor": {"digest": self.digest}}))
+
+        create.side_effect = assemble
+        state.side_effect = ["", self.digest, "", amd]
+        args = (self.version, self.commit, self.base, "", amd, arm)
+        self.assertEqual(release.candidate(*args), self.digest)
+        with self.assertRaisesRegex(ValueError, "assembled"):
+            release.candidate(*args)
+
+    @patch("release.subprocess.run")
+    def test_inspection_uses_one_snapshot_for_identity_and_digest(self, execute):
+        manifest = self.manifest | {"digest": self.digest}
+        execute.return_value = subprocess.CompletedProcess([], 0, stdout=json.dumps(manifest))
+        self.assertEqual(release.inspect_image("image"), (manifest, self.digest))
+        execute.assert_called_once()
+        execute.return_value = subprocess.CompletedProcess([], 0, stdout=json.dumps(self.manifest))
+        with self.assertRaisesRegex(ValueError, "invalid digest"):
+            release.inspect_image("image")
+
     @patch("release.subprocess.run")
     def test_only_missing_manifests_are_treated_as_available_tags(self, execute):
         execute.return_value = subprocess.CompletedProcess([], 1, stderr="image: not found")

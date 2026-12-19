@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import tempfile
 import urllib.error
 import urllib.request
 
@@ -72,7 +73,7 @@ def verify_manifest(manifest, version, commit, base):
 
 def inspect_image(reference):
     result = subprocess.run(
-        ["docker", "buildx", "imagetools", "inspect", "--raw", reference],
+        ["docker", "buildx", "imagetools", "inspect", reference, "--format", "{{json .Manifest}}"],
         text=True, capture_output=True,
     )
     if result.returncode:
@@ -84,9 +85,7 @@ def inspect_image(reference):
             return None
         raise ValueError("Registry inspection failed: " + result.stderr.strip())
     manifest = json.loads(result.stdout)
-    descriptor = json.loads(run("docker", "buildx", "imagetools", "inspect", reference,
-                                "--format", "{{json .Manifest}}"))
-    digest = descriptor.get("digest", "")
+    digest = manifest.get("digest", "")
     if not re.fullmatch(r"sha256:[0-9a-f]{64}", digest):
         raise ValueError("Registry returned an invalid digest")
     return manifest, digest
@@ -105,6 +104,32 @@ def registry_state(version, commit, base):
     return found[0] if found else ""
 
 
+def candidate(version, commit, base, existing, amd64, arm64):
+    # Recheck aliases after the native builds. Never replace a competing publication.
+    if not all(re.fullmatch(r"sha256:[0-9a-f]{64}", d or "") for d in (amd64, arm64)):
+        raise ValueError("Both smoke checks must return an immutable digest")
+    if registry_state(version, commit, base) != existing:
+        raise ValueError("Registry state changed during the build")
+    if existing:
+        if amd64 != existing or arm64 != existing:
+            raise ValueError("Smoke checks used a different image")
+        return existing
+    if amd64 == arm64:
+        raise ValueError("Native builds must produce distinct images")
+
+    with tempfile.TemporaryDirectory() as directory:
+        metadata = Path(directory) / "index.json"
+        args = ["docker", "buildx", "imagetools", "create", "--tag", IMAGE + ":sha-" + commit,
+                "--metadata-file", str(metadata)]
+        for key, value in expected_annotations(version, commit, base).items():
+            args.extend(["--annotation", "index:" + key + "=" + value])
+        subprocess.check_call([*args, IMAGE + "@" + amd64, IMAGE + "@" + arm64])
+        digest = json.loads(metadata.read_text(encoding="utf-8"))["containerimage.descriptor"]["digest"]
+    if not re.fullmatch(r"sha256:[0-9a-f]{64}", digest) or registry_state(version, commit, base) != digest:
+        raise ValueError("Registry does not identify the assembled candidate")
+    return digest
+
+
 def package_exists():
     # A new GHCR namespace can deny manifest reads until the first push. Confirm
     # package absence via GitHub instead of interpreting that denial as a free tag.
@@ -119,6 +144,7 @@ def package_exists():
         with urllib.request.urlopen(request, timeout=30):
             return True
     except urllib.error.HTTPError as error:
+        error.close()
         if error.code == 404:
             return False
         raise ValueError("Cannot verify package availability (HTTP " + str(error.code) + ")") from error
@@ -144,10 +170,13 @@ def verify_release_notes(existing, expected):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("validate", "fetch-base", "state", "verify", "notes", "compare-notes"))
+    parser.add_argument("command", choices=("validate", "fetch-base", "state", "candidate", "verify", "notes", "compare-notes"))
     parser.add_argument("--tag")
     parser.add_argument("--commit")
     parser.add_argument("--digest")
+    parser.add_argument("--existing")
+    parser.add_argument("--amd64")
+    parser.add_argument("--arm64")
     parser.add_argument("--existing-notes")
     parser.add_argument("--expected-notes")
     args = parser.parse_args()
@@ -178,6 +207,8 @@ def main():
         output({"version": version, "commit": commit, "base": base["sha"], "image": IMAGE})
     elif args.command == "state":
         output({"digest": registry_state(version, commit, base) if package_exists() else ""})
+    elif args.command == "candidate":
+        output({"digest": candidate(version, commit, base, args.existing, args.amd64, args.arm64)})
     elif args.command == "verify":
         if not args.digest or not re.fullmatch(r"sha256:[0-9a-f]{64}", args.digest):
             raise ValueError("Verification requires an immutable digest")

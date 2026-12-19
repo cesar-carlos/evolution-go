@@ -172,6 +172,11 @@ ausência de credenciais. Isso não comprova integrações reais nem todos os ca
   Roteiro do Compose raiz, autenticação, exemplos de API, eventos e operação
   alinhados ao código. A [revisão](DOCUMENTATION-REVIEW.md) registra as
   verificações e os limites encontrados em SQLite e MinIO. Sem mudança funcional.
+- Revisão de CI em 2026-12-19 sobre `0.7.3-cesar.9`, base oficial 0.7.3.
+  A [execução anterior](https://github.com/cesar-carlos/evolution-go/actions/runs/50513506708)
+  gastou 16 s no checkout do job Go. O checkout parcial preserva o histórico
+  necessário e exclui o executável legado. PRs cancelam runs superados e
+  o navegador instala apenas o Chromium headless shell. Suítes mantidas.
 - Limitações: regras não garantem implementação correta; ferramentas executadas e limitações
   devem constar no relatório. Não editar Swagger gerado manualmente.
 - Retirada: reavaliar por necessidade do fork; não remover automaticamente ao sincronizar.
@@ -190,6 +195,13 @@ ausência de credenciais. Isso não comprova integrações reais nem todos os ca
   regressão cobre CRLF/LF e rejeita alterações de conteúdo/digest.
 - Publicação e acesso anônimo: [registro verificável](releases/v0.7.2-cesar.1.json),
   com digest, arquiteturas, comandos e run da primeira release.
+- Revisão em 2026-12-19 sobre `0.7.3-cesar.9`, base oficial 0.7.3.
+  Na [publicação](https://github.com/cesar-carlos/evolution-go/actions/runs/50510963332),
+  a compilação ARM64 emulada consumiu 718 s e a exportação de cache por tag
+  consumiu 156 s. O fluxo usa builds nativos paralelos, sem exportar esse cache.
+  O PR testa as imagens sem publicar. Os testes de `scripts/release` cobrem
+  a montagem do índice, identidade, divergência de digests e retomada.
+  A publicação completa só ocorre na próxima tag autorizada.
 - Limitações: visibilidade pública precisa ser configurada no pacote; publicação não
   executa homologação funcional nem implantação. `VERSION` é a fonte de build.
 - Retirada: decisão explícita de retornar à distribuição oficial, com paridade de correções
