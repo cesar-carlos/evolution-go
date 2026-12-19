@@ -9,7 +9,10 @@ de produção nem homologação de todos os recursos.
 
 | Objetivo | Documento |
 |---|---|
-| Começar a integrar | [Wiki e guias por domínio](wiki/README.md) |
+| Instalar e testar | [Docker Compose](wiki/fundamentos/installation.md), [configuração](wiki/fundamentos/configuration.md) e [primeiro envio](wiki/fundamentos/quickstart.md) |
+| Integrar a aplicação | [Guias por domínio](wiki/README.md), [autenticação](wiki/conceitos-core/authentication.md) e [erros HTTP](wiki/referencia/error-codes.md) |
+| Operar e diagnosticar | [Variáveis](wiki/referencia/environment-variables.md), [bancos](wiki/conceitos-core/database.md), [imagens e volumes](wiki/deploy-producao/docker-deployment.md) e [diagnóstico](wiki/desenvolvimento/debugging.md) |
+| Desenvolver localmente | [Ambiente Go](wiki/desenvolvimento/development-guide.md), [comandos](../COMMANDS.md) e [contribuição](wiki/desenvolvimento/contributing.md) |
 | Consultar método, rota e autenticação | [Referência da API](wiki/referencia/api-reference.md) |
 | Enviar botões, listas e carrossel | [Guia interativo](wiki/guias-api/api-interactive.md) |
 | Saber o que foi testado no celular | [Compatibilidade e homologação](fork/INTERACTIVE-COMPATIBILITY.md) |
@@ -22,12 +25,11 @@ de produção nem homologação de todos os recursos.
 
 ## Configuração e fontes de verdade
 
-- As rotas e os handlers definem o contrato implementado. O Swagger é gerado a
+- As [rotas](../pkg/routes/routes.go) e os handlers definem o contrato implementado. O Swagger é gerado a
   partir das anotações; consulte `/swagger/index.html` na sua instalação.
 - [`.env.example`](../.env.example) usa `SERVER_PORT=8080`. O
   [Compose raiz](../docker-compose.yml) usa 8081 quando essa variável não está
-  definida. Exemplos antigos com porta 4000 só funcionam se ela estiver configurada;
-  substitua a URL pela da sua instalação.
+  definida ou está vazia. Ajuste a URL à porta publicada.
 - Requisitos de Go e dependências: [go.mod](../go.mod). Regras de alteração e
   validação: [AGENTS.md](../AGENTS.md). Não confunda versão da wiki com versão do código.
 - Operações administrativas usam `GLOBAL_API_KEY`; operações de uma instância

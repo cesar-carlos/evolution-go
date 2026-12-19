@@ -24,7 +24,7 @@ Envia uma mensagem com botões interativos. Suporta botões de resposta rápida 
 **Headers**:
 ```
 Content-Type: application/json
-apikey: SUA-CHAVE-API
+apikey: TOKEN_DA_INSTANCIA
 ```
 
 **Body**:
@@ -90,9 +90,9 @@ apikey: SUA-CHAVE-API
 Máximo 3 botões. Não pode misturar com outros tipos.
 
 ```bash
-curl -X POST http://localhost:4000/send/button \
+curl -X POST http://localhost:8080/send/button \
   -H "Content-Type: application/json" \
-  -H "apikey: SUA-CHAVE-API" \
+  -H "apikey: TOKEN_DA_INSTANCIA" \
   -d '{
     "number": "5511999999999",
     "title": "Atendimento",
@@ -111,9 +111,9 @@ curl -X POST http://localhost:4000/send/button \
 Podem ser combinados entre si livremente.
 
 ```bash
-curl -X POST http://localhost:4000/send/button \
+curl -X POST http://localhost:8080/send/button \
   -H "Content-Type: application/json" \
-  -H "apikey: SUA-CHAVE-API" \
+  -H "apikey: TOKEN_DA_INSTANCIA" \
   -d '{
     "number": "5511999999999",
     "title": "Nossos Canais",
@@ -132,9 +132,9 @@ curl -X POST http://localhost:4000/send/button \
 Deve ser enviado **sozinho**, sem outros botões.
 
 ```bash
-curl -X POST http://localhost:4000/send/button \
+curl -X POST http://localhost:8080/send/button \
   -H "Content-Type: application/json" \
-  -H "apikey: SUA-CHAVE-API" \
+  -H "apikey: TOKEN_DA_INSTANCIA" \
   -d '{
     "number": "5511999999999",
     "title": "Pagamento PIX",
@@ -162,7 +162,7 @@ Envia uma mensagem com lista de opções organizadas em seções. O usuário toc
 **Headers**:
 ```
 Content-Type: application/json
-apikey: SUA-CHAVE-API
+apikey: TOKEN_DA_INSTANCIA
 ```
 
 **Body**:
@@ -248,9 +248,9 @@ apikey: SUA-CHAVE-API
 ### Exemplo 1: Cardápio Digital
 
 ```bash
-curl -X POST http://localhost:4000/send/list \
+curl -X POST http://localhost:8080/send/list \
   -H "Content-Type: application/json" \
-  -H "apikey: SUA-CHAVE-API" \
+  -H "apikey: TOKEN_DA_INSTANCIA" \
   -d '{
     "number": "5511999999999",
     "title": "Cardápio Digital",
@@ -288,9 +288,9 @@ curl -X POST http://localhost:4000/send/list \
 ### Exemplo 2: Menu de Serviços
 
 ```bash
-curl -X POST http://localhost:4000/send/list \
+curl -X POST http://localhost:8080/send/list \
   -H "Content-Type: application/json" \
-  -H "apikey: SUA-CHAVE-API" \
+  -H "apikey: TOKEN_DA_INSTANCIA" \
   -d '{
     "number": "5511999999999",
     "description": "Selecione o serviço desejado:",
@@ -319,7 +319,7 @@ Envia uma mensagem com cards deslizáveis (carrossel), cada um com imagem, texto
 **Headers**:
 ```
 Content-Type: application/json
-apikey: SUA-CHAVE-API
+apikey: TOKEN_DA_INSTANCIA
 ```
 
 **Body**:
@@ -413,9 +413,9 @@ apikey: SUA-CHAVE-API
 ### Exemplo 1: Catálogo de Produtos
 
 ```bash
-curl -X POST http://localhost:4000/send/carousel \
+curl -X POST http://localhost:8080/send/carousel \
   -H "Content-Type: application/json" \
-  -H "apikey: SUA-CHAVE-API" \
+  -H "apikey: TOKEN_DA_INSTANCIA" \
   -d '{
     "number": "5511999999999",
     "body": "Confira nossos produtos em destaque!",
@@ -464,9 +464,9 @@ curl -X POST http://localhost:4000/send/carousel \
 ### Exemplo 2: Planos de Serviço
 
 ```bash
-curl -X POST http://localhost:4000/send/carousel \
+curl -X POST http://localhost:8080/send/carousel \
   -H "Content-Type: application/json" \
-  -H "apikey: SUA-CHAVE-API" \
+  -H "apikey: TOKEN_DA_INSTANCIA" \
   -d '{
     "number": "5511999999999",
     "body": "Conheça nossos planos:",

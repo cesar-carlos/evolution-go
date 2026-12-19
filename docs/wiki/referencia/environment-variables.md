@@ -1,230 +1,80 @@
-# Variáveis de Ambiente
+# Variáveis de ambiente
 
-Referência rápida de variáveis de ambiente do Evolution GO.
+A [configuração](../fundamentos/configuration.md) explica onde definir os valores.
+Compare o [modelo da raiz](../../../.env.example), o [carregador](../../../pkg/config/config.go)
+e o [Compose](../../../docker-compose.yml). Um valor preenchido no modelo pode
+diferir do comportamento quando a variável está ausente. Use `true` e `false`
+em minúsculas para as opções booleanas.
 
-Para documentação detalhada, consulte: [Configuração](../fundamentos/configuration.md)
+## Servidor e bancos
 
----
+| Variável | Comportamento |
+|---|---|
+| `SERVER_PORT` | Defina explicitamente no binário. O modelo usa 8080. O Compose usa 8081 se vazia ou ausente |
+| `GLOBAL_API_KEY` | Obrigatória. Chave administrativa, diferente do token de cada instância |
+| `POSTGRES_USERS_DB` | URL ou DSN do PostgreSQL da aplicação. No Compose aponta para `evogo_users` |
+| `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | Na ausência de `POSTGRES_USERS_DB`, o binário exige os cinco valores |
+| `POSTGRES_AUTH_DB` | PostgreSQL para sessões e enquetes. Vazia seleciona [SQLite](../conceitos-core/database.md#sessões-e-enquetes-em-sqlite). O Compose define `evogo_auth` |
+| `DATABASE_SAVE_MESSAGES` | Obrigatória, inclusive quando `false`. Controla a persistência de mensagens |
+| `EVOLUTION_IMAGE` | Seleção de imagem pelo Compose. Para reproduzir uma release, prefira o digest verificado |
 
-## Obrigatórias
+O Compose usa `POSTGRES_USER` (padrão `evogo`) e `POSTGRES_PASSWORD` (forneça uma senha)
+para inicializar o banco e montar ambas as URLs. O modelo da raiz mostra as URLs
+para execução fora do container. Veja o [ambiente mínimo](../fundamentos/installation.md#2-prepare-o-ambiente).
 
-| Variável | Descrição | Exemplo |
-|----------|-----------|---------|
-| `GLOBAL_API_KEY` | Chave de autenticação da API | `df16caad-d0d2-41b2-bec5-75b90048a0db` |
-| `DATABASE_SAVE_MESSAGES` | Salvar mensagens no banco | `false` |
+## Conexão e identificação
 
----
-
-## Servidor
-
-| Variável | Padrão | Descrição |
-|----------|--------|-----------|
-| `SERVER_PORT` | `4000` | Porta HTTP |
-| `CLIENT_NAME` | `evolution` | Nome identificador |
-| `OS_NAME` | `Linux` | Sistema operacional |
-
----
-
-## Banco de Dados
-
-| Variável | Descrição |
-|----------|-----------|
-| `POSTGRES_AUTH_DB` | Connection string banco de autenticação |
-| `POSTGRES_USERS_DB` | Connection string banco de usuários |
-
-**Formato:**
-```env
-POSTGRES_AUTH_DB=postgresql://user:pass@host:5432/evogo_auth?sslmode=disable
-POSTGRES_USERS_DB=postgresql://user:pass@host:5432/evogo_users?sslmode=disable
-```
-
----
-
-## Logs
-
-| Variável | Padrão | Valores | Descrição |
-|----------|--------|---------|-----------|
-| `WADEBUG` | `INFO` | `DEBUG`, `INFO`, `WARN`, `ERROR` | Nível de log |
-| `LOGTYPE` | `console` | `console`, `file` | Destino de saída |
-| `LOG_DIRECTORY` | `/app/logs` | - | Diretório de arquivos de log |
-| `LOG_MAX_SIZE` | `100` | - | Tamanho máximo por arquivo (MB) |
-| `LOG_MAX_BACKUPS` | `5` | - | Arquivos de backup a manter |
-| `LOG_MAX_AGE` | `30` | - | Retenção em dias |
-| `LOG_COMPRESS` | `true` | `true`/`false` | Compressão de logs antigos |
-
----
-
-## Conexão e Comportamento
-
-| Variável | Padrão | Descrição |
-|----------|--------|-----------|
-| `CONNECT_ON_STARTUP` | `false` | Conectar instâncias ao iniciar servidor |
-| `WEBHOOK_FILES` | `true` | Enviar URLs de mídia em webhooks |
-| `QRCODE_MAX_COUNT` | `5` | Tentativas máximas de QR Code |
-| `CHECK_USER_EXISTS` | `true` | Antes de `POST /send/*`, consulta se o destino existe no WhatsApp. `true`: inexistente → HTTP 400. `false`: não consulta |
-
----
+| Variável | Comportamento |
+|---|---|
+| `CLIENT_NAME`, `OS_NAME` | Identificação do cliente. O modelo usa `evolution` e `Evolution GO` |
+| `CONNECT_ON_STARTUP` | Reconexão na inicialização. Ausente vale `false`, o modelo usa `true` |
+| `CHECK_USER_EXISTS` | A consulta de cadastro antes do envio fica ativa salvo `false` explícito |
+| `QRCODE_MAX_COUNT` | Limite de QRs por sequência. Ausente vale 5 |
+| `EVOLUTION_OPERATOR_EMAIL` | E-mail já cadastrado para a tentativa de ativação automática da licença |
+| `PASSKEY_PUBLIC_URL` | Base pública da API acessível ao navegador para [WebAuthn](../guias-api/passkey-pairing.md) |
+| `PROXY_HOST`, `PROXY_PORT`, `PROXY_USERNAME`, `PROXY_PASSWORD` | Parâmetros do proxy global |
+| `PROXY_PROTOCOL` | `http`, `https` ou `socks5`. Consulte a inferência por porta no modelo |
+| `WHATSAPP_VERSION_MAJOR`, `WHATSAPP_VERSION_MINOR`, `WHATSAPP_VERSION_PATCH` | Componentes de versão lidos pela configuração. Deixe ausentes no fluxo normal |
 
 ## Eventos
 
-| Variável | Padrão | Descrição |
-|----------|--------|-----------|
-| `EVENT_IGNORE_GROUP` | `false` | Ignorar eventos de grupos |
-| `EVENT_IGNORE_STATUS` | `true` | Ignorar eventos de status/stories |
-| `WEBHOOK_URL` | - | URL para callbacks HTTP |
+| Variável | Comportamento |
+|---|---|
+| `WEBHOOK_URL` | Destino global. Deixe vazio se não houver receptor autorizado |
+| `WEBHOOK_FILES` | Controle de arquivos no webhook. Ausente vale `true` |
+| `AMQP_URL` | Endereço `amqp://` ou `amqps://`. Vazio evita conexão inicial com RabbitMQ |
+| `AMQP_GLOBAL_ENABLED` | Ativa o modo global quando `true` |
+| `AMQP_GLOBAL_EVENTS`, `AMQP_SPECIFIC_EVENTS` | Categorias globais e eventos específicos separados por vírgula |
+| `NATS_URL` | Vazio evita conexão com NATS |
+| `NATS_GLOBAL_ENABLED`, `NATS_GLOBAL_EVENTS` | Modo global e categorias separadas por vírgula, por exemplo `BUTTON_CLICK` |
+| `EVENT_IGNORE_GROUP`, `EVENT_IGNORE_STATUS` | Filtros globais para grupos e status |
 
----
+Para os nomes aceitos em `subscribe` e os canais de cada instância, veja o
+[sistema de eventos](../recursos-avancados/events-system.md). Os limites do
+[webhook](../../fork/WEBHOOK-DELIVERY.md) são fixos no produtor.
 
-## RabbitMQ (AMQP)
+## Mídia
 
-| Variável | Descrição |
-|----------|-----------|
-| `AMQP_URL` | URL de conexão RabbitMQ |
-| `AMQP_GLOBAL_ENABLED` | Habilitar filas globais |
-| `AMQP_GLOBAL_EVENTS` | Eventos a publicar (separados por vírgula) |
-| `AMQP_SPECIFIC_EVENTS` | Eventos específicos por instância |
+| Variável | Comportamento |
+|---|---|
+| `MINIO_ENABLED` | Ativa o armazenamento com `true`. O modelo o ativa e o roteiro mínimo o desativa |
+| `MINIO_ENDPOINT`, `MINIO_ACCESS_KEY`, `MINIO_SECRET_KEY`, `MINIO_BUCKET` | Obrigatórias quando ativado. O bucket do modelo é `evolution-media` |
+| `MINIO_USE_SSL`, `MINIO_REGION` | TLS com `true` e região do armazenamento |
+| `API_AUDIO_CONVERTER`, `API_AUDIO_CONVERTER_KEY` | Endereço e chave para conversão externa opcional de áudio |
+| `LINK_PREVIEW_ALLOW_PRIVATE` | Permite acesso a destinos privados nas prévias se `true`. Mantenha `false` no uso normal |
 
-**Exemplo:**
-```env
-AMQP_URL=amqp://user:pass@rabbitmq:5672/vhost
-AMQP_GLOBAL_ENABLED=true
-AMQP_GLOBAL_EVENTS=messages.upsert,messages.update,connection.update
-```
+## Logs
 
----
+| Variável | Valor ou função |
+|---|---|
+| `WADEBUG` | Nível de log do WhatsApp. O modelo usa `INFO` |
+| `LOGTYPE` | O modelo usa `console`. `LOG_TYPE` é o nome legado |
+| `LOG_DIRECTORY` | `./logs` por padrão, com arquivos por instância |
+| `LOG_MAX_SIZE` | 100 MB por arquivo |
+| `LOG_MAX_BACKUPS` | 5 arquivos de backup |
+| `LOG_MAX_AGE` | 30 dias |
+| `LOG_COMPRESS` | `true` por padrão |
 
-## NATS
-
-| Variável | Descrição |
-|----------|-----------|
-| `NATS_URL` | URL de conexão NATS |
-| `NATS_GLOBAL_ENABLED` | Habilitar publicação global |
-| `NATS_GLOBAL_EVENTS` | Eventos a publicar |
-
-**Exemplo:**
-```env
-NATS_URL=nats://nats:4222
-NATS_GLOBAL_ENABLED=true
-NATS_GLOBAL_EVENTS=messages.upsert,connection.update
-```
-
----
-
-## MinIO/S3
-
-| Variável | Descrição |
-|----------|-----------|
-| `MINIO_ENABLED` | Habilitar armazenamento S3-compatible |
-| `MINIO_ENDPOINT` | Endpoint do servidor |
-| `MINIO_ACCESS_KEY` | Access Key para autenticação |
-| `MINIO_SECRET_KEY` | Secret Key para autenticação |
-| `MINIO_BUCKET` | Nome do bucket |
-| `MINIO_USE_SSL` | Utilizar HTTPS |
-| `MINIO_REGION` | Região do bucket (AWS) |
-
-**Exemplo:**
-```env
-MINIO_ENABLED=true
-MINIO_ENDPOINT=localhost:9000
-MINIO_ACCESS_KEY=minioadmin
-MINIO_SECRET_KEY=minioadmin
-MINIO_BUCKET=evolution-media
-MINIO_USE_SSL=false
-MINIO_REGION=us-east-1
-```
-
----
-
-## Proxy HTTP
-
-| Variável | Descrição |
-|----------|-----------|
-| `PROXY_HOST` | Hostname do proxy |
-| `PROXY_PORT` | Porta do proxy |
-| `PROXY_USERNAME` | Usuário (opcional) |
-| `PROXY_PASSWORD` | Senha (opcional) |
-
-**Exemplo:**
-```env
-PROXY_HOST=proxy.empresa.com
-PROXY_PORT=8080
-PROXY_USERNAME=usuario
-PROXY_PASSWORD=senha
-```
-
----
-
-## Recursos Adicionais
-
-| Variável | Descrição |
-|----------|-----------|
-| `API_AUDIO_CONVERTER` | URL de serviço de conversão de áudio |
-| `API_AUDIO_CONVERTER_KEY` | Chave de autenticação do conversor |
-
----
-
-## Versão WhatsApp (Avançado)
-
-| Variável | Descrição |
-|----------|-----------|
-| `WHATSAPP_VERSION_MAJOR` | Versão major do WhatsApp Web |
-| `WHATSAPP_VERSION_MINOR` | Versão minor do WhatsApp Web |
-| `WHATSAPP_VERSION_PATCH` | Versão patch do WhatsApp Web |
-
-**⚠️ Atenção**: Modificar versão do WhatsApp pode resultar em bloqueio. Deixar vazio para usar versão automática.
-
----
-
-## Exemplo Completo
-
-```env
-# Obrigatórias
-GLOBAL_API_KEY=df16caad-d0d2-41b2-bec5-75b90048a0db
-DATABASE_SAVE_MESSAGES=false
-
-# Servidor
-SERVER_PORT=4000
-CLIENT_NAME=evolution
-OS_NAME=Linux
-
-# Banco de Dados
-POSTGRES_AUTH_DB=postgresql://postgres:senha@postgres:5432/evogo_auth?sslmode=disable
-POSTGRES_USERS_DB=postgresql://postgres:senha@postgres:5432/evogo_users?sslmode=disable
-
-# Logs
-WADEBUG=INFO
-LOGTYPE=console
-
-# Comportamento
-CONNECT_ON_STARTUP=false
-WEBHOOK_FILES=true
-CHECK_USER_EXISTS=true
-EVENT_IGNORE_STATUS=true
-
-# Webhook
-WEBHOOK_URL=https://seu-servidor.com/webhook
-
-# RabbitMQ (opcional)
-AMQP_URL=amqp://admin:admin@rabbitmq:5672/default
-AMQP_GLOBAL_ENABLED=true
-AMQP_GLOBAL_EVENTS=messages.upsert,connection.update
-
-# MinIO (opcional)
-MINIO_ENABLED=true
-MINIO_ENDPOINT=minio:9000
-MINIO_ACCESS_KEY=minioadmin
-MINIO_SECRET_KEY=minioadmin
-MINIO_BUCKET=evolution-media
-MINIO_USE_SSL=false
-```
-
----
-
-## Recursos
-
-- **[Configuração Detalhada](../fundamentos/configuration.md)** - Documentação completa de cada variável
-- **[.env.example](../../../.env.example)** - Arquivo de exemplo com todas as variáveis
-
----
-
-**Documentação Evolution GO v1.0**
+A rotação do Docker é configurada no Compose. As variáveis do
+[monitor externo](../../../scripts/monitor/monitor.env.example) pertencem ao
+processo de monitoramento.

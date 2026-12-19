@@ -35,7 +35,7 @@ Cria um novo canal (newsletter) no WhatsApp.
 **Headers**:
 ```
 Content-Type: application/json
-apikey: SUA-CHAVE-API
+apikey: TOKEN_DA_INSTANCIA
 ```
 
 **Body**:
@@ -82,9 +82,9 @@ apikey: SUA-CHAVE-API
 
 **Exemplo cURL**:
 ```bash
-curl -X POST http://localhost:4000/newsletter/create \
+curl -X POST http://localhost:8080/newsletter/create \
   -H "Content-Type: application/json" \
-  -H "apikey: SUA-CHAVE-API" \
+  -H "apikey: TOKEN_DA_INSTANCIA" \
   -d '{
     "name": "Canal de Ofertas",
     "description": "Promoções e ofertas exclusivas"
@@ -101,7 +101,7 @@ Lista todos os canais que você está seguindo.
 
 **Headers**:
 ```
-apikey: SUA-CHAVE-API
+apikey: TOKEN_DA_INSTANCIA
 ```
 
 **Resposta de Sucesso (200)**:
@@ -140,8 +140,8 @@ apikey: SUA-CHAVE-API
 
 **Exemplo cURL**:
 ```bash
-curl -X GET http://localhost:4000/newsletter/list \
-  -H "apikey: SUA-CHAVE-API"
+curl -X GET http://localhost:8080/newsletter/list \
+  -H "apikey: TOKEN_DA_INSTANCIA"
 ```
 
 ---
@@ -198,9 +198,9 @@ Obtém informações detalhadas de um canal específico.
 
 **Exemplo cURL**:
 ```bash
-curl -X POST http://localhost:4000/newsletter/info \
+curl -X POST http://localhost:8080/newsletter/info \
   -H "Content-Type: application/json" \
-  -H "apikey: SUA-CHAVE-API" \
+  -H "apikey: TOKEN_DA_INSTANCIA" \
   -d '{
     "jid": "120363XXXXXXXXXX@newsletter"
   }'
@@ -255,9 +255,9 @@ https://whatsapp.com/channel/ABC123XYZ
 
 **Exemplo cURL**:
 ```bash
-curl -X POST http://localhost:4000/newsletter/link \
+curl -X POST http://localhost:8080/newsletter/link \
   -H "Content-Type: application/json" \
-  -H "apikey: SUA-CHAVE-API" \
+  -H "apikey: TOKEN_DA_INSTANCIA" \
   -d '{
     "key": "ABC123XYZ"
   }'
@@ -295,9 +295,9 @@ Inscreve-se (segue) um canal do WhatsApp.
 
 **Exemplo cURL**:
 ```bash
-curl -X POST http://localhost:4000/newsletter/subscribe \
+curl -X POST http://localhost:8080/newsletter/subscribe \
   -H "Content-Type: application/json" \
-  -H "apikey: SUA-CHAVE-API" \
+  -H "apikey: TOKEN_DA_INSTANCIA" \
   -d '{
     "jid": "120363XXXXXXXXXX@newsletter"
   }'
@@ -373,18 +373,18 @@ Obtém mensagens de um canal.
 **Exemplo cURL**:
 ```bash
 # Buscar últimas 20 mensagens
-curl -X POST http://localhost:4000/newsletter/messages \
+curl -X POST http://localhost:8080/newsletter/messages \
   -H "Content-Type: application/json" \
-  -H "apikey: SUA-CHAVE-API" \
+  -H "apikey: TOKEN_DA_INSTANCIA" \
   -d '{
     "jid": "120363XXXXXXXXXX@newsletter",
     "count": 20
   }'
 
 # Buscar 20 mensagens anteriores (paginação)
-curl -X POST http://localhost:4000/newsletter/messages \
+curl -X POST http://localhost:8080/newsletter/messages \
   -H "Content-Type: application/json" \
-  -H "apikey: SUA-CHAVE-API" \
+  -H "apikey: TOKEN_DA_INSTANCIA" \
   -d '{
     "jid": "120363XXXXXXXXXX@newsletter",
     "count": 20,
@@ -400,9 +400,9 @@ curl -X POST http://localhost:4000/newsletter/messages \
 
 ```bash
 # 1. Criar canal
-NEWSLETTER_JID=$(curl -s -X POST http://localhost:4000/newsletter/create \
+NEWSLETTER_JID=$(curl -s -X POST http://localhost:8080/newsletter/create \
   -H "Content-Type: application/json" \
-  -H "apikey: SUA-CHAVE-API" \
+  -H "apikey: TOKEN_DA_INSTANCIA" \
   -d '{
     "name": "Ofertas Especiais",
     "description": "Promoções exclusivas para você"
@@ -411,10 +411,10 @@ NEWSLETTER_JID=$(curl -s -X POST http://localhost:4000/newsletter/create \
 echo "Canal criado: $NEWSLETTER_JID"
 
 # 2. Obter informações
-curl -X POST http://localhost:4000/newsletter/info \
+curl -X POST http://localhost:8080/newsletter/info \
   -H "Content-Type: application/json" \
-  -H "apikey: SUA-CHAVE-API" \
-  -d "{"jid": "$NEWSLETTER_JID"}"
+  -H "apikey: TOKEN_DA_INSTANCIA" \
+  -d "$(jq -n --arg jid "$NEWSLETTER_JID" '{jid:$jid}')"
 ```
 
 ### 2. Inscrever-se via Link
@@ -480,9 +480,9 @@ Para buscar mensagens publicadas em um canal:
 Para enviar mensagens no seu canal, use a **API de Mensagens** normal, passando o JID do canal:
 
 ```bash
-curl -X POST http://localhost:4000/send/text \
+curl -X POST http://localhost:8080/send/text \
   -H "Content-Type: application/json" \
-  -H "apikey: SUA-CHAVE-API" \
+  -H "apikey: TOKEN_DA_INSTANCIA" \
   -d '{
     "number": "120363XXXXXXXXXX@newsletter",
     "text": "🔥 Promoção Relâmpago! 50% OFF em todos os produtos!"
@@ -587,7 +587,3 @@ https://whatsapp.com/channel/ABC123XYZ
 - [API de Grupos](./api-groups.md) - Comparar com grupos
 - [API de Comunidades](./api-community.md) - Organizar múltiplos canais
 - [Visão Geral da API](./api-overview.md)
-
----
-
-**Documentação gerada para Evolution GO v1.0**

@@ -1,4 +1,6 @@
-# Nota de migração do fork: base 0.7.3
+# API de Usuários
+
+## Migração para a base 0.7.3
 
 As respostas de `/user/block`, `/user/unblock` e `/user/blocklist` agora usam
 `data.Items` (`LID`, `PN`, `Active`) e `data.AddressingMode`, em vez de `data.JIDs`.
@@ -9,10 +11,6 @@ As respostas de `/user/block`, `/user/unblock` e `/user/blocklist` agora usam
 404 (`profile picture not set`) e oculta/privada é 403 (`profile picture unavailable`).
 Não trate esses status como falha de servidor nem os retente. 429 continua sendo
 `rate-overlimit`. `/user/info` não muda: foto opcional continua 200 com `PictureURL` vazio.
-
-# API de Usuários
-
-Documentação completa dos endpoints para gerenciar perfil, contatos e privacidade.
 
 ## 📋 Índice
 
@@ -43,7 +41,7 @@ Obtém informações detalhadas de um ou mais usuários WhatsApp.
 **Headers**:
 ```
 Content-Type: application/json
-apikey: SUA-CHAVE-API
+apikey: TOKEN_DA_INSTANCIA
 ```
 
 **Body**:
@@ -98,7 +96,7 @@ instâncias e não grava 429/500.
     "Users": {
       "5511999999999@s.whatsapp.net": {
         "VerifiedName": {
-          "Certificate": {...},
+          "Certificate": {},
           "Details": {
             "Serial": 123,
             "Issuer": "WhatsApp",
@@ -133,7 +131,7 @@ opcionais restantes são interrompidas. Não há repetição automática de IQs.
 ```bash
 curl -X POST http://localhost:${SERVER_PORT:-8080}/user/info \
   -H "Content-Type: application/json" \
-  -H "apikey: SUA-CHAVE-API" \
+  -H "apikey: TOKEN_DA_INSTANCIA" \
   -d '{
     "number": ["5511999999999"]
   }'
@@ -201,9 +199,9 @@ Verifica se um número existe no WhatsApp e retorna o JID correto para mensagens
 
 **Exemplo cURL**:
 ```bash
-curl -X POST http://localhost:4000/user/check \
+curl -X POST http://localhost:8080/user/check \
   -H "Content-Type: application/json" \
-  -H "apikey: SUA-CHAVE-API" \
+  -H "apikey: TOKEN_DA_INSTANCIA" \
   -d '{
     "number": ["5511999999999", "11888888888"]
   }'
@@ -304,7 +302,7 @@ Obtém todos os contatos salvos na conta WhatsApp.
 
 **Headers**:
 ```
-apikey: SUA-CHAVE-API
+apikey: TOKEN_DA_INSTANCIA
 ```
 
 **Resposta de Sucesso (200)**:
@@ -342,8 +340,8 @@ apikey: SUA-CHAVE-API
 
 **Exemplo cURL**:
 ```bash
-curl -X GET http://localhost:4000/user/contacts \
-  -H "apikey: SUA-CHAVE-API"
+curl -X GET http://localhost:8080/user/contacts \
+  -H "apikey: TOKEN_DA_INSTANCIA"
 ```
 
 ---
@@ -358,7 +356,7 @@ Obtém as configurações atuais de privacidade da conta.
 
 **Headers**:
 ```
-apikey: SUA-CHAVE-API
+apikey: TOKEN_DA_INSTANCIA
 ```
 
 **Resposta de Sucesso (200)**:
@@ -386,8 +384,8 @@ apikey: SUA-CHAVE-API
 
 **Exemplo cURL**:
 ```bash
-curl -X GET http://localhost:4000/user/privacy \
-  -H "apikey: SUA-CHAVE-API"
+curl -X GET http://localhost:8080/user/privacy \
+  -H "apikey: TOKEN_DA_INSTANCIA"
 ```
 
 ---
@@ -443,9 +441,9 @@ Define as configurações de privacidade da conta.
 
 **Exemplo cURL**:
 ```bash
-curl -X POST http://localhost:4000/user/privacy \
+curl -X POST http://localhost:8080/user/privacy \
   -H "Content-Type: application/json" \
-  -H "apikey: SUA-CHAVE-API" \
+  -H "apikey: TOKEN_DA_INSTANCIA" \
   -d '{
     "groupAdd": "contacts",
     "lastSeen": "contacts",
@@ -460,6 +458,22 @@ curl -X POST http://localhost:4000/user/privacy \
 ---
 
 ## Bloqueio de Contatos
+
+As três operações devolvem `data.Items`. Leia `Active` no item e preserve os
+identificadores disponíveis. Exemplo parcial baseado no teste de contrato do fork.
+
+```json
+{
+  "message": "success",
+  "data": {
+    "DHash": "hash",
+    "AddressingMode": "lid",
+    "Items": [
+      {"LID": "123@lid", "PN": "5511999999999@s.whatsapp.net", "Active": true}
+    ]
+  }
+}
+```
 
 ### Bloquear Contato
 
@@ -480,28 +494,13 @@ Bloqueia um contato no WhatsApp.
 |-------|------|-------------|-----------|
 | `number` | string | ✅ Sim | Número do contato a bloquear |
 
-**Resposta de Sucesso (200)**:
-```json
-{
-  "message": "success",
-  "data": {
-    "DHash": "abc123",
-    "PrevDHash": "def456",
-    "Modifications": [
-      {
-        "JID": "5511999999999@s.whatsapp.net",
-        "Action": "block"
-      }
-    ]
-  }
-}
-```
+Em caso de sucesso, consulte o [formato da lista de bloqueios](#bloqueio-de-contatos).
 
 **Exemplo cURL**:
 ```bash
-curl -X POST http://localhost:4000/user/block \
+curl -X POST http://localhost:8080/user/block \
   -H "Content-Type: application/json" \
-  -H "apikey: SUA-CHAVE-API" \
+  -H "apikey: TOKEN_DA_INSTANCIA" \
   -d '{
     "number": "5511999999999"
   }'
@@ -528,28 +527,13 @@ Desbloqueia um contato previamente bloqueado.
 |-------|------|-------------|-----------|
 | `number` | string | ✅ Sim | Número do contato a desbloquear |
 
-**Resposta de Sucesso (200)**:
-```json
-{
-  "message": "success",
-  "data": {
-    "DHash": "abc123",
-    "PrevDHash": "def456",
-    "Modifications": [
-      {
-        "JID": "5511999999999@s.whatsapp.net",
-        "Action": "unblock"
-      }
-    ]
-  }
-}
-```
+Em caso de sucesso, consulte o [formato da lista de bloqueios](#bloqueio-de-contatos).
 
 **Exemplo cURL**:
 ```bash
-curl -X POST http://localhost:4000/user/unblock \
+curl -X POST http://localhost:8080/user/unblock \
   -H "Content-Type: application/json" \
-  -H "apikey: SUA-CHAVE-API" \
+  -H "apikey: TOKEN_DA_INSTANCIA" \
   -d '{
     "number": "5511999999999"
   }'
@@ -565,33 +549,15 @@ Obtém a lista de todos os contatos bloqueados.
 
 **Headers**:
 ```
-apikey: SUA-CHAVE-API
+apikey: TOKEN_DA_INSTANCIA
 ```
 
-**Resposta de Sucesso (200)**:
-```json
-{
-  "message": "success",
-  "data": {
-    "DHash": "abc123",
-    "Modifications": [
-      {
-        "JID": "5511999999999@s.whatsapp.net",
-        "Action": "block"
-      },
-      {
-        "JID": "5511888888888@s.whatsapp.net",
-        "Action": "block"
-      }
-    ]
-  }
-}
-```
+Em caso de sucesso, consulte o [formato da lista de bloqueios](#bloqueio-de-contatos).
 
 **Exemplo cURL**:
 ```bash
-curl -X GET http://localhost:4000/user/blocklist \
-  -H "apikey: SUA-CHAVE-API"
+curl -X GET http://localhost:8080/user/blocklist \
+  -H "apikey: TOKEN_DA_INSTANCIA"
 ```
 
 ---
@@ -631,9 +597,9 @@ Define a foto de perfil da conta WhatsApp.
 
 **Exemplo cURL**:
 ```bash
-curl -X POST http://localhost:4000/user/profilePicture \
+curl -X POST http://localhost:8080/user/profilePicture \
   -H "Content-Type: application/json" \
-  -H "apikey: SUA-CHAVE-API" \
+  -H "apikey: TOKEN_DA_INSTANCIA" \
   -d '{
     "image": "https://exemplo.com/minha-foto.jpg"
   }'
@@ -672,9 +638,9 @@ Define o nome de exibição da conta WhatsApp.
 
 **Exemplo cURL**:
 ```bash
-curl -X POST http://localhost:4000/user/profileName \
+curl -X POST http://localhost:8080/user/profileName \
   -H "Content-Type: application/json" \
-  -H "apikey: SUA-CHAVE-API" \
+  -H "apikey: TOKEN_DA_INSTANCIA" \
   -d '{
     "name": "Meu Novo Nome"
   }'
@@ -713,9 +679,9 @@ Define o recado (status) da conta WhatsApp.
 
 **Exemplo cURL**:
 ```bash
-curl -X POST http://localhost:4000/user/profileStatus \
+curl -X POST http://localhost:8080/user/profileStatus \
   -H "Content-Type: application/json" \
-  -H "apikey: SUA-CHAVE-API" \
+  -H "apikey: TOKEN_DA_INSTANCIA" \
   -d '{
     "status": "Olá! Como posso ajudar?"
   }'
@@ -731,17 +697,17 @@ Sempre verifique se o número existe antes de tentar enviar mensagem:
 
 ```bash
 # 1. Verificar número
-curl -X POST http://localhost:4000/user/check \
+curl -X POST http://localhost:8080/user/check \
   -H "Content-Type: application/json" \
-  -H "apikey: SUA-CHAVE-API" \
+  -H "apikey: TOKEN_DA_INSTANCIA" \
   -d '{
     "number": ["5511999999999"]
   }'
 
 # 2. Se IsInWhatsapp=true, use RemoteJID para enviar
-curl -X POST http://localhost:4000/send/text \
+curl -X POST http://localhost:8080/send/text \
   -H "Content-Type: application/json" \
-  -H "apikey: SUA-CHAVE-API" \
+  -H "apikey: TOKEN_DA_INSTANCIA" \
   -d '{
     "number": "5511999999999@s.whatsapp.net",
     "text": "Olá!",
@@ -752,9 +718,9 @@ curl -X POST http://localhost:4000/send/text \
 ### Configurar Privacidade Máxima
 
 ```bash
-curl -X POST http://localhost:4000/user/privacy \
+curl -X POST http://localhost:8080/user/privacy \
   -H "Content-Type: application/json" \
-  -H "apikey: SUA-CHAVE-API" \
+  -H "apikey: TOKEN_DA_INSTANCIA" \
   -d '{
     "groupAdd": "contacts",
     "lastSeen": "none",
@@ -770,37 +736,30 @@ curl -X POST http://localhost:4000/user/privacy \
 
 ```bash
 # 1. Foto de perfil
-curl -X POST http://localhost:4000/user/profilePicture \
+curl -X POST http://localhost:8080/user/profilePicture \
   -H "Content-Type: application/json" \
-  -H "apikey: SUA-CHAVE-API" \
+  -H "apikey: TOKEN_DA_INSTANCIA" \
   -d '{"image": "https://exemplo.com/logo.jpg"}'
 
 # 2. Nome
-curl -X POST http://localhost:4000/user/profileName \
+curl -X POST http://localhost:8080/user/profileName \
   -H "Content-Type: application/json" \
-  -H "apikey: SUA-CHAVE-API" \
+  -H "apikey: TOKEN_DA_INSTANCIA" \
   -d '{"name": "Empresa LTDA"}'
 
 # 3. Status
-curl -X POST http://localhost:4000/user/profileStatus \
+curl -X POST http://localhost:8080/user/profileStatus \
   -H "Content-Type: application/json" \
-  -H "apikey: SUA-CHAVE-API" \
+  -H "apikey: TOKEN_DA_INSTANCIA" \
   -d '{"status": "Atendimento 24h - (11) 99999-9999"}'
 ```
 
 ---
 
-## Códigos de Erro Comuns
+## Erros de consulta
 
-| Código | Erro | Solução |
-|--------|------|---------|
-| 400 | `phone number is required` | Forneça o campo `number` |
-| 400 | `image is required` | Forneça uma URL de imagem válida |
-| 500 | `instance not found` | Instância não conectada |
-| 500 | `no profile picture found` | Usuário não tem foto de perfil |
-| 500 | `invalid phone number` | Formato de número inválido |
-
----
+Veja os [erros HTTP](../referencia/error-codes.md) e as respostas específicas de
+[avatar](#avatar-do-usuário) e [informações do usuário](#informações-do-usuário).
 
 ## Boas Práticas
 
@@ -830,7 +789,3 @@ Ao alterar foto de perfil, certifique-se que a imagem:
 - [API de Grupos](./api-groups.md) - Gerenciar grupos WhatsApp
 - [API de Chats](./api-chats.md) - Gerenciar conversas
 - [Visão Geral da API](./api-overview.md)
-
----
-
-**Documentação gerada para Evolution GO v1.0**

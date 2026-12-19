@@ -1,4 +1,4 @@
- # Pareamento por Chave de Acesso (Passkey / WebAuthn)
+# Pareamento por Chave de Acesso (Passkey / WebAuthn)
 
 Guia completo de como conectar uma instância WhatsApp no Evolution GO quando a
 conta exige uma **chave de acesso (passkey)** — a nova etapa de segurança que a
@@ -171,10 +171,10 @@ também estão isentas do gate de licença.
 
 ## 5. Guia rápido para testar (comunidade)
 
-Recurso **novo (0.7.2)** e ainda **não validado ponta a ponta** — poucas contas
-foram travadas por passkey até agora. Se a sua conta pede passkey, siga o
-passo-a-passo abaixo e reporte o resultado (funcionou / em qual etapa parou +
-logs) numa issue do repositório. Isso ajuda muito.
+O pareamento real por passkey ainda aguarda homologação neste fork.
+Ao relatar uma falha, informe a versão e a etapa em que ela ocorreu.
+Oculte URLs de cerimônia, tokens, códigos, QR, dados da conta e respostas
+do autenticador. Não publique logs brutos.
 
 **Como saber se preciso disso:** você tenta conectar a instância e (a) o QR não
 completa o pareamento mesmo escaneado, ou (b) nem aparece QR, ou (c) o app do
@@ -205,10 +205,9 @@ dispositivo". Nesses casos a conta provavelmente está travada por passkey.
    celular e confirme.
 6. Volte ao manager e aguarde a instância ficar **conectada**.
 
-**Sem o manager (teste manual via API):** o backend loga a URL `#wapk` pronta
-quando o passkey é pedido (procure por `Passkey required. Open this URL...` nos
-logs). Copie essa URL, abra no navegador com a extensão, e complete a cerimônia.
-Os endpoints estão na §6.
+Sem o Manager, consulte `GET /instance/qr` com o token da instância em `apikey`.
+Abra `data.passkeyOpenUrl` no navegador com a extensão. A URL contém o token
+temporário e também pode aparecer nos logs do servidor. Restrinja o acesso.
 
 ---
 
@@ -313,8 +312,7 @@ retorna, quando há uma cerimônia ativa:
     "qrcode": "",
     "code": "",
     "passkeyStage": "challenge",
-    "passkeyOpenUrl": "https://web.whatsapp.com/#wapk=...",
-    "passkeyCode": ""
+    "passkeyOpenUrl": "https://web.whatsapp.com/#wapk=..."
   }
 }
 ```
@@ -372,7 +370,7 @@ Arquivos principais:
 | --------------------------------------------------- | ------------------------------------------------------------------------------------------ |
 | Botão "Abrir WhatsApp Web" desabilitado             | `PASSKEY_PUBLIC_URL` não configurado. Defina no `.env` e reinicie.                          |
 | A aba `web.whatsapp.com` não mostra o painel        | Extensão não instalada / não é a aba de `web.whatsapp.com`. Instale e recarregue a aba.    |
-| `ceremony not found or expired` (404)               | Token expirou (TTL 5 min). Gere um novo QR no manager para reiniciar a cerimônia.          |
+| `ceremony not found or expired` (404)               | Token expirou (TTL 5 min). Reinicie a conexão da instância para obter uma nova cerimônia.          |
 | A extensão falha ao buscar o desafio (CORS/rede)    | `PASSKEY_PUBLIC_URL` não é alcançável pelo navegador. Use um túnel ou o IP de LAN correto. |
 | "Não foi possível conectar o dispositivo"           | Confirmação automática indevida. O backend força `skipHandoffUX=false` — confirme manual.  |
 | A assinatura é rejeitada pelo WhatsApp              | Formato base64url com padding. A extensão emite base64url **sem** padding (correto).       |
