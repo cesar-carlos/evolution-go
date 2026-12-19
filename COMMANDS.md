@@ -1,265 +1,63 @@
-# 🚀 Guia Rápido de Comandos
+# Comandos do Evolution Go
 
-Comandos mais usados no dia a dia de desenvolvimento do Evolution GO.
+Execute na raiz do repositório. Para a primeira instalação, prepare o
+[ambiente do Compose](docs/wiki/fundamentos/installation.md) ou o
+[ambiente Go](docs/wiki/desenvolvimento/development-guide.md).
+O [Makefile](Makefile) pressupõe um shell Unix.
 
-## 📋 Comandos Essenciais
+## Docker Compose
 
-### Desenvolvimento
+| Objetivo | Comando |
+|---|---|
+| Validar o arquivo sem imprimir segredos | `docker compose config --quiet` |
+| Conferir as imagens selecionadas | `docker compose config --images` |
+| Iniciar ou aplicar a configuração | `docker compose up -d` |
+| Consultar estado e portas | `docker compose ps` |
+| Consultar os últimos logs | `docker compose logs --tail=100 evolution-go postgres` |
+| Parar com tempo para encerrar sessões | `docker compose stop -t 35` |
+| Retomar containers existentes | `docker compose start` |
 
-```bash
-# Ver todos os comandos disponíveis
-make help
+Com `SERVER_PORT=8080`, use `curl -fsS http://localhost:8080/server/ok`.
+Para testar código local, [compile e selecione a imagem](docs/wiki/deploy-producao/docker-deployment.md#escolher-a-imagem).
+O comando `up` da raiz usa a imagem selecionada em `EVOLUTION_IMAGE` ou a tag
+definida no Compose.
 
-# Rodar em modo desenvolvimento
-make dev
+## Desenvolvimento
 
-# Rodar com hot reload (recarrega automaticamente ao salvar)
-make watch
+| Comando | Resultado |
+|---|---|
+| `make help` | Lista os alvos do Makefile |
+| `make dev` | Executa com `-dev` e lê `.env` |
+| `make build` | Gera `build/evolution-go` com a versão do arquivo [VERSION](VERSION) |
+| `make watch` | Desenvolvimento com recarga se Air estiver instalado |
+| `make test-coverage` | Executa os testes e gera cobertura |
+| `make swagger` | Regenera a documentação a partir das anotações quando o contrato HTTP muda. Requer `swag` |
+
+Consulte o [Swagger local](http://localhost:8080/swagger/index.html) com a API
+em execução. Preserve os arquivos gerados em mudanças exclusivamente editoriais.
+
+## Validação
+
+Siga [AGENTS.md](AGENTS.md) para escolher pacotes e consumidores. Exemplo para
+alterações concorrentes no módulo de eventos, com CGO e compilador C disponíveis.
+
+```sh
+go test ./pkg/events/...
+go vet ./pkg/events/...
+go test -race ./pkg/events/...
 ```
 
-### Build e Instalação
+A [CI](.github/workflows/quality.yml) inclui a sequência abaixo.
 
-```bash
-# Compilar a aplicação
-make build
-
-# Compilar para todas as plataformas (Linux, Windows, macOS)
-make build-all
-
-# Instalar no GOPATH
-make install
+```sh
+go build ./...
+go vet ./...
+go test -timeout 5m ./...
+go test -race -timeout 5m ./...
 ```
 
-### Testes
-
-```bash
-# Rodar todos os testes
-make test
-
-# Rodar testes com relatório de cobertura
-make test-coverage
-
-# Rodar testes com verificação de race conditions
-make test-race
-
-# Rodar benchmarks
-make bench
-```
-
-### Qualidade de Código
-
-```bash
-# Formatar código
-make fmt
-
-# Executar linter
-make lint
-
-# Executar go vet
-make vet
-
-# Executar todas as verificações (fmt + vet + lint + test)
-make check
-```
-
-### Docker
-
-```bash
-# Build da imagem Docker
-make docker-build
-
-# Rodar container Docker
-make docker-run
-
-# Iniciar todos os serviços com docker-compose
-make docker-compose-up
-
-# Parar todos os serviços
-make docker-compose-down
-
-# Ver logs do docker-compose
-make docker-compose-logs
-```
-
-### Banco de Dados
-
-```bash
-# Executar migrations
-make migrate-up
-
-# Reverter migrations
-make migrate-down
-```
-
-### Documentação
-
-```bash
-# Gerar documentação Swagger
-make swagger
-
-# Abrir documentação local
-make docs
-```
-
-### Dependências
-
-```bash
-# Instalar dependências
-make deps
-
-# Atualizar dependências
-make deps-update
-
-# Limpar dependências não utilizadas
-make deps-clean
-```
-
-### Limpeza
-
-```bash
-# Remover arquivos de build
-make clean
-
-# Limpeza completa (incluindo cache do Go)
-make clean-all
-```
-
-## 🎯 Workflows Comuns
-
-### Setup Inicial
-
-```bash
-# 1. Clone o repositório
-git clone https://git.evoai.app/Evolution/evolution-go.git
-cd evolution-go
-
-# 2. Setup completo do ambiente
-make setup
-
-# 3. Configure o .env
-cp .env.example .env
-# Edite o .env com suas configurações
-
-# 4. Rode em modo desenvolvimento
-make dev
-```
-
-### Desenvolvimento Diário
-
-```bash
-# Rodar com hot reload
-make watch
-
-# Em outro terminal, rodar testes em watch mode
-# (requer: go install github.com/cespare/reflex@latest)
-reflex -r '\.go$' -s -- make test
-```
-
-### Antes de Fazer Commit
-
-```bash
-# Executar todas as verificações
-make check
-
-# Se tudo passar, commit e push
-git add .
-git commit -m "feat: sua feature"
-git push
-```
-
-### Preparar para Deploy
-
-```bash
-# 1. Rodar todos os testes
-make test
-
-# 2. Build da imagem Docker
-make docker-build
-
-# 3. Testar localmente
-make docker-run
-
-# 4. Se tudo ok, fazer tag e push
-docker tag evolution-go:latest seu-registry/evolution-go:v1.0.0
-docker push seu-registry/evolution-go:v1.0.0
-```
-
-### Debug e Profiling
-
-```bash
-# Ver status da aplicação
-make status
-
-# Ver logs em tempo real
-make logs
-
-# Profile de CPU (aplicação deve estar rodando)
-make profile-cpu
-
-# Profile de memória (aplicação deve estar rodando)
-make profile-mem
-
-# Ver informações de versão
-make version
-```
-
-## 🔧 Ferramentas Opcionais
-
-Instale estas ferramentas para habilitar recursos adicionais:
-
-```bash
-# Hot reload
-go install github.com/cosmtrek/air@latest
-
-# Linter
-go install github.com/golangci/golangci-lint/cmd/golangci-lint@latest
-
-# Swagger generator
-go install github.com/swaggo/swag/cmd/swag@latest
-
-# Watch mode para testes
-go install github.com/cespare/reflex@latest
-```
-
-## 💡 Dicas
-
-1. **Use `make help`** sempre que esquecer um comando
-2. **Use `make watch`** durante desenvolvimento para hot reload automático
-3. **Use `make check`** antes de fazer commit
-4. **Use `make setup`** em uma nova máquina para configurar tudo de uma vez
-5. **Configure seu IDE** para rodar `make fmt` ao salvar arquivos
-
-## 📚 Documentação Completa
-
-Para documentação completa da API e guias detalhados:
-
-- **[Documentação Oficial](./docs/wiki/README.md)** - Guias, tutoriais e referência
-- **[API Swagger](http://localhost:4000/swagger/index.html)** - Documentação interativa (quando servidor estiver rodando)
-
-## ❓ Problemas Comuns
-
-### "make: command not found"
-- **macOS**: `xcode-select --install`
-- **Ubuntu/Debian**: `sudo apt-get install build-essential`
-- **Windows**: Use WSL ou instale Make para Windows
-
-### "air: command not found" ao usar `make watch`
-```bash
-go install github.com/cosmtrek/air@latest
-```
-
-### "golangci-lint: command not found" ao usar `make lint`
-```bash
-go install github.com/golangci/golangci-lint/cmd/golangci-lint@latest
-```
-
-### Porta 4000 já em uso
-```bash
-# Mude a porta no .env
-SERVER_PORT=8080
-```
-
----
-
-**Dica Final**: Rode `make help` para ver a lista completa e atualizada de comandos!
-
+Use `gofmt -w` apenas nos arquivos Go alterados. Tanto `make fmt` quanto
+`make check` formatam o projeto inteiro. Para documentação isolada, valide
+links e exemplos e revise `git diff --check` e `git diff`.
+
+Para publicar ou reverter uma versão do fork, siga o [guia de manutenção](docs/fork/MAINTENANCE.md).

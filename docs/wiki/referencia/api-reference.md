@@ -1,6 +1,6 @@
 # Referência da API
 
-Referência conferida em 2026-11-29 com [routes.go](../../../pkg/routes/routes.go), na versão indicada em [VERSION](../../../VERSION). A existência de uma rota não comprova homologação no WhatsApp.
+Referência conferida em 2026-12-19 com [routes.go](../../../pkg/routes/routes.go), na versão indicada em [VERSION](../../../VERSION). A existência de uma rota não comprova homologação no WhatsApp.
 
 Os grupos abaixo cobrem as rotas de negócio desse arquivo. Interfaces, WebSocket, passkey e saúde são descritos separadamente ao final.
 
@@ -9,7 +9,7 @@ Os grupos abaixo cobrem as rotas de negócio desse arquivo. Interfaces, WebSocke
 As rotas de negócio abaixo requerem o header `apikey`. A chave global autentica somente as operações administrativas; as demais usam o token da instância. Saúde e interfaces possuem regras próprias.
 
 ```
-apikey: SUA-CHAVE-API
+apikey: CREDENCIAL_DA_ROTA
 ```
 
 ## Base URL
@@ -43,9 +43,9 @@ http://localhost:8080
 - `POST /instance/reconnect` - Reconectar
 - `DELETE /instance/logout` - Fazer logout
 - `GET /instance/:instanceId/advanced-settings` - Consultar configurações
-- `PUT /instance/:instanceId/advanced-settings` - Atualizar configurações da própria instância
+- `PUT /instance/:instanceId/advanced-settings` - [Atualizar configurações da própria instância](../guias-api/api-instances.md#configurações-avançadas)
 
-**Documentação completa:** [API de Instâncias](../guias-api/api-instances.md)
+**Guia** — [API de Instâncias](../guias-api/api-instances.md)
 
 ---
 
@@ -62,7 +62,7 @@ http://localhost:8080
 - `POST /send/button` - Botões interativos
 - `POST /send/list` - Lista de opções
 - `POST /send/carousel` - Carrossel
-- `POST /send/status/text` - Status de texto
+- `POST /send/status/text` - [Status de texto](../guias-api/api-messages.md#publicar-status)
 - `POST /send/status/media` - Status de mídia
 
 **Operações:**
@@ -73,9 +73,9 @@ http://localhost:8080
 - `POST /message/delete` - Deletar mensagem
 - `POST /message/presence` - Status de presença (digitando/gravando)
 - `POST /message/downloadmedia` - Download de mídia
-- `POST /message/status` - Status de entrega/leitura
+- `POST /message/status` - Consultar o registro persistido da mensagem
 
-**Documentação completa:** [API de Mensagens](../guias-api/api-messages.md) (inclui [erros HTTP de envio](../guias-api/api-messages.md#erros-http-de-envio)) e [interativos](../guias-api/api-interactive.md)
+**Guia** — [API de Mensagens](../guias-api/api-messages.md) (inclui [erros HTTP de envio](../guias-api/api-messages.md#erros-http-de-envio)) e [interativos](../guias-api/api-interactive.md)
 
 ---
 
@@ -94,7 +94,7 @@ http://localhost:8080
 - `POST /user/profileName` - Atualizar nome
 - `POST /user/profileStatus` - Atualizar status/recado
 
-**Documentação completa:** [API de Usuários](../guias-api/api-user.md)
+**Guia** — [API de Usuários](../guias-api/api-user.md)
 
 ---
 
@@ -111,9 +111,9 @@ http://localhost:8080
 - `POST /group/join` - Entrar via link
 - `POST /group/leave` - Sair do grupo
 - `GET /group/myall` - Grupos do usuário
-- `POST /group/settings` - Atualizar configurações do grupo
+- `POST /group/settings` - [Atualizar configurações do grupo](../guias-api/api-groups.md#permissões-do-grupo)
 
-**Documentação completa:** [API de Grupos](../guias-api/api-groups.md)
+**Guia** — [API de Grupos](../guias-api/api-groups.md)
 
 ---
 
@@ -127,7 +127,7 @@ http://localhost:8080
 - `POST /chat/unmute` - Reativar notificações
 - `POST /chat/history-sync` - Sincronizar histórico
 
-**Documentação completa:** [API de Chats](../guias-api/api-chats.md)
+**Guia** — [API de Chats](../guias-api/api-chats.md)
 
 ---
 
@@ -140,7 +140,7 @@ http://localhost:8080
 - `POST /unlabel/chat` - Remover label do chat
 - `POST /unlabel/message` - Remover label da mensagem
 
-**Documentação completa:** [API de Labels](../guias-api/api-labels.md)
+**Guia** — [API de Labels](../guias-api/api-labels.md)
 
 ---
 
@@ -150,7 +150,7 @@ http://localhost:8080
 - `POST /community/add` - Adicionar grupo
 - `POST /community/remove` - Remover grupo
 
-**Documentação completa:** [API de Comunidades](../guias-api/api-community.md)
+**Guia** — [API de Comunidades](../guias-api/api-community.md)
 
 ---
 
@@ -163,7 +163,7 @@ http://localhost:8080
 - `POST /newsletter/subscribe` - Inscrever-se
 - `POST /newsletter/messages` - Listar mensagens
 
-**Documentação completa:** [API de Newsletters](../guias-api/api-newsletter.md)
+**Guia** — [API de Newsletters](../guias-api/api-newsletter.md)
 
 ---
 
@@ -171,7 +171,7 @@ http://localhost:8080
 
 - `POST /call/reject` - Rejeitar chamada recebida
 
-**Documentação completa:** [API de Chamadas](../guias-api/api-call.md)
+**Guia** — [API de Chamadas](../guias-api/api-call.md)
 
 ---
 
@@ -179,14 +179,17 @@ http://localhost:8080
 
 - `GET /polls/:pollMessageId/results` - Consultar resultados com token da instância
 
+Consulte o [envio e a apuração de enquetes](../guias-api/api-messages.md#enviar-enquete).
+
 ## Recursos Adicionais
 
+- `GET /license/status`, `GET /license/register` e `GET /license/activate` fazem parte do [fluxo de licença](../fundamentos/installation.md#4-ative-a-licença).
 - `GET /server/ok`: saúde sem `apikey`; não comprova conexão de todas as sessões.
 - `/manager` e `/sender`: interfaces; [Sender e autenticação](../../fork/SENDER.md).
 - `GET /sender/session` e `GET /sender/resolve-lids`: token da instância.
 - `GET /sender/ws`: autenticação específica documentada no Sender.
-- `GET /ws`: usa `GLOBAL_API_KEY` no parâmetro `token`, com `instanceId`; não confundir com o WebSocket do Sender.
-- `/passkey-ceremony/:token`: cerimônia protegida por token temporário, sem `apikey`; veja [passkey](../guias-api/passkey-pairing.md).
+- `GET /ws`: usa `GLOBAL_API_KEY` no parâmetro `token`, com `instanceId` opcional. Sem UUID, o modo é broadcast.
+- `GET /passkey-ceremony/:token`, `POST /passkey-ceremony/:token/response` e `POST /passkey-ceremony/:token/confirm` usam o [token temporário da cerimônia](../guias-api/passkey-pairing.md).
 
 A porta dos exemplos é a de `.env.example` (8080). O Compose raiz usa 8081 quando `SERVER_PORT` não está definido. Ajuste à configuração efetiva.
 
@@ -195,7 +198,7 @@ A porta dos exemplos é a de `.env.example` (8080). O Compose raiz usa 8081 quan
 - **Swagger UI**: http://localhost:8080/swagger/index.html (quando servidor estiver rodando)
 - Teste endpoints diretamente no navegador
 - Visualize payloads de request/response
-- Documentação completa com exemplos
+- Confira as respostas nos handlers quando o esquema for genérico
 
 ### Guias de API
 

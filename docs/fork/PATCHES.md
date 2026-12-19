@@ -168,6 +168,10 @@ ausência de credenciais. Isso não comprova integrações reais nem todos os ca
 - Revisão documental em 2026-11-29: índice do fork, navegação da wiki, referência
   de rotas/autenticação e limites de homologação alinhados ao código. Escopo,
   verificações e lacunas: [revisão da documentação](DOCUMENTATION-REVIEW.md).
+- Revisão documental em 2026-12-19 sobre `0.7.3-cesar.8`, base oficial 0.7.3.
+  Roteiro do Compose raiz, autenticação, exemplos de API, eventos e operação
+  alinhados ao código. A [revisão](DOCUMENTATION-REVIEW.md) registra as
+  verificações e os limites encontrados em SQLite e MinIO. Sem mudança funcional.
 - Limitações: regras não garantem implementação correta; ferramentas executadas e limitações
   devem constar no relatório. Não editar Swagger gerado manualmente.
 - Retirada: reavaliar por necessidade do fork; não remover automaticamente ao sincronizar.
@@ -915,3 +919,46 @@ a sessão em memória. Sem mudanças de dependências, banco, formato de sessõe
 ou habilitação de NATS. O contrato HTTP 400/409 é intencional em relação ao 500
 anterior. Publicação, digest, backup e implantação serão registrados após
 verificação.
+
+## F-035 — Enquetes e inicialização com SQLite
+
+- Estado `local`, revisão de 2026-12-19 sobre a base oficial 0.7.3.
+  Correção e testes no [commit `87ed8a5`](https://github.com/cesar-carlos/evolution-go/commit/87ed8a596d8644b0af76680c2d112a006c17c11c).
+  Sem tag, PR ou issue vinculados nesta revisão.
+- Sem `POSTGRES_AUTH_DB`, a migração de votos acessava uma conexão PostgreSQL
+  nula e interrompia a inicialização. A recuperação de JID por número na
+  reconexão forçada também podia acessar essa conexão ausente.
+- [Sessões e enquetes em SQLite](../wiki/conceitos-core/database.md#sessões-e-enquetes-em-sqlite)
+  usam arquivos separados. Os votos ficam em `users.db` com chave por instância,
+  enquete e votante. Falhas na migração deixam as operações de voto em erro até
+  a reinicialização. A recuperação de JID por número exige PostgreSQL e retorna
+  erro quando indisponível.
+- [Testes de inicialização e reconexão](../../pkg/whatsmeow/service/poll_sqlite_test.go)
+  e [testes de votos](../../pkg/poll/service/poll_service_test.go) cobrem reabertura,
+  isolamento, atualização, falha de migração e cancelamento. Os dois acessos nulos
+  foram reproduzidos antes da correção. Validação local com SQLite e PostgreSQL 17
+  isolado via `AUTH_STORE_TEST_POSTGRES_DSN`, inclusive com `-race`.
+- A chave PostgreSQL existente foi preservada. Em colisão entre instâncias,
+  a segunda gravação falha sem substituir a primeira. Sem migração de dados
+  entre bancos ou teste com conta real.
+- Retirar quando o upstream iniciar sem PostgreSQL de sessões, tratar a recuperação
+  de JID sem conexão e preservar persistência e isolamento nos testes dos dois bancos.
+
+## F-036 — Política do bucket e URLs assinadas do MinIO
+
+- Estado `local`, revisão de 2026-12-19 sobre a base oficial 0.7.3.
+  Correção e testes no [commit `af7ca87`](https://github.com/cesar-carlos/evolution-go/commit/af7ca8733831f0b33c930d64668fecda00b09c41).
+  Sem tag, PR ou issue vinculados nesta revisão.
+- O construtor tentava liberar leitura anônima de todos os objetos. O cliente
+  imprimia URLs assinadas e o fluxo de mídia registrava o link no log da instância.
+  A inicialização agora preserva a política. A URL com validade solicitada de
+  sete dias continua no evento e fica fora dos logs de upload.
+- O [teste do cliente MinIO](../../pkg/storage/minio/media_storage_test.go)
+  reproduziu a chamada de política e a impressão antes da correção. Validação
+  com servidor HTTP local, operações autenticadas e assinatura. O [teste do
+  evento](../../pkg/whatsmeow/service/media_storage_test.go) cobre logs de sucesso
+  e falha. Ambos passaram com `-race`, sem bucket externo.
+- A atualização preserva políticas públicas anteriores e não revoga links
+  já emitidos. Consulte a [revisão de acesso ao bucket](../wiki/recursos-avancados/media-storage.md#antes-de-ativar).
+- Retirar quando o upstream preservar a política do bucket e entregar URLs
+  assinadas sem expô-las na saída do cliente ou nos logs de upload.

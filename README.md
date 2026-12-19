@@ -9,51 +9,35 @@
 > [Releases do fork](https://github.com/cesar-carlos/evolution-go/releases) ·
 > [Imagem GHCR](https://github.com/cesar-carlos/evolution-go/pkgs/container/evolution-go)
 
-Versão deste código: **0.7.3-cesar.8**, com [compatibilidade interativa](docs/fork/INTERACTIVE-COMPATIBILITY.md),
-previews/imagens, interfaces Manager/Sender e armazenamento/ciclo de sessões corrigidos.
-Inclui [correções de carrossel e BUTTON_CLICK no NATS](docs/fork/CAROUSEL-NATS.md).
-Inclui F-029: [falhas e recuperação do producer NATS](docs/fork/NATS-DELIVERY.md), sem habilitação automática.
-Inclui F-030/F-031/F-032: erros HTTP de avatar, cooldown por instância e cache de `/user/info`.
-Inclui F-033: [timeout, cancelamento e limites do webhook](docs/fork/WEBHOOK-DELIVERY.md).
-Inclui F-034: envio recusa sessão não pareada (HTTP 409) e mapeia número inexistente para 400.
-[Participações, respostas e complementos aos PRs de origem](docs/fork/UPSTREAM-CONTRIBUTIONS.md).
+## Comece pelo fork
 
-Publicação e implantação verificadas em 2026-11-29.
-Consulte as [mudanças de contrato e migração da base 0.7.3](docs/fork/UPGRADE-0.7.3.md).
-Última imagem publicada e verificada: [0.7.3-cesar.7](https://github.com/cesar-carlos/evolution-go/releases/tag/v0.7.3-cesar.7).
+[Instalação com Docker Compose](docs/wiki/fundamentos/installation.md) ·
+[Primeiro envio](docs/wiki/fundamentos/quickstart.md) ·
+[Referência da API](docs/wiki/referencia/api-reference.md) ·
+[Comandos](COMMANDS.md)
 
-```sh
-docker pull ghcr.io/cesar-carlos/evolution-go@sha256:97d0c1209c7dc5d2d3fedd5cf61d117d2abfbbf7125e65ad79f50df124edc265
-```
+| Referência | O que identifica |
+|---|---|
+| [Código 0.7.3-cesar.8](VERSION) | Inclui F-034. O envio sem sessão pareada retorna 409 e o destino sem cadastro, quando verificado, retorna 400. Veja [erros de envio](docs/wiki/guias-api/api-messages.md#erros-http-de-envio) |
+| [Base oficial 0.7.3](.github/upstream-base.json) | Consulte as [mudanças de contrato e migração](docs/fork/UPGRADE-0.7.3.md) |
+| [Registro de 0.7.3-cesar.7](docs/fork/releases/v0.7.3-cesar.7.json) | Publicação e implantação verificadas em 2026-11-29. Essa evidência se limita à versão indicada |
 
-O digest acima foi verificado por download anônimo em ambas as arquiteturas.
-[Registro da verificação](docs/fork/releases/v0.7.3-cesar.7.json). Use essa referência
-completa em `EVOLUTION_IMAGE` para instalação reproduzível.
+O [Compose](docker-compose.yml) seleciona a imagem por `EVOLUTION_IMAGE`. Para
+usar o código local ou reproduzir uma release por digest, veja
+[como escolher a imagem](docs/wiki/deploy-producao/docker-deployment.md#escolher-a-imagem).
+Os [registros históricos](docs/fork/releases/) incluem os digests de versões
+anteriores. Confira a compatibilidade dos bancos antes de uma reversão.
 
-A versão anterior e seu digest permanecem no [registro de 0.7.3-cesar.6](docs/fork/releases/v0.7.3-cesar.6.json).
-Antes de reverter, confira a compatibilidade do banco conforme o guia de manutenção.
+### Recursos e limites
 
-Imagem inicial (referência de reversão): `ghcr.io/cesar-carlos/evolution-go:0.7.2-cesar.1`.
-Para instalação reproduzível da primeira release, use o digest público verificado:
-
-```sh
-docker pull ghcr.io/cesar-carlos/evolution-go@sha256:8f1771b2dd75e7f07b57d42550d6373d5037abcad3b0197f50154a648fa218ae
-```
-
-O Compose raiz aceita `EVOLUTION_IMAGE` com essa referência completa. Consulte
-[.env.example](.env.example) para configuração e o guia de manutenção para
-homologação, atualizações e reversão. A homologação móvel da F-028, realizada em
-2026-11-18 na **0.7.3-cesar.3**, confirmou uma lista com uma opção e um carrossel
-com dois cards, com as três respostas recebidas pela API. Consulte o
-[registro e seus limites](docs/fork/INTERACTIVE-COMPATIBILITY.md#homologação-móvel-de-f-028--2026-11-18):
-esse resultado não comprova todas as combinações de botões, mídias ou clientes
-Android/iOS/Web/Desktop, nem a entrega a consumidores externos.
-
-[Release publicada](https://github.com/cesar-carlos/evolution-go/releases/tag/v0.7.2-cesar.1) ·
-[Registro da verificação pública](docs/fork/releases/v0.7.2-cesar.1.json).
-
-Interface de chat do fork: `/sender`, com token de instância informado manualmente.
-Consulte [uso e limites do Sender](docs/fork/SENDER.md).
+- [Sender](docs/fork/SENDER.md) em `/sender` com token de instância.
+- [Compatibilidade de interativos](docs/fork/INTERACTIVE-COMPATIBILITY.md) e
+  [carrossel e cliques](docs/fork/CAROUSEL-NATS.md). A homologação móvel de
+  2026-11-18 cobre uma lista e um carrossel na 0.7.3-cesar.3.
+- [Consultas de usuário e avatar](docs/wiki/guias-api/api-user.md), com cache e pausa por instância.
+- [Entrega por webhook](docs/fork/WEBHOOK-DELIVERY.md) e
+  [recuperação do NATS](docs/fork/NATS-DELIVERY.md).
+- [Contribuições ao projeto original](docs/fork/UPSTREAM-CONTRIBUTIONS.md).
 
 ---
 
@@ -112,69 +96,36 @@ Evolution Go is one of the messaging engines maintained by Evolution Foundation.
 
 ## Quick Start
 
-### Docker (recommended)
+### Docker Compose
 
-```bash
-git clone https://github.com/evolution-foundation/evolution-go.git
-cd evolution-go
-make docker-build
-make docker-run
+Follow the [installation guide](docs/wiki/fundamentos/installation.md) to clone
+this fork and create a minimal `.env`. Set a unique `GLOBAL_API_KEY` and
+`POSTGRES_PASSWORD`. Review [image selection](docs/wiki/deploy-producao/docker-deployment.md#escolher-a-imagem)
+before starting.
+
+```sh
+docker compose config --quiet
+docker compose up -d
+docker compose ps
 ```
+
+The examples use `SERVER_PORT=8080`. Compose falls back to 8081 when the
+variable is empty or unset. Wait for the API to start before checking
+[service health](http://localhost:8080/server/ok).
 
 ### Local development
 
-```bash
-git clone https://github.com/evolution-foundation/evolution-go.git
-cd evolution-go
-
-# Setup, configure and run
-make setup
-cp .env.example .env
-make dev
-```
-
-> Run `make help` to see all available commands. See [COMMANDS.md](./COMMANDS.md) for detailed workflows.
-
----
+Follow the [development guide](docs/wiki/desenvolvimento/development-guide.md)
+for Go, native dependencies and PostgreSQL. See [COMMANDS.md](COMMANDS.md)
+for build, test and Swagger commands.
 
 ## Configuration
 
-Create a `.env` file:
-
-```env
-# Server
-SERVER_PORT=8080
-CLIENT_NAME=evolution
-
-# Security
-GLOBAL_API_KEY=your-secure-api-key-here
-
-# Database
-POSTGRES_AUTH_DB=postgresql://postgres:password@localhost:5432/evogo_auth?sslmode=disable
-POSTGRES_USERS_DB=postgresql://postgres:password@localhost:5432/evogo_users?sslmode=disable
-DATABASE_SAVE_MESSAGES=false
-
-# Logging
-WADEBUG=DEBUG
-LOGTYPE=console
-
-# Optional
-# AMQP_URL=amqp://guest:guest@localhost:5672/
-# NATS_URL=nats://localhost:4222
-# WEBHOOK_URL=https://your-webhook-url.com/webhook
-# MINIO_ENABLED=true
-# MINIO_ENDPOINT=localhost:9000
-# MINIO_ACCESS_KEY=minioadmin
-# MINIO_SECRET_KEY=minioadmin
-```
-
-| Variable | Description | Default |
-|---|---|---|
-| `SERVER_PORT` | Server port | `8080` |
-| `CLIENT_NAME` | Client identifier | `evolution` |
-| `GLOBAL_API_KEY` | API authentication key | **Required** |
-| `DATABASE_SAVE_MESSAGES` | Enable message storage | `false` |
-| `WADEBUG` | WhatsApp debug level | `INFO` |
+The [root example](.env.example) lists optional integrations and sample credentials.
+Replace sample secrets and review all outbound destinations before use.
+The root Compose file sets both database URLs and starts PostgreSQL alongside
+the API. For direct execution, configure the database URLs explicitly.
+See the [environment reference](docs/wiki/referencia/environment-variables.md).
 
 ---
 
@@ -182,11 +133,11 @@ LOGTYPE=console
 
 Evolution Go requires a license to operate. On first run:
 
-1. Start the server — API endpoints return `503` until activated
+1. Start the server. Protected business endpoints return `503` until activated
 2. Open the **Manager** at `http://localhost:8080/manager/login`
 3. Enter your API URL and `GLOBAL_API_KEY`
 4. Complete the license registration flow
-5. Once activated, the API is fully operational
+5. Check `GET /license/status` for `active`, then [pair an instance](docs/wiki/fundamentos/quickstart.md)
 
 The license status persists in the database (`runtime_configs` table). Heartbeats are sent periodically to maintain activation.
 
@@ -208,6 +159,7 @@ QR, status and sending. See the [route reference](docs/wiki/referencia/api-refer
 | Method | Endpoint | Description |
 |---|---|---|
 | `POST` | `/instance/create` | Create WhatsApp instance |
+| `POST` | `/instance/connect` | Start connection using the instance token |
 | `GET` | `/instance/qr` | Get QR code using the instance token |
 | `POST` | `/send/text` | Send text message |
 | `POST` | `/send/media` | Send media message |
@@ -231,7 +183,7 @@ evolution-go/
 │   ├── config/          # Configuration
 │   ├── events/          # Event producers (AMQP, NATS, Webhook, WS)
 │   └── storage/         # Media storage (MinIO)
-├── docs/                # Swagger documentation
+├── docs/                # Integration guides, fork records and generated Swagger
 ├── Dockerfile
 ├── Makefile
 └── VERSION

@@ -276,23 +276,20 @@ func initAuthDB(config *config.Config) (*sql.DB, string, error) {
 
 	ex, err := os.Executable()
 	if err != nil {
-		panic(err)
+		return nil, "", fmt.Errorf("locate executable for SQLite: %w", err)
 	}
 	exPath := filepath.Dir(ex)
-
-	dbDirectory := exPath + "/dbdata"
-	_, err = os.Stat(dbDirectory)
-	if os.IsNotExist(err) {
-		errDir := os.MkdirAll(dbDirectory, 0751)
-		if errDir != nil {
-			panic("Could not create dbdata directory")
-		}
+	dbDirectory := filepath.Join(exPath, "dbdata")
+	if err := os.MkdirAll(dbDirectory, 0751); err != nil {
+		return nil, "", fmt.Errorf("create SQLite directory: %w", err)
 	}
 
-	db, err := sql.Open("sqlite", exPath+"/dbdata/users.db?_pragma=foreign_keys(1)&_busy_timeout=3000")
+	db, err := sql.Open("sqlite", filepath.Join(dbDirectory, "users.db")+"?_pragma=foreign_keys(1)&_pragma=busy_timeout(3000)")
 	if err != nil {
 		return nil, "", err
 	}
+	// Serialize poll writes on users.db independently of the session store.
+	db.SetMaxOpenConns(1)
 
 	return db, exPath, nil
 }

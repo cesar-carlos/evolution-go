@@ -1,25 +1,27 @@
 # API de Mensagens
 
-Documentação completa dos endpoints para enviar e gerenciar mensagens WhatsApp.
+Os exemplos usam o token da instância em `apikey`. As respostas mostram os campos relevantes de cada operação.
 
 ## 📋 Índice
 
-### Enviar Mensagens
+### Envios
 - [Enviar Texto](#enviar-texto)
 - [Enviar Link com Preview](#enviar-link-com-preview)
 - [Enviar Mídia](#enviar-mídia)
 - [Enviar Enquete (Poll)](#enviar-enquete)
+- [Publicar Status](#publicar-status)
 - [Enviar Sticker](#enviar-sticker)
 - [Enviar Localização](#enviar-localização)
 - [Enviar Contato](#enviar-contato)
-- [Enviar Botões](api-interactive.md#enviar-botões) ➡️ **Ver [API de Mensagens Interativas](api-interactive.md)**
-- [Enviar Lista](api-interactive.md#enviar-lista) ➡️ **Ver [API de Mensagens Interativas](api-interactive.md)**
-- [Enviar Carrossel](api-interactive.md#enviar-carrossel) ➡️ **Ver [API de Mensagens Interativas](api-interactive.md)**
+- [Enviar Botões](api-interactive.md#enviar-botões)
+- [Enviar Lista](api-interactive.md#enviar-lista)
+- [Enviar Carrossel](api-interactive.md#enviar-carrossel)
 - [Erros HTTP de envio](#erros-http-de-envio)
 
-### Gerenciar Mensagens
+### Operações sobre mensagens
 - [Reagir a Mensagem](#reagir-a-mensagem)
 - [Marcar como Lida](#marcar-como-lida)
+- [Marcar áudio como reproduzido](#marcar-áudio-como-reproduzido)
 - [Editar Mensagem](#editar-mensagem)
 - [Deletar Mensagem](#deletar-mensagem)
 - [Presença no Chat](#presença-no-chat)
@@ -58,7 +60,7 @@ Envia uma mensagem de texto simples.
 **Headers**:
 ```
 Content-Type: application/json
-apikey: SUA-CHAVE-API
+apikey: TOKEN_DA_INSTANCIA
 ```
 
 **Body**:
@@ -68,7 +70,7 @@ apikey: SUA-CHAVE-API
   "text": "Olá! Como posso ajudar?",
   "id": "msg-custom-123",
   "delay": 1000,
-  "mentionedJid": "5511888888888@s.whatsapp.net",
+  "mentionedJid": ["5511888888888@s.whatsapp.net"],
   "mentionAll": false,
   "formatJid": true,
   "quoted": {
@@ -86,7 +88,7 @@ apikey: SUA-CHAVE-API
 | `text` | string | ✅ Sim | Texto da mensagem |
 | `id` | string | ❌ Não | ID customizado (se vazio, será gerado automaticamente) |
 | `delay` | int32 | ❌ Não | Delay em milissegundos antes de enviar |
-| `mentionedJid` | string | ❌ Não | JID do usuário a mencionar |
+| `mentionedJid` | array de strings | ❌ Não | JID do usuário a mencionar |
 | `mentionAll` | bool | ❌ Não | Mencionar todos os participantes (apenas grupos) |
 | `formatJid` | bool | ❌ Não | Formatar número automaticamente (padrão: true) |
 | `quoted` | object | ❌ Não | Mensagem a ser citada |
@@ -126,7 +128,7 @@ Os mesmos 400/409 valem para os demais `POST /send/*`. Ver [erros HTTP de envio]
 ```bash
 curl -X POST http://localhost:8080/send/text \
   -H "Content-Type: application/json" \
-  -H "apikey: SUA-CHAVE-API" \
+  -H "apikey: TOKEN_DA_INSTANCIA" \
   -d '{
     "number": "5511999999999",
     "text": "Olá! Esta é uma mensagem de teste."
@@ -181,9 +183,9 @@ Envia uma mensagem com preview de link (título, descrição, imagem).
 
 **Exemplo cURL**:
 ```bash
-curl -X POST http://localhost:4000/send/link \
+curl -X POST http://localhost:8080/send/link \
   -H "Content-Type: application/json" \
-  -H "apikey: SUA-CHAVE-API" \
+  -H "apikey: TOKEN_DA_INSTANCIA" \
   -d '{
     "number": "5511999999999",
     "text": "Veja esta notícia: https://g1.globo.com/tecnologia"
@@ -234,16 +236,10 @@ delay: 0
 | `caption` | string | ❌ Não | Legenda da mídia |
 | `filename` | string | ❌ Não | Nome do arquivo |
 
-**Tipos de Mídia Aceitos**:
-
-| Tipo | Formatos Aceitos | Observações |
-|------|------------------|-------------|
-| `image` | JPG, PNG, WebP | WebP convertido para JPEG |
-| `video` | MP4 | Apenas MP4 |
-| `audio` | Qualquer | Convertido para Opus (PTT) automaticamente |
-| `document` | Qualquer | Qualquer tipo de arquivo |
-
-**Áudio**: O sistema converte automaticamente qualquer formato de áudio para **Opus** (formato PTT do WhatsApp). Pode usar conversor local (ffmpeg) ou API externa (configurável via `API_AUDIO_CONVERTER`).
+No JSON de `/send/media`, `url` também pode conter base64 puro, sem o prefixo
+de URL de dados. Em multipart, repita `mentionedJid` para cada menção ou separe
+os JIDs por vírgulas. A conversão de áudio depende de FFmpeg ou do serviço de
+conversão configurado.
 
 **Resposta de Sucesso (200)**:
 ```json
@@ -267,9 +263,9 @@ delay: 0
 
 **Exemplo cURL (URL)**:
 ```bash
-curl -X POST http://localhost:4000/send/media \
+curl -X POST http://localhost:8080/send/media \
   -H "Content-Type: application/json" \
-  -H "apikey: SUA-CHAVE-API" \
+  -H "apikey: TOKEN_DA_INSTANCIA" \
   -d '{
     "number": "5511999999999",
     "url": "https://exemplo.com/produto.jpg",
@@ -280,8 +276,8 @@ curl -X POST http://localhost:4000/send/media \
 
 **Exemplo cURL (Arquivo)**:
 ```bash
-curl -X POST http://localhost:4000/send/media \
-  -H "apikey: SUA-CHAVE-API" \
+curl -X POST http://localhost:8080/send/media \
+  -H "apikey: TOKEN_DA_INSTANCIA" \
   -F "number=5511999999999" \
   -F "type=image" \
   -F "caption=Foto enviada" \
@@ -341,9 +337,9 @@ Cria uma enquete (poll) com múltiplas opções.
 
 **Exemplo cURL**:
 ```bash
-curl -X POST http://localhost:4000/send/poll \
+curl -X POST http://localhost:8080/send/poll \
   -H "Content-Type: application/json" \
-  -H "apikey: SUA-CHAVE-API" \
+  -H "apikey: TOKEN_DA_INSTANCIA" \
   -d '{
     "number": "5511999999999",
     "question": "Qual plano você prefere?",
@@ -353,6 +349,47 @@ curl -X POST http://localhost:4000/send/poll \
 ```
 
 ---
+
+#### Consultar votos
+
+Substitua `POLL_ID` pelo `data.Info.ID` recebido no envio da enquete.
+
+```bash
+curl -sS "$BASE_URL/polls/$POLL_ID/results" -H "apikey: $INSTANCE_TOKEN"
+```
+
+`GET /polls/:pollMessageId/results` consulta os votos registrados para aquela
+instância. O [handler](../../../pkg/poll/handler/poll_handler.go) devolve o
+[resultado](../../../pkg/poll/model/poll_vote.go) na raiz, com `pollMessageId`,
+`pollChatJid`, `totalVotes`, `votes`, `optionCounts` e `voters`. As chaves em
+`optionCounts` são hashes de opções. Sem votos registrados, a resposta é 404.
+Confira também se o ID está correto.
+
+### Publicar Status
+
+Um Status é publicado em `status@broadcast`. As rotas abaixo dispensam
+`number`. Ambas aceitam `id` opcional e retornam a mensagem em `data`.
+
+**`POST /send/status/text`** exige `text`.
+
+```json
+{"text":"Hoje atendemos até as 18h."}
+```
+
+**`POST /send/status/media`** aceita `image` ou `video` em `type`.
+Para JSON, informe `url`. Para multipart, envie `file`. A legenda é opcional.
+
+```json
+{"type":"image","url":"https://example.com/horarios.jpg","caption":"Horários de hoje"}
+```
+
+```bash
+curl -sS "$BASE_URL/send/status/media" -H "apikey: $INSTANCE_TOKEN" \
+  -F 'type=image' -F 'file=@horarios.jpg' -F 'caption=Horários de hoje'
+```
+
+Texto vazio, tipo inválido ou mídia ausente resultam em 400. Para consultar
+a entrega de uma mensagem já enviada, veja [status da mensagem](#status-da-mensagem).
 
 ### Enviar Sticker
 
@@ -392,9 +429,9 @@ Envia um sticker (figurinha) via URL.
 
 **Exemplo cURL**:
 ```bash
-curl -X POST http://localhost:4000/send/sticker \
+curl -X POST http://localhost:8080/send/sticker \
   -H "Content-Type: application/json" \
-  -H "apikey: SUA-CHAVE-API" \
+  -H "apikey: TOKEN_DA_INSTANCIA" \
   -d '{
     "number": "5511999999999",
     "sticker": "https://exemplo.com/figurinha.png"
@@ -445,9 +482,9 @@ Envia uma localização geográfica.
 
 **Exemplo cURL**:
 ```bash
-curl -X POST http://localhost:4000/send/location \
+curl -X POST http://localhost:8080/send/location \
   -H "Content-Type: application/json" \
-  -H "apikey: SUA-CHAVE-API" \
+  -H "apikey: TOKEN_DA_INSTANCIA" \
   -d '{
     "number": "5511999999999",
     "name": "Teatro Municipal",
@@ -501,9 +538,9 @@ Envia um cartão de contato (VCard).
 
 **Exemplo cURL**:
 ```bash
-curl -X POST http://localhost:4000/send/contact \
+curl -X POST http://localhost:8080/send/contact \
   -H "Content-Type: application/json" \
-  -H "apikey: SUA-CHAVE-API" \
+  -H "apikey: TOKEN_DA_INSTANCIA" \
   -d '{
     "number": "5511999999999",
     "vcard": {
@@ -516,236 +553,11 @@ curl -X POST http://localhost:4000/send/contact \
 
 ---
 
-### Enviar Botões
+### Enviar botões, listas e carrossel
 
-> ⚠️ **ENDPOINT DEPRECIADO**
-> 
-> Este endpoint **não funciona mais**. O WhatsApp descontinuou o suporte a botões interativos para contas que não são Business API oficial.
-> 
-> **Alternativas**:
-> - Use **Enquetes (Polls)** para coleta de respostas
-> - Use **mensagens de texto** com instruções
-> - Para soluções avançadas, migre para WhatsApp Business API oficial
-
-~~Envia mensagem com botões interativos. Suporta diferentes tipos de botões.~~
-
-**Endpoint**: ~~`POST /send/button`~~
-
-**Body**:
-```json
-{
-  "number": "5511999999999",
-  "title": "Escolha uma opção",
-  "description": "Selecione o que deseja fazer",
-  "footer": "Powered by Evolution GO",
-  "buttons": [
-    {
-      "type": "reply",
-      "displayText": "Ver Produtos",
-      "id": "btn_produtos"
-    },
-    {
-      "type": "url",
-      "displayText": "Site Oficial",
-      "url": "https://exemplo.com"
-    },
-    {
-      "type": "call",
-      "displayText": "Ligar",
-      "phoneNumber": "5511999999999"
-    }
-  ]
-}
-```
-
-**Parâmetros**:
-
-| Campo | Tipo | Obrigatório | Descrição |
-|-------|------|-------------|-----------|
-| `number` | string | ✅ Sim | Número do destinatário |
-| `title` | string | ✅ Sim | Título da mensagem |
-| `description` | string | ✅ Sim | Descrição/corpo da mensagem |
-| `footer` | string | ✅ Sim | Rodapé da mensagem |
-| `buttons` | array | ✅ Sim | Array de botões (máx 3 para tipo reply) |
-
-**Tipos de Botões**:
-
-| Tipo | Campos Necessários | Descrição | Limitações |
-|------|-------------------|-----------|------------|
-| `reply` | `displayText`, `id` | Botão de resposta rápida | Máx 3, não pode misturar com outros tipos |
-| `copy` | `displayText`, `copyCode` | Copiar texto | - |
-| `url` | `displayText`, `url` | Abrir URL | - |
-| `call` | `displayText`, `phoneNumber` | Ligar para número | - |
-| `pix` | `name`, `key`, `keyType`, `currency` | Pagamento PIX (Brasil) | Não pode combinar com outros |
-
-**Botão PIX**:
-```json
-{
-  "type": "pix",
-  "name": "Loja Exemplo",
-  "key": "exemplo@pix.com",
-  "keyType": "email",
-  "currency": "BRL"
-}
-```
-
-Tipos de chave PIX: `phone`, `email`, `cpf`, `cnpj`, `random` (EVP).
-
-**Resposta de Sucesso (200)**:
-```json
-{
-  "message": "success",
-  "data": {
-    "Info": {
-      "ID": "3EB0C5A277F7F9B6C599",
-      "Type": "ButtonMessage"
-    }
-  }
-}
-```
-
-**Resposta de Erro (400)**:
-```json
-{
-  "error": "máximo de 3 botões do tipo 'reply' permitidos"
-}
-```
-
-**Exemplo cURL**:
-```bash
-curl -X POST http://localhost:4000/send/button \
-  -H "Content-Type: application/json" \
-  -H "apikey: SUA-CHAVE-API" \
-  -d '{
-    "number": "5511999999999",
-    "title": "Atendimento",
-    "description": "Como podemos ajudar?",
-    "footer": "Suporte 24h",
-    "buttons": [
-      {"type": "reply", "displayText": "Falar com Vendas", "id": "vendas"},
-      {"type": "reply", "displayText": "Suporte Técnico", "id": "suporte"}
-    ]
-  }'
-```
-
----
-
-### Enviar Lista
-
-> ⚠️ **ENDPOINT DEPRECIADO**
-> 
-> Este endpoint **não funciona mais**. O WhatsApp descontinuou o suporte a listas interativas para contas que não são Business API oficial.
-> 
-> **Alternativas**:
-> - Use **Enquetes (Polls)** para seleção de opções
-> - Use **mensagens de texto** com numeração
-> - Para soluções avançadas, migre para WhatsApp Business API oficial
-
-~~Envia mensagem com menu de lista interativo.~~
-
-**Endpoint**: ~~`POST /send/list`~~
-
-**Body**:
-```json
-{
-  "number": "5511999999999",
-  "title": "Nossos Serviços",
-  "description": "Selecione um serviço",
-  "buttonText": "Ver Opções",
-  "footerText": "Atendimento 24h",
-  "sections": [
-    {
-      "title": "Planos",
-      "rows": [
-        {
-          "title": "Plano Básico",
-          "description": "R$ 29,90/mês",
-          "rowId": "plano_basico"
-        },
-        {
-          "title": "Plano Premium",
-          "description": "R$ 59,90/mês",
-          "rowId": "plano_premium"
-        }
-      ]
-    },
-    {
-      "title": "Suporte",
-      "rows": [
-        {
-          "title": "Falar com Atendente",
-          "description": "Chat ao vivo",
-          "rowId": "atendente"
-        }
-      ]
-    }
-  ]
-}
-```
-
-**Parâmetros**:
-
-| Campo | Tipo | Obrigatório | Descrição |
-|-------|------|-------------|-----------|
-| `number` | string | ✅ Sim | Número do destinatário |
-| `title` | string | ✅ Sim | Título da mensagem |
-| `description` | string | ✅ Sim | Descrição/corpo |
-| `buttonText` | string | ✅ Sim | Texto do botão que abre a lista |
-| `footerText` | string | ✅ Sim | Rodapé da mensagem |
-| `sections` | array | ✅ Sim | Seções da lista |
-
-**Estrutura de Section**:
-
-| Campo | Tipo | Obrigatório | Descrição |
-|-------|------|-------------|-----------|
-| `title` | string | ✅ Sim | Título da seção |
-| `rows` | array | ✅ Sim | Linhas da seção |
-
-**Estrutura de Row**:
-
-| Campo | Tipo | Obrigatório | Descrição |
-|-------|------|-------------|-----------|
-| `title` | string | ✅ Sim | Título da opção |
-| `description` | string | ❌ Não | Descrição da opção |
-| `rowId` | string | ✅ Sim | ID único da opção |
-
-**Resposta de Sucesso (200)**:
-```json
-{
-  "message": "success",
-  "data": {
-    "Info": {
-      "ID": "3EB0C5A277F7F9B6C599",
-      "Type": "ListMessage"
-    }
-  }
-}
-```
-
-**Exemplo cURL**:
-```bash
-curl -X POST http://localhost:4000/send/list \
-  -H "Content-Type: application/json" \
-  -H "apikey: SUA-CHAVE-API" \
-  -d '{
-    "number": "5511999999999",
-    "title": "Menu Principal",
-    "description": "Escolha uma categoria",
-    "buttonText": "Ver Menu",
-    "footerText": "Delivery 24h",
-    "sections": [
-      {
-        "title": "Pratos",
-        "rows": [
-          {"title": "Pizza", "description": "A partir de R$ 35", "rowId": "pizza"},
-          {"title": "Hambúrguer", "description": "A partir de R$ 25", "rowId": "burger"}
-        ]
-      }
-    ]
-  }'
-```
-
----
+Os exemplos de `POST /send/button`, `POST /send/list` e `POST /send/carousel`
+ficam no [guia interativo](api-interactive.md), junto das regras de combinação
+de botões, mídia e interpretação do evento `ButtonClick`.
 
 ## Gerenciar Mensagens
 
@@ -794,9 +606,9 @@ Adiciona ou remove uma reação (emoji) em uma mensagem.
 **Exemplo cURL**:
 ```bash
 # Adicionar reação
-curl -X POST http://localhost:4000/message/react \
+curl -X POST http://localhost:8080/message/react \
   -H "Content-Type: application/json" \
-  -H "apikey: SUA-CHAVE-API" \
+  -H "apikey: TOKEN_DA_INSTANCIA" \
   -d '{
     "number": "5511999999999",
     "reaction": "❤️",
@@ -805,9 +617,9 @@ curl -X POST http://localhost:4000/message/react \
   }'
 
 # Remover reação
-curl -X POST http://localhost:4000/message/react \
+curl -X POST http://localhost:8080/message/react \
   -H "Content-Type: application/json" \
-  -H "apikey: SUA-CHAVE-API" \
+  -H "apikey: TOKEN_DA_INSTANCIA" \
   -d '{
     "number": "5511999999999",
     "reaction": "remove",
@@ -854,9 +666,9 @@ Marca mensagem(ns) como lida(s).
 
 **Exemplo cURL**:
 ```bash
-curl -X POST http://localhost:4000/message/markread \
+curl -X POST http://localhost:8080/message/markread \
   -H "Content-Type: application/json" \
-  -H "apikey: SUA-CHAVE-API" \
+  -H "apikey: TOKEN_DA_INSTANCIA" \
   -d '{
     "number": "5511999999999",
     "id": ["3EB0C5A277F7F9B6C599"]
@@ -864,6 +676,18 @@ curl -X POST http://localhost:4000/message/markread \
 ```
 
 ---
+
+### Marcar áudio como reproduzido
+
+`POST /message/markplayed` registra a reprodução. Assim como em
+`/message/markread`, `id` é um array de IDs e deve conter ao menos um elemento.
+
+```json
+{"number":"5511999999999","id":["3EB0C5A277F7F9B6C599"]}
+```
+
+O handler retorna `message: "success"` e `data.timestamp` em caso de sucesso.
+A ausência de `number` ou uma lista vazia resulta em 400.
 
 ### Editar Mensagem
 
@@ -903,9 +727,9 @@ Edita o conteúdo de uma mensagem enviada.
 
 **Exemplo cURL**:
 ```bash
-curl -X POST http://localhost:4000/message/edit \
+curl -X POST http://localhost:8080/message/edit \
   -H "Content-Type: application/json" \
-  -H "apikey: SUA-CHAVE-API" \
+  -H "apikey: TOKEN_DA_INSTANCIA" \
   -d '{
     "chat": "5511999999999@s.whatsapp.net",
     "messageId": "3EB0C5A277F7F9B6C599",
@@ -951,9 +775,9 @@ Deleta uma mensagem para todos (revoke).
 
 **Exemplo cURL**:
 ```bash
-curl -X POST http://localhost:4000/message/delete \
+curl -X POST http://localhost:8080/message/delete \
   -H "Content-Type: application/json" \
-  -H "apikey: SUA-CHAVE-API" \
+  -H "apikey: TOKEN_DA_INSTANCIA" \
   -d '{
     "chat": "5511999999999@s.whatsapp.net",
     "messageId": "3EB0C5A277F7F9B6C599"
@@ -964,7 +788,7 @@ curl -X POST http://localhost:4000/message/delete \
 
 ### Presença no Chat
 
-Define o status de presença no chat (digitando, gravando áudio, online).
+Define o status de presença no chat (digitando ou gravando áudio).
 
 **Endpoint**: `POST /message/presence`
 
@@ -982,15 +806,13 @@ Define o status de presença no chat (digitando, gravando áudio, online).
 | Campo | Tipo | Obrigatório | Descrição |
 |-------|------|-------------|-----------|
 | `number` | string | ✅ Sim | Número do chat |
-| `state` | string | ✅ Sim | Estado: `composing`, `paused`, `recording`, `available`, `unavailable` |
+| `state` | string | ✅ Sim | Estado: `composing` ou `paused` |
 | `isAudio` | bool | ❌ Não | Se true, mostra "gravando áudio" (apenas com state=composing) |
 
 **Estados Disponíveis**:
 - `composing` - Digitando...
 - `paused` - Para de digitar
-- `recording` - Gravando áudio (use isAudio=true)
-- `available` - Online
-- `unavailable` - Offline
+- Para gravar áudio, use `composing` com `isAudio: true`.
 
 **Resposta de Sucesso (200)**:
 ```json
@@ -1005,9 +827,9 @@ Define o status de presença no chat (digitando, gravando áudio, online).
 **Exemplo cURL**:
 ```bash
 # Mostrar "digitando..."
-curl -X POST http://localhost:4000/message/presence \
+curl -X POST http://localhost:8080/message/presence \
   -H "Content-Type: application/json" \
-  -H "apikey: SUA-CHAVE-API" \
+  -H "apikey: TOKEN_DA_INSTANCIA" \
   -d '{
     "number": "5511999999999",
     "state": "composing",
@@ -1015,9 +837,9 @@ curl -X POST http://localhost:4000/message/presence \
   }'
 
 # Mostrar "gravando áudio..."
-curl -X POST http://localhost:4000/message/presence \
+curl -X POST http://localhost:8080/message/presence \
   -H "Content-Type: application/json" \
-  -H "apikey: SUA-CHAVE-API" \
+  -H "apikey: TOKEN_DA_INSTANCIA" \
   -d '{
     "number": "5511999999999",
     "state": "composing",
@@ -1025,9 +847,9 @@ curl -X POST http://localhost:4000/message/presence \
   }'
 
 # Parar de digitar
-curl -X POST http://localhost:4000/message/presence \
+curl -X POST http://localhost:8080/message/presence \
   -H "Content-Type: application/json" \
-  -H "apikey: SUA-CHAVE-API" \
+  -H "apikey: TOKEN_DA_INSTANCIA" \
   -d '{
     "number": "5511999999999",
     "state": "paused"
@@ -1084,9 +906,9 @@ Faz download de mídia de uma mensagem recebida e retorna em base64.
 
 **Exemplo cURL**:
 ```bash
-curl -X POST http://localhost:4000/message/downloadmedia \
+curl -X POST http://localhost:8080/message/downloadmedia \
   -H "Content-Type: application/json" \
-  -H "apikey: SUA-CHAVE-API" \
+  -H "apikey: TOKEN_DA_INSTANCIA" \
   -d '{
     "message": {
       "imageMessage": {
@@ -1120,37 +942,22 @@ Consulta o status de entrega/leitura de uma mensagem no banco de dados.
 |-------|------|-------------|-----------|
 | `id` | string | ✅ Sim | ID da mensagem |
 
-**Nota**: Requer `DATABASE_SAVE_MESSAGES=true` para funcionar. O sistema precisa estar salvando mensagens no banco.
+Habilite `DATABASE_SAVE_MESSAGES=true` para persistir mensagens. A consulta
+usa o ID do WhatsApp. Com a sessão disponível, o retorno 200 pode trazer
+`data.result: null` quando o [repositório](../../../pkg/message/repository/message_repository.go)
+não encontrar registro.
 
-**Resposta de Sucesso (200)**:
-```json
-{
-  "message": "success",
-  "data": {
-    "result": {
-      "id": "3EB0C5A277F7F9B6C599",
-      "remoteJid": "5511999999999@s.whatsapp.net",
-      "fromMe": true,
-      "messageType": "conversation",
-      "status": "READ",
-      "timestamp": "2025-11-11T10:30:00Z"
-    },
-    "timestamp": "2025-11-11T10:31:00Z"
-  }
-}
-```
-
-**Status Possíveis**:
-- `PENDING` - Enviando
-- `SENT` - Enviada
-- `DELIVERED` - Entregue
-- `READ` - Lida
+Quando há registro, `data.result.id` é o UUID local, `message_id` é o ID
+do WhatsApp e `status`, `timestamp` e `source` pertencem ao registro.
+O campo externo `data.timestamp` vem de um valor de tempo não inicializado
+no [serviço](../../../pkg/message/service/message_service.go). Use os eventos de
+recibo para acompanhar a entrega.
 
 **Exemplo cURL**:
 ```bash
-curl -X POST http://localhost:4000/message/status \
+curl -X POST http://localhost:8080/message/status \
   -H "Content-Type: application/json" \
-  -H "apikey: SUA-CHAVE-API" \
+  -H "apikey: TOKEN_DA_INSTANCIA" \
   -d '{
     "id": "3EB0C5A277F7F9B6C599"
   }'
@@ -1162,7 +969,7 @@ curl -X POST http://localhost:4000/message/status \
 
 ### Citação de Mensagens (Quoted)
 
-Para citar/responder uma mensagem, adicione o objeto `quoted` em qualquer endpoint de envio:
+Para citar/responder uma mensagem, adicione o objeto `quoted` em operações compatíveis, como `/send/text`:
 
 ```json
 {
@@ -1194,7 +1001,7 @@ todos os clientes WhatsApp exibirão uma notificação nesse caso.
 {
   "number": "120363XXXXXXXXXX@g.us",
   "text": "Olá @usuario, tudo bem?",
-  "mentionedJid": "5511888888888@s.whatsapp.net"
+  "mentionedJid": ["5511888888888@s.whatsapp.net"]
 }
 ```
 
@@ -1239,67 +1046,14 @@ Para enviar para JIDs já formatados (grupos, etc), use `formatJid: false`.
 
 ---
 
-## Códigos de Erro Comuns
+## Falhas e novas tentativas
 
-| Código | Erro | Solução |
-|--------|------|---------|
-| 400 | `phone number is required` | Forneça o campo `number` |
-| 400 | `message body is required` | Forneça o campo `text` ou conteúdo |
-| 400 | `minimum 2 options are required` | Enquetes precisam de pelo menos 2 opções |
-| 400 | `Invalid file format` | Formato de arquivo não suportado |
-| 400 | `number is not registered on WhatsApp` | Destino sem WhatsApp; não retente. Confira DDI+DDD+número ou use `/user/check` |
-| 409 | `no active WhatsApp session` | Instância sem sessão pareada; não inicia QR. Conecte via `/instance/connect` |
-| 500 | `instance not found` | Token não resolveu a instância |
-| 500 | `client disconnected` | Sessão caiu; reconecte e envie de novo |
-
----
-
-## Boas Práticas
-
-### 1. Usar Delay em Múltiplas Mensagens
-Ao enviar várias mensagens seguidas, use o parâmetro `delay` para parecer mais natural:
-- Primeira mensagem: `"delay": 1000` (1 segundo)
-- Segunda mensagem: `"delay": 2000` (2 segundos)
-- Terceira mensagem: `"delay": 1500` (1.5 segundos)
-
-Isso simula o tempo que uma pessoa levaria para digitar cada mensagem.
-
-### 2. Verificar Status de Conexão
-Antes de enviar mensagens em massa, verifique se a instância está conectada:
-```bash
-curl "http://localhost:4000/instance/status" \
-  -H "apikey: TOKEN-DA-INSTANCIA"
-```
-
-### 3. Tratamento de Erros
-Sempre trate erros HTTP 4xx (validação) e 5xx (servidor):
-- **400**: Erro de validação (campos obrigatórios faltando, formato inválido)
-- **500**: Erro no servidor (instância desconectada, número inválido, etc)
-
-Sempre verifique o status code da resposta e o campo `error` no JSON retornado.
-
-### 4. Usar Webhooks
-Para receber mensagens, configure webhooks em vez de polling:
-```env
-WEBHOOK_URL=https://seu-servidor.com/webhook
-```
-
-### 5. Gerenciar Mídias
-Para áudio, configure conversor externo para melhor performance:
-```env
-API_AUDIO_CONVERTER=https://seu-conversor.com/convert
-API_AUDIO_CONVERTER_KEY=sua-chave
-```
-
----
+Consulte os [erros de envio](#erros-http-de-envio) e o [diagnóstico HTTP](../referencia/error-codes.md).
+Se a resposta não chegar, correlacione o ID com os eventos antes de tentar novamente.
 
 ## Próximos Passos
 
 - [API de Usuários](./api-user.md) - Gerenciar perfil e contatos
 - [API de Grupos](./api-groups.md) - Criar e administrar grupos
 - [Sistema de Eventos](../recursos-avancados/events-system.md) - Receber webhooks
-- [Referência Completa da API](../guias-api/api-overview.md)
-
----
-
-**Documentação gerada para Evolution GO v1.0**
+- [Referência de rotas](../referencia/api-reference.md)

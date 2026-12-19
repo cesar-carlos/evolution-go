@@ -1,341 +1,83 @@
-# Início Rápido
+# Da primeira instância ao envio de texto
 
-> Para este fork, consulte o [índice e as fontes de verdade](../../README.md).
-> Exemplos com porta 4000 pressupõem essa configuração; `.env.example` usa 8080
-> e o Compose raiz usa 8081 quando `SERVER_PORT` não está definido. Ajuste a URL
-> à instalação. Clonar o upstream não inclui os patches exclusivos deste fork.
+Comece com a [API instalada e a licença ativa](installation.md). Os exemplos usam
+Bash, curl e jq. Use uma conta e um destinatário autorizados para teste.
+A última chamada envia uma mensagem real.
 
-Tutorial prático para configurar sua primeira instância WhatsApp e enviar mensagens via Evolution GO.
+## 1. Prepare as credenciais
 
-## Pré-requisitos
-
-- Evolution GO instalado e em execução
-- Chave de API configurada (GLOBAL_API_KEY)
-- Smartphone com WhatsApp ativo
-
-Se ainda não instalou, consulte o [Guia de Instalação](./installation.md).
-
----
-
-## 1. Verificar API
-
-Confirme que o servidor está respondendo:
+Use a chave global definida na instalação. Escolha um token novo e exclusivo
+para a instância e guarde-o no seu gerenciador de segredos. Os comandos abaixo
+leem ambos sem gravar os valores no histórico do shell.
 
 ```bash
-curl http://localhost:4000/server/ok
+BASE_URL=http://localhost:8080
+read -rs -p 'Chave global: ' GLOBAL_API_KEY && echo
+read -rs -p 'Novo token da instância: ' INSTANCE_TOKEN && echo
 ```
 
-**Resposta esperada:**
-```json
-{
-  "status": "ok"
-}
-```
-
----
-
-## 2. Criar Instância
-
-Uma instância representa uma conexão única do WhatsApp. Crie sua primeira:
+## 2. Crie a instância
 
 ```bash
-curl -X POST http://localhost:4000/instance/create \
-  -H "Content-Type: application/json" \
-  -H "apikey: SUA-GLOBAL-API-KEY" \
-  -d '{
-    "name": "minha-instancia",
-    "token": "token-secreto-da-instancia"
-  }'
+jq -n --arg token "$INSTANCE_TOKEN" '{name:"atendimento",token:$token}' |
+  curl -sS "$BASE_URL/instance/create" \
+    -H "apikey: $GLOBAL_API_KEY" -H 'Content-Type: application/json' --data-binary @- |
+  jq '{id: .data.id, name: .data.name, error}'
 ```
 
-> **Importante:**
-> - `apikey` header: Use a `GLOBAL_API_KEY` configurada no servidor
-> - `token`: Crie um token único para esta instância (será usado para autenticar requisições desta instância)
-> - `name`: Nome identificador da instância
+Guarde o UUID de `data.id`. A resposta completa contém o token, por isso o
+exemplo imprime apenas os campos necessários. Se já criou a instância,
+reutilize o token dela e siga para a conexão.
 
-**Resposta:**
-```json
-{
-  "message": "success",
-  "data": {
-    "instanceId": "uuid-gerado",
-    "name": "minha-instancia",
-    "token": "token-secreto-da-instancia",
-    "status": "created"
-  }
-}
-```
-
-A instância foi criada mas ainda não está autenticada no WhatsApp.
-
----
-
-## 3. Autenticar via QR Code
-
-### Iniciar Conexão
+## 3. Conecte e leia o QR
 
 ```bash
-curl -X POST http://localhost:4000/instance/connect \
-  -H "Content-Type: application/json" \
-  -H "apikey: token-secreto-da-instancia"
+curl -sS "$BASE_URL/instance/connect" \
+  -H "apikey: $INSTANCE_TOKEN" -H 'Content-Type: application/json' -d '{}'
 ```
 
-> **Nota:** Agora use o `token` da instância no header `apikey` (não mais a GLOBAL_API_KEY).
-
-### Obter QR Code
-
-**Via navegador:**
-```
-http://localhost:4000/instance/qr
-```
-(com o header `apikey: token-secreto-da-instancia`)
-
-**Via API:**
-```bash
-curl "http://localhost:4000/instance/qr" \
-  -H "apikey: token-secreto-da-instancia"
-```
-
-### Escanear no WhatsApp
-
-1. Abra o WhatsApp no smartphone
-2. Acesse **Mais opções (⋮)** → **Aparelhos conectados**
-3. Toque em **Conectar um aparelho**
-4. Escaneie o QR Code exibido
-
-A conexão deve ser estabelecida em aproximadamente 10 segundos.
-
----
-
-## 4. Verificar Status
-
-Confirme que a instância está conectada:
+A resposta confirma o início da conexão. Abra o [Manager](http://localhost:8080/manager)
+para visualizar o QR da instância ou salve a imagem temporariamente em Linux
+com o comando abaixo. A resposta de `GET /instance/qr` traz uma URL de dados PNG.
 
 ```bash
-curl "http://localhost:4000/instance/status" \
-  -H "apikey: token-secreto-da-instancia"
+(
+  set -eo pipefail
+  umask 077
+  qr=$(mktemp ./qr-XXXXXXXX)
+  curl -fsS "$BASE_URL/instance/qr" -H "apikey: $INSTANCE_TOKEN" |
+    jq -er '.data.qrcode | select(startswith("data:image/png;base64,")) | split(",")[1]' |
+    base64 --decode > "$qr"
+  echo "Abra a imagem PNG em $qr e apague o arquivo após o uso."
+)
 ```
 
-**Resposta quando conectado:**
-```json
-{
-  "message": "success",
-  "data": {
-    "instanceId": "uuid-da-instancia",
-    "name": "minha-instancia",
-    "status": "open",
-    "profilePictureUrl": "https://...",
-    "profileName": "Nome do Perfil"
-  }
-}
-```
+No celular, abra **Aparelhos conectados → Conectar um aparelho** e escaneie
+o QR. Se a conta exigir passkey, siga o [guia de WebAuthn](../guias-api/passkey-pairing.md).
+Para QR expirado, veja [como reiniciar o pareamento](../recursos-avancados/qrcode-connection.md).
 
-**Status possíveis:**
-- `created` - Instância criada, aguardando autenticação
-- `connecting` - Processo de conexão em andamento
-- `open` - Conectado e operacional
-- `close` - Desconectado
-
----
-
-## 5. Enviar Mensagem
-
-### Mensagem de Texto
+## 4. Confirme a sessão
 
 ```bash
-curl -X POST http://localhost:4000/send/text \
-  -H "Content-Type: application/json" \
-  -H "apikey: token-secreto-da-instancia" \
-  -d '{
-    "number": "5511999999999",
-    "text": "Mensagem de teste via Evolution GO"
-  }'
+curl -sS "$BASE_URL/instance/status" -H "apikey: $INSTANCE_TOKEN" |
+  jq '{connected: .data.Connected, loggedIn: .data.LoggedIn, error}'
 ```
 
-> **Nota:** A instância é identificada pelo token no header `apikey`. Não é necessário enviar `instanceName` no body.
+Avance quando os dois valores forem `true`. Observe as maiúsculas em
+`Connected` e `LoggedIn` na resposta original.
 
-**Formato do número:**
-- DDI + DDD + Número (apenas dígitos)
-- Exemplo Brasil: `5511999999999` (55=Brasil, 11=São Paulo)
-
-**Resposta:**
-```json
-{
-  "message": "success",
-  "data": {
-    "messageId": "3EB0...",
-    "status": "sent"
-  }
-}
-```
-
-### Mensagem com Mídia
+## 5. Envie uma mensagem
 
 ```bash
-curl -X POST http://localhost:4000/send/media \
-  -H "Content-Type: application/json" \
-  -H "apikey: token-secreto-da-instancia" \
-  -d '{
-    "number": "5511999999999",
-    "mediaUrl": "https://exemplo.com/imagem.jpg",
-    "caption": "Legenda da imagem"
-  }'
+read -r -p 'Destino com DDI e DDD, só dígitos: ' DESTINO
+jq -n --arg number "$DESTINO" '{number:$number,text:"Olá! Mensagem de teste."}' |
+  curl -sS "$BASE_URL/send/text" \
+    -H "apikey: $INSTANCE_TOKEN" -H 'Content-Type: application/json' --data-binary @- |
+  jq '{message, id: .data.Info.ID, error}'
+unset GLOBAL_API_KEY INSTANCE_TOKEN
 ```
 
-### Mensagem com Documento
-
-```bash
-curl -X POST http://localhost:4000/send/media \
-  -H "Content-Type: application/json" \
-  -H "apikey: token-secreto-da-instancia" \
-  -d '{
-    "number": "5511999999999",
-    "mediaUrl": "https://exemplo.com/documento.pdf",
-    "fileName": "relatorio.pdf"
-  }'
-```
-
----
-
-## Operações de Gerenciamento
-
-### Listar Instâncias
-
-```bash
-curl "http://localhost:4000/instance/all" \
-  -H "apikey: SUA-GLOBAL-API-KEY"
-```
-
-> **Nota:** Use a `GLOBAL_API_KEY` para listar todas as instâncias.
-
-### Detalhes da Instância
-
-```bash
-curl "http://localhost:4000/instance/info/uuid-da-instancia" \
-  -H "apikey: SUA-GLOBAL-API-KEY"
-```
-
-> **Nota:** Use o `instanceId` (UUID) da instância na URL.
-
-### Desconectar
-
-```bash
-curl -X POST http://localhost:4000/instance/disconnect \
-  -H "Content-Type: application/json" \
-  -H "apikey: token-secreto-da-instancia"
-```
-
-### Reconectar (novo QR Code)
-
-```bash
-curl -X POST http://localhost:4000/instance/reconnect \
-  -H "Content-Type: application/json" \
-  -H "apikey: token-secreto-da-instancia"
-```
-
-### Deletar
-
-```bash
-curl -X DELETE "http://localhost:4000/instance/delete/uuid-da-instancia" \
-  -H "apikey: SUA-GLOBAL-API-KEY"
-```
-
-> **Nota:** Use a `GLOBAL_API_KEY` e o `instanceId` (UUID) para deletar.
-
----
-
-## Documentação Interativa (Swagger)
-
-Acesse a interface Swagger para explorar e testar todos os endpoints:
-
-```
-http://localhost:4000/swagger/index.html
-```
-
-**Passos:**
-1. Clique em **Authorize** no topo da página
-2. Insira sua chave de API
-3. Confirme a autenticação
-4. Explore e teste os endpoints disponíveis
-
----
-
-## Resolução de Problemas
-
-### QR Code Expira
-
-QR Code possui validade limitada (~60 segundos). Se expirar:
-
-```bash
-curl -X POST http://localhost:4000/instance/reconnect \
-  -H "Content-Type: application/json" \
-  -H "apikey: token-secreto-da-instancia"
-```
-
-### Instância Não Encontrada
-
-Verifique se está usando o token correto:
-
-```bash
-# Listar todas as instâncias
-curl "http://localhost:4000/instance/all" \
-  -H "apikey: SUA-GLOBAL-API-KEY"
-```
-
-### Mensagem Não Entregue
-
-**Verificações:**
-
-1. **Status da conexão:**
-```bash
-curl "http://localhost:4000/instance/status" \
-  -H "apikey: token-secreto-da-instancia"
-```
-Status deve ser `open`.
-
-2. **Formato do número:**
-   - Apenas dígitos (sem espaços, hífens ou símbolos)
-   - Incluir DDI e DDD
-   - Validar se o número existe no WhatsApp
-
-3. **Logs do servidor:**
-```bash
-docker-compose logs -f evolution-go
-```
-
-### Erro de Autenticação
-
-Verifique se está enviando o header correto:
-```bash
--H "apikey: sua-chave-aqui"
-```
-
-Confirme a chave configurada no `docker-compose.yml` ou `.env`.
-
----
-
-## Próximos Passos
-
-### Documentação da API
-
-- **[API de Mensagens](../guias-api/api-messages.md)** - Todos os tipos de mensagens
-- **[API de Grupos](../guias-api/api-groups.md)** - Gerenciamento de grupos
-- **[API de Usuários](../guias-api/api-user.md)** - Perfis e contatos
-- **[Referência Completa](../guias-api/api-overview.md)** - Todos os endpoints
-
-### Recursos Avançados
-
-- **[Sistema de Eventos](../recursos-avancados/events-system.md)** - Webhooks e filas
-- **[Webhooks](../recursos-avancados/events-system.md)** - Receber notificações
-- **[RabbitMQ](../recursos-avancados/events-system.md)** - Processamento assíncrono
-- **[MinIO/S3](../recursos-avancados/media-storage.md)** - Armazenamento de mídia
-
-### Deploy e Segurança
-
-- **[Configuração](./configuration.md)** - Variáveis de ambiente
-- **[Docker Deployment](../deploy-producao/docker-deployment.md)** - Deploy em produção
-- **[Segurança](../deploy-producao/security.md)** - Boas práticas de segurança
-
----
-
-**Documentação Evolution GO v1.0**
+Guarde o ID para correlacionar eventos. Um envio aceito não confirma leitura.
+Na 0.7.3-cesar.8, destino sem cadastro pode resultar em 400 e falta de sessão
+pareada em 409. Consulte [erros HTTP](../referencia/error-codes.md) e
+[operações de mensagens](../guias-api/api-messages.md).

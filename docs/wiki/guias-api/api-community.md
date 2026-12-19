@@ -31,7 +31,7 @@ Cria uma nova comunidade WhatsApp.
 **Headers**:
 ```
 Content-Type: application/json
-apikey: SUA-CHAVE-API
+apikey: TOKEN_DA_INSTANCIA
 ```
 
 **Body**:
@@ -75,9 +75,9 @@ apikey: SUA-CHAVE-API
 
 **Exemplo cURL**:
 ```bash
-curl -X POST http://localhost:4000/community/create \
+curl -X POST http://localhost:8080/community/create \
   -H "Content-Type: application/json" \
-  -H "apikey: SUA-CHAVE-API" \
+  -H "apikey: TOKEN_DA_INSTANCIA" \
   -d '{
     "communityName": "Condomínio Residencial"
   }'
@@ -131,9 +131,9 @@ Adiciona (vincula) grupos existentes a uma comunidade.
 
 **Exemplo cURL**:
 ```bash
-curl -X POST http://localhost:4000/community/add \
+curl -X POST http://localhost:8080/community/add \
   -H "Content-Type: application/json" \
-  -H "apikey: SUA-CHAVE-API" \
+  -H "apikey: TOKEN_DA_INSTANCIA" \
   -d '{
     "communityJid": "120363XXXXXXXXXX@g.us",
     "groupJid": [
@@ -184,9 +184,9 @@ Remove (desvincula) grupos de uma comunidade.
 
 **Exemplo cURL**:
 ```bash
-curl -X POST http://localhost:4000/community/remove \
+curl -X POST http://localhost:8080/community/remove \
   -H "Content-Type: application/json" \
-  -H "apikey: SUA-CHAVE-API" \
+  -H "apikey: TOKEN_DA_INSTANCIA" \
   -d '{
     "communityJid": "120363XXXXXXXXXX@g.us",
     "groupJid": [
@@ -370,7 +370,3 @@ Não exceda 50 grupos por comunidade. Se precisar de mais:
 - [API de Mensagens](./api-messages.md) - Enviar anúncios
 - [API de Usuários](./api-user.md) - Gerenciar contatos
 - [Visão Geral da API](./api-overview.md)
-
----
-
-**Documentação gerada para Evolution GO v1.0**

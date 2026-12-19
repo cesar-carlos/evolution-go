@@ -1,6 +1,6 @@
 # API de Labels
 
-Documentação completa dos endpoints para organizar chats e mensagens com etiquetas (labels).
+Guia dos endpoints para organizar chats e mensagens com etiquetas (labels).
 
 ## 📋 Índice
 
@@ -22,7 +22,7 @@ Adiciona uma etiqueta (label) a um chat.
 **Headers**:
 ```
 Content-Type: application/json
-apikey: SUA-CHAVE-API
+apikey: TOKEN_DA_INSTANCIA
 ```
 
 **Body**:
@@ -49,9 +49,9 @@ apikey: SUA-CHAVE-API
 
 **Exemplo cURL**:
 ```bash
-curl -X POST http://localhost:4000/label/chat \
+curl -X POST http://localhost:8080/label/chat \
   -H "Content-Type: application/json" \
-  -H "apikey: SUA-CHAVE-API" \
+  -H "apikey: TOKEN_DA_INSTANCIA" \
   -d '{
     "jid": "5511999999999@s.whatsapp.net",
     "labelId": "1"
@@ -92,9 +92,9 @@ Adiciona uma etiqueta a uma mensagem específica.
 
 **Exemplo cURL**:
 ```bash
-curl -X POST http://localhost:4000/label/message \
+curl -X POST http://localhost:8080/label/message \
   -H "Content-Type: application/json" \
-  -H "apikey: SUA-CHAVE-API" \
+  -H "apikey: TOKEN_DA_INSTANCIA" \
   -d '{
     "jid": "5511999999999@s.whatsapp.net",
     "labelId": "2",
@@ -155,9 +155,9 @@ Edita nome, cor ou deleta uma label existente.
 **Exemplo cURL**:
 ```bash
 # Renomear label
-curl -X POST http://localhost:4000/label/edit \
+curl -X POST http://localhost:8080/label/edit \
   -H "Content-Type: application/json" \
-  -H "apikey: SUA-CHAVE-API" \
+  -H "apikey: TOKEN_DA_INSTANCIA" \
   -d '{
     "labelId": "1",
     "name": "Clientes VIP",
@@ -165,9 +165,9 @@ curl -X POST http://localhost:4000/label/edit \
   }'
 
 # Deletar label
-curl -X POST http://localhost:4000/label/edit \
+curl -X POST http://localhost:8080/label/edit \
   -H "Content-Type: application/json" \
-  -H "apikey: SUA-CHAVE-API" \
+  -H "apikey: TOKEN_DA_INSTANCIA" \
   -d '{
     "labelId": "1",
     "name": "Label antiga",
@@ -207,9 +207,9 @@ Remove uma etiqueta de um chat.
 
 **Exemplo cURL**:
 ```bash
-curl -X POST http://localhost:4000/unlabel/chat \
+curl -X POST http://localhost:8080/unlabel/chat \
   -H "Content-Type: application/json" \
-  -H "apikey: SUA-CHAVE-API" \
+  -H "apikey: TOKEN_DA_INSTANCIA" \
   -d '{
     "jid": "5511999999999@s.whatsapp.net",
     "labelId": "1"
@@ -250,9 +250,9 @@ Remove uma etiqueta de uma mensagem específica.
 
 **Exemplo cURL**:
 ```bash
-curl -X POST http://localhost:4000/unlabel/message \
+curl -X POST http://localhost:8080/unlabel/message \
   -H "Content-Type: application/json" \
-  -H "apikey: SUA-CHAVE-API" \
+  -H "apikey: TOKEN_DA_INSTANCIA" \
   -d '{
     "jid": "5511999999999@s.whatsapp.net",
     "labelId": "2",
@@ -270,46 +270,31 @@ Obtém todas as labels da instância.
 
 **Headers**:
 ```
-apikey: SUA-CHAVE-API
+apikey: TOKEN_DA_INSTANCIA
 ```
 
-**Resposta de Sucesso (200)**:
+O retorno 200 é uma lista de [etiquetas](../../../pkg/label/model/label_model.go)
+na raiz da resposta. Use `label_id` como `labelId` nas operações de alteração.
+O campo `id` é o UUID interno. A cor chega como string na consulta e como
+inteiro em `color` na edição.
+
 ```json
 [
   {
-    "ID": 1,
-    "LabelID": "1",
-    "Name": "Clientes VIP",
-    "Color": 3,
-    "Deleted": false,
-    "PredefinedID": 0,
-    "InstanceID": "minha-instancia"
-  },
-  {
-    "ID": 2,
-    "LabelID": "2",
-    "Name": "Suporte",
-    "Color": 6,
-    "Deleted": false,
-    "PredefinedID": 0,
-    "InstanceID": "minha-instancia"
+    "id": "231be442-764e-4123-bab4-504311805f03",
+    "instance_id": "0f0972b6-5e52-4bda-87e2-44d54482f6be",
+    "label_id": "1",
+    "label_name": "Clientes VIP",
+    "label_color": "3",
+    "predefined_id": "0"
   }
 ]
 ```
 
-**Campos da Resposta**:
-- `ID`: ID interno do banco de dados
-- `LabelID`: ID da label no WhatsApp
-- `Name`: Nome da label
-- `Color`: Código da cor (0-19)
-- `Deleted`: Se foi deletada
-- `PredefinedID`: ID de label pré-definida (0 se customizada)
-- `InstanceID`: ID da instância
-
 **Exemplo cURL**:
 ```bash
-curl -X GET http://localhost:4000/label \
-  -H "apikey: SUA-CHAVE-API"
+curl -X GET http://localhost:8080/label/list \
+  -H "apikey: TOKEN_DA_INSTANCIA"
 ```
 
 ---
@@ -320,15 +305,15 @@ curl -X GET http://localhost:4000/label \
 
 ```bash
 # 1. Listar labels existentes
-LABELS=$(curl -s -X GET http://localhost:4000/label \
-  -H "apikey: SUA-CHAVE-API")
+LABELS=$(curl -s -X GET http://localhost:8080/label/list \
+  -H "apikey: TOKEN_DA_INSTANCIA")
 
-echo $LABELS | jq '.'
+echo "$LABELS" | jq '.'
 
 # 2. Criar nova label (via edição)
-curl -X POST http://localhost:4000/label/edit \
+curl -X POST http://localhost:8080/label/edit \
   -H "Content-Type: application/json" \
-  -H "apikey: SUA-CHAVE-API" \
+  -H "apikey: TOKEN_DA_INSTANCIA" \
   -d '{
     "labelId": "10",
     "name": "Lead Qualificado",
@@ -339,14 +324,11 @@ curl -X POST http://localhost:4000/label/edit \
 # 3. Etiquetar chats de clientes
 CLIENTES=("5511999999999@s.whatsapp.net" "5511888888888@s.whatsapp.net")
 
-for cliente in "\${CLIENTES[@]}"; do
-  curl -X POST http://localhost:4000/label/chat \
+for cliente in "${CLIENTES[@]}"; do
+  curl -X POST http://localhost:8080/label/chat \
     -H "Content-Type: application/json" \
-    -H "apikey: SUA-CHAVE-API" \
-    -d "{
-      "jid": "$cliente",
-      "labelId": "10"
-    }"
+    -H "apikey: TOKEN_DA_INSTANCIA" \
+    -d "$(jq -n --arg jid "$cliente" '{jid:$jid,labelId:"10"}')"
 done
 ```
 
@@ -354,9 +336,9 @@ done
 
 ```bash
 # Etiquetar mensagem específica como "Urgente"
-curl -X POST http://localhost:4000/label/message \
+curl -X POST http://localhost:8080/label/message \
   -H "Content-Type: application/json" \
-  -H "apikey: SUA-CHAVE-API" \
+  -H "apikey: TOKEN_DA_INSTANCIA" \
   -d '{
     "jid": "5511999999999@s.whatsapp.net",
     "labelId": "5",
@@ -375,18 +357,13 @@ LABELS=(
   "4:Cancelado:6"
 )
 
-for label_data in "\${LABELS[@]}"; do
+for label_data in "${LABELS[@]}"; do
   IFS=':' read -r id name color <<< "$label_data"
   
-  curl -X POST http://localhost:4000/label/edit \
+  curl -X POST http://localhost:8080/label/edit \
     -H "Content-Type: application/json" \
-    -H "apikey: SUA-CHAVE-API" \
-    -d "{
-      "labelId": "$id",
-      "name": "$name",
-      "color": $color,
-      "deleted": false
-    }"
+    -H "apikey: TOKEN_DA_INSTANCIA" \
+    -d "$(jq -n --arg id "$id" --arg name "$name" --argjson color "$color" '{labelId:$id,name:$name,color:$color,deleted:false}')"
 done
 ```
 
@@ -394,9 +371,9 @@ done
 
 ```bash
 # Renomear label existente
-curl -X POST http://localhost:4000/label/edit \
+curl -X POST http://localhost:8080/label/edit \
   -H "Content-Type: application/json" \
-  -H "apikey: SUA-CHAVE-API" \
+  -H "apikey: TOKEN_DA_INSTANCIA" \
   -d '{
     "labelId": "1",
     "name": "Clientes Premium",
@@ -404,9 +381,9 @@ curl -X POST http://localhost:4000/label/edit \
   }'
 
 # Deletar label obsoleta
-curl -X POST http://localhost:4000/label/edit \
+curl -X POST http://localhost:8080/label/edit \
   -H "Content-Type: application/json" \
-  -H "apikey: SUA-CHAVE-API" \
+  -H "apikey: TOKEN_DA_INSTANCIA" \
   -d '{
     "labelId": "99",
     "name": "Label Antiga",
@@ -494,12 +471,12 @@ Limite-se a **10-15 labels** no máximo. Muitas labels dificultam a organizaçã
 Periodicamente, revise e delete labels não utilizadas:
 ```bash
 # Listar todas
-curl -s http://localhost:4000/label -H "apikey: KEY" | jq '.'
+curl -s http://localhost:8080/label/list -H "apikey: TOKEN_DA_INSTANCIA" | jq '.'
 
 # Deletar obsoletas
-curl -X POST http://localhost:4000/label/edit \
+curl -X POST http://localhost:8080/label/edit \
   -H "Content-Type: application/json" \
-  -H "apikey: KEY" \
+  -H "apikey: TOKEN_DA_INSTANCIA" \
   -d '{"labelId": "99", "name": "Old", "deleted": true}'
 ```
 
@@ -534,7 +511,3 @@ Labels são **privadas** - apenas você vê suas labels. O destinatário não v�
 - [API de Mensagens](./api-messages.md) - Enviar e gerenciar mensagens
 - [API de Usuários](./api-user.md) - Gerenciar perfil e contatos
 - [Visão Geral da API](./api-overview.md)
-
----
-
-**Documentação gerada para Evolution GO v1.0**
