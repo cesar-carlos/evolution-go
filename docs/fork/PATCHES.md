@@ -924,7 +924,7 @@ verificação.
 
 - Estado `local`, revisão de 2026-12-19 sobre a base oficial 0.7.3.
   Correção e testes no [commit `87ed8a5`](https://github.com/cesar-carlos/evolution-go/commit/87ed8a596d8644b0af76680c2d112a006c17c11c).
-  Sem tag, PR ou issue vinculados nesta revisão.
+  Integrada pelo [PR #37](https://github.com/cesar-carlos/evolution-go/pull/37) para 0.7.3-cesar.9.
 - Sem `POSTGRES_AUTH_DB`, a migração de votos acessava uma conexão PostgreSQL
   nula e interrompia a inicialização. A recuperação de JID por número na
   reconexão forçada também podia acessar essa conexão ausente.
@@ -948,7 +948,7 @@ verificação.
 
 - Estado `local`, revisão de 2026-12-19 sobre a base oficial 0.7.3.
   Correção e testes no [commit `af7ca87`](https://github.com/cesar-carlos/evolution-go/commit/af7ca8733831f0b33c930d64668fecda00b09c41).
-  Sem tag, PR ou issue vinculados nesta revisão.
+  Integrada pelo [PR #37](https://github.com/cesar-carlos/evolution-go/pull/37) para 0.7.3-cesar.9.
 - O construtor tentava liberar leitura anônima de todos os objetos. O cliente
   imprimia URLs assinadas e o fluxo de mídia registrava o link no log da instância.
   A inicialização agora preserva a política. A URL com validade solicitada de
@@ -962,3 +962,17 @@ verificação.
   já emitidos. Consulte a [revisão de acesso ao bucket](../wiki/recursos-avancados/media-storage.md#antes-de-ativar).
 - Retirar quando o upstream preservar a política do bucket e entregar URLs
   assinadas sem expô-las na saída do cliente ou nos logs de upload.
+
+## Release 0.7.3-cesar.9
+
+Inclui F-035, F-036 e os patches anteriores sobre a base oficial 0.7.3.
+A [CI do PR #37](https://github.com/cesar-carlos/evolution-go/actions/runs/50509337574)
+e a [CI da integração](https://github.com/cesar-carlos/evolution-go/actions/runs/50509833556)
+passaram. A revisão F-011 reorganizou os guias e exemplos de operação.
+
+Não há alteração de dependências, formato de sessão ou esquema PostgreSQL.
+Em SQLite, os votos ficam em `dbdata/users.db`. Em instalações com MinIO,
+revise as políticas existentes e proteja os logs antigos. A atualização
+preserva as permissões do bucket e não revoga URLs já emitidas.
+Quem atualiza da 0.7.3-cesar.7 também recebe as respostas HTTP 400 e 409
+de F-034 no envio de mensagens.
