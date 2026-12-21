@@ -64,6 +64,7 @@ type sessionRun struct {
 	paired          atomic.Bool
 	loggedOut       atomic.Bool
 	disconnected    atomic.Bool
+	retryRequested  atomic.Bool
 	permanent       atomic.Bool
 	qrCount         atomic.Int32
 }
@@ -312,7 +313,17 @@ func (s *sessionRegistry) reconnect(id string, expected *sessionRun, load func(c
 		return errSessionsClosed
 	}
 	slot.mu.Lock()
-	if slot.stopRequests > 0 || slot.reconnecting || (expected != nil && slot.run != expected) {
+	if slot.stopRequests > 0 || (expected != nil && slot.run != expected) {
+		slot.mu.Unlock()
+		s.mu.Unlock()
+		return nil
+	}
+	if slot.reconnecting {
+		// Record requests on the originating run only. The legacy trigger
+		// leaves the socket open, so cancellation alone cannot signal it.
+		if expected != nil {
+			expected.retryRequested.Store(true)
+		}
 		slot.mu.Unlock()
 		s.mu.Unlock()
 		return nil
@@ -433,11 +444,11 @@ func (s *sessionRegistry) runReconnect(ctx context.Context, slot *sessionSlot, i
 			return
 		}
 		if expected == nil {
-			if !r.disconnected.Load() || !r.paired.Load() {
+			if !r.needsReconnect() || !r.paired.Load() {
 				result = "failed"
 				return
 			}
-			// An automatic drop coalesced with the single explicit attempt.
+			// An automatic request coalesced with the single explicit attempt.
 			// Take over the automatic budget without launching another worker.
 			report.record("interrupted")
 			expected = r
@@ -476,12 +487,16 @@ func (slot *sessionSlot) stopForReconnect(ctx context.Context) bool {
 func (slot *sessionSlot) finishReconnect(r *sessionRun) bool {
 	slot.mu.Lock()
 	defer slot.mu.Unlock()
-	if r != nil && (slot.run != r || slot.stopRequests > 0 || r.ctx.Err() != nil || r.disconnected.Load() || r.retryBlocked()) {
+	if r != nil && (slot.run != r || slot.stopRequests > 0 || r.ctx.Err() != nil || r.needsReconnect() || r.retryBlocked()) {
 		return false
 	}
 	slot.reconnecting = false
 	slot.operationCancel = nil
 	return true
+}
+
+func (r *sessionRun) needsReconnect() bool {
+	return r.disconnected.Load() || r.retryRequested.Load()
 }
 
 func (r *sessionRun) retryBlocked() bool {

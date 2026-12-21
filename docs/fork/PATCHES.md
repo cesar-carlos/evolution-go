@@ -467,7 +467,10 @@ compatibilidade; publicação aprovada não representa comprovação de renderiz
   distingue atualização do perfil de autenticação e trata a queda durante
   a conclusão de outra tentativa. A entrega de `Disconnected` é agendada
   antes do cancelamento. O gatilho legado de mensagem indecifrável também
-  passa pelo registro por instância.
+  passa pelo registro por instância. No [PR #43](https://github.com/cesar-carlos/evolution-go/pull/43),
+  a regressão `TestReconnectPreservesLegacyRequestBeforeHandoff` cobre o
+  pedido recebido durante uma tentativa explícita ou automática, mesmo
+  quando o transporte permanece aberto. Pedidos repetidos são agrupados.
 - `session_lifecycle_test.go` e `session_logs_test.go` cobrem essas corridas,
   troca de token, estado sem nome de perfil, cancelamento, isolamento,
   recorrência e esgotamento. [Diagnóstico por instância](MAINTENANCE.md#diagnóstico-de-reconexões)

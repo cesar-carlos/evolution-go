@@ -571,3 +571,45 @@ func TestReconnectRejectsChangedSession(t *testing.T) {
 	}
 	s.operations.Wait()
 }
+
+func TestReconnectPreservesLegacyRequestBeforeHandoff(t *testing.T) {
+	for _, mode := range []string{"explicit", "automatic"} {
+		t.Run(mode, func(t *testing.T) {
+			s, ctx := testSessions(t)
+			s.wait = func(context.Context, time.Duration) error { return nil }
+			var expected *sessionRun
+			if mode == "automatic" {
+				old, err := s.start(ctx, sessionData("one"), liveSession)
+				if err != nil {
+					t.Fatal(err)
+				}
+				<-old.ready
+				old.disconnected.Store(true)
+				expected = old
+			}
+			var attempts atomic.Int32
+			load := func(context.Context) (*ClientData, error) { return sessionData("one"), nil }
+			if err := s.reconnect("one", expected, load, func(r *sessionRun) {
+				r.paired.Store(true)
+				if attempts.Add(1) == 1 {
+					// An undecryptable message requests another attempt without closing
+					// the socket. Repeated requests on this same run must coalesce.
+					for range 2 {
+						if err := s.reconnect("one", r, load, liveSession); err != nil {
+							t.Error(err)
+						}
+					}
+				} else if !r.data.automatic {
+					t.Error("expected an automatic retry")
+				}
+				liveSession(r)
+			}); err != nil {
+				t.Fatal(err)
+			}
+			s.operations.Wait()
+			if got := attempts.Load(); got != 2 {
+				t.Fatalf("got %d attempts, want one replacement", got)
+			}
+		})
+	}
+}
