@@ -7,6 +7,8 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+
+	logger_wrapper "github.com/evolution-foundation/evolution-go/pkg/logger"
 )
 
 // StopReason distinguishes intentional stops from transport failures. A stopped
@@ -25,14 +27,16 @@ const (
 var errSessionsClosed = errors.New("session service is shutting down")
 
 type sessionSlot struct {
-	gate            chan struct{}
-	mu              sync.RWMutex
-	run             *sessionRun
-	deletedToken    string
-	pairingExpired  bool
-	reconnecting    bool
-	operationCancel context.CancelFunc
-	stopRequests    int
+	gate             chan struct{}
+	mu               sync.RWMutex
+	run              *sessionRun
+	deletedToken     string
+	pairingExpired   bool
+	reconnecting     bool
+	lastDrop         time.Time
+	consecutiveDrops int
+	operationCancel  context.CancelFunc
+	stopRequests     int
 }
 
 type sessionRun struct {
@@ -59,6 +63,9 @@ type sessionRun struct {
 	stopErr         error
 	paired          atomic.Bool
 	loggedOut       atomic.Bool
+	disconnected    atomic.Bool
+	retryRequested  atomic.Bool
+	permanent       atomic.Bool
 	qrCount         atomic.Int32
 }
 
@@ -108,12 +115,13 @@ type sessionRegistry struct {
 	ctx        context.Context
 	cancel     context.CancelFunc
 	operations sync.WaitGroup
+	logs       *logger_wrapper.LoggerManager
 	wait       func(context.Context, time.Duration) error
 }
 
-func newSessionRegistry() *sessionRegistry {
+func newSessionRegistry(logs *logger_wrapper.LoggerManager) *sessionRegistry {
 	ctx, cancel := context.WithCancel(context.Background())
-	return &sessionRegistry{slots: make(map[string]*sessionSlot), ctx: ctx, cancel: cancel, wait: waitSession}
+	return &sessionRegistry{logs: logs, slots: make(map[string]*sessionSlot), ctx: ctx, cancel: cancel, wait: waitSession}
 }
 
 func waitSession(ctx context.Context, d time.Duration) error {
@@ -264,6 +272,8 @@ func (s *sessionRegistry) stop(ctx context.Context, id string, reason StopReason
 		slot.pairingExpired = true
 	}
 	if reason == StopDeleted {
+		slot.lastDrop = time.Time{}
+		slot.consecutiveDrops = 0
 		slot.deletedToken = token
 		if r != nil {
 			slot.deletedToken = r.data.Instance.Token
@@ -303,7 +313,17 @@ func (s *sessionRegistry) reconnect(id string, expected *sessionRun, load func(c
 		return errSessionsClosed
 	}
 	slot.mu.Lock()
-	if slot.stopRequests > 0 || slot.reconnecting || (expected != nil && slot.run != expected) {
+	if slot.stopRequests > 0 || (expected != nil && slot.run != expected) {
+		slot.mu.Unlock()
+		s.mu.Unlock()
+		return nil
+	}
+	if slot.reconnecting {
+		// Record requests on the originating run only. The legacy trigger
+		// leaves the socket open, so cancellation alone cannot signal it.
+		if expected != nil {
+			expected.retryRequested.Store(true)
+		}
 		slot.mu.Unlock()
 		s.mu.Unlock()
 		return nil
@@ -317,59 +337,170 @@ func (s *sessionRegistry) reconnect(id string, expected *sessionRun, load func(c
 	go func() {
 		defer s.operations.Done()
 		defer cancel()
-		defer func() { slot.mu.Lock(); slot.reconnecting = false; slot.operationCancel = nil; slot.mu.Unlock() }()
-		if lockSession(ctx, slot) != nil {
-			return
-		}
-		defer unlockSession(slot)
-		for attempt := 0; attempt < 5; attempt++ {
-			if expected != nil { // Automatic reconnects use bounded backoff.
-				delay := time.Second * time.Duration(1<<attempt)
-				jitter := time.Duration(rand.Int63n(int64(delay/5) + 1))
-				if s.wait(ctx, delay+jitter) != nil {
-					return
-				}
-			}
-			slot.mu.Lock()
-			old := slot.run
-			if old != nil {
-				old.cancel()
-			}
-			slot.mu.Unlock()
-			if old != nil {
-				select {
-				case <-old.done:
-				case <-ctx.Done():
-					return
-				}
-			}
-			cd, err := load(ctx)
-			if err != nil {
-				return
-			}
-			if expected != nil && cd.Instance.Jid == "" {
-				return
-			}
-			cd.automatic = expected != nil
-			r, err := s.startLocked(ctx, slot, cd, execute)
-			if err != nil {
-				return
-			}
-			select {
-			case <-r.ready:
-			case <-ctx.Done():
-				r.cancel()
-				return
-			}
-			if r.readyErr == nil {
-				return
-			}
-			if expected == nil {
-				return
-			} // Explicit API request is one attempt.
-		}
+		s.runReconnect(ctx, slot, id, expected, load, execute)
 	}()
 	return nil
+}
+
+// runReconnect owns the gate for the whole retry budget. A Disconnected
+// callback racing successful handoff must either invalidate this attempt
+// or be admitted as a new operation under the same slot lock.
+func (s *sessionRegistry) runReconnect(ctx context.Context, slot *sessionSlot, id string, expected *sessionRun, load func(context.Context) (*ClientData, error), execute func(*sessionRun)) {
+	if lockSession(ctx, slot) != nil {
+		slot.finishReconnect(nil)
+		return
+	}
+	defer unlockSession(slot)
+	handedOff := false
+	defer func() {
+		if !handedOff {
+			slot.finishReconnect(nil)
+		}
+	}()
+	if ctx.Err() != nil {
+		return
+	}
+	slot.mu.Lock()
+	if expected != nil && slot.run != nil && slot.run != expected {
+		slot.mu.Unlock()
+		return
+	}
+	report := slot.newReconnectReport(id, expected, time.Now())
+	slot.mu.Unlock()
+	if s.logs != nil {
+		report.log = s.logs.GetLogger(id)
+	}
+	report.record("started")
+	result := "cancelled"
+	defer func() { report.record(result) }()
+
+	previous := expected
+	for report.attempt < 5 {
+		if previous != nil && previous.retryBlocked() {
+			result = "permanent"
+			return
+		}
+		if expected != nil {
+			delay := time.Second * time.Duration(1<<report.attempt)
+			jitter := time.Duration(rand.Int63n(int64(delay/5) + 1))
+			if s.wait(ctx, delay+jitter) != nil {
+				return
+			}
+		}
+		if ctx.Err() != nil {
+			return
+		}
+		if !slot.stopForReconnect(ctx) {
+			return
+		}
+		// Logout can arrive during backoff or while draining workers.
+		if previous != nil && previous.retryBlocked() {
+			result = "permanent"
+			return
+		}
+
+		report.attempt++
+		loadCtx, cancel := context.WithTimeout(ctx, 30*time.Second)
+		cd, err := load(loadCtx)
+		cancel()
+		if ctx.Err() != nil {
+			return
+		}
+		if err != nil || cd == nil || cd.Instance == nil || cd.Instance.Id != id {
+			result = "load_failed"
+			return
+		}
+		if expected != nil && (cd.Instance.Jid == "" || cd.Instance.Token != expected.data.Instance.Token) {
+			result = "session_changed"
+			return
+		}
+		cd.automatic = expected != nil
+		r, err := s.startLocked(ctx, slot, cd, execute)
+		if err != nil {
+			if ctx.Err() == nil {
+				result = "start_failed"
+			}
+			return
+		}
+		select {
+		case <-r.ready:
+		case <-ctx.Done():
+			r.cancel()
+			return
+		}
+		if ctx.Err() != nil {
+			return
+		}
+		handedOff = r.readyErr == nil && slot.finishReconnect(r)
+		if handedOff {
+			result = "connected"
+			if !r.paired.Load() {
+				result = "pairing"
+			}
+			return
+		}
+		if r.retryBlocked() {
+			result = "permanent"
+			return
+		}
+		if expected == nil {
+			if !r.needsReconnect() || !r.paired.Load() {
+				result = "failed"
+				return
+			}
+			// An automatic request coalesced with the single explicit attempt.
+			// Take over the automatic budget without launching another worker.
+			report.record("interrupted")
+			expected = r
+			slot.mu.Lock()
+			next := slot.newReconnectReport(id, r, time.Now())
+			slot.mu.Unlock()
+			next.log = report.log
+			report = next
+			report.record("started")
+		} else if report.attempt < 5 {
+			report.record("retry")
+		}
+		previous = r
+	}
+	result = "exhausted"
+}
+
+func (slot *sessionSlot) stopForReconnect(ctx context.Context) bool {
+	slot.mu.RLock()
+	old := slot.run
+	slot.mu.RUnlock()
+	if old == nil {
+		return true
+	}
+	old.cancel()
+	select {
+	case <-old.done:
+		return true
+	case <-ctx.Done():
+		return false
+	}
+}
+
+// With a candidate, release ownership only if that exact run is still live.
+// A nil candidate releases an unsuccessful operation unconditionally.
+func (slot *sessionSlot) finishReconnect(r *sessionRun) bool {
+	slot.mu.Lock()
+	defer slot.mu.Unlock()
+	if r != nil && (slot.run != r || slot.stopRequests > 0 || r.ctx.Err() != nil || r.needsReconnect() || r.retryBlocked()) {
+		return false
+	}
+	slot.reconnecting = false
+	slot.operationCancel = nil
+	return true
+}
+
+func (r *sessionRun) needsReconnect() bool {
+	return r.disconnected.Load() || r.retryRequested.Load()
+}
+
+func (r *sessionRun) retryBlocked() bool {
+	return r.loggedOut.Load() || r.permanent.Load()
 }
 
 func (s *sessionRegistry) beginShutdown() {

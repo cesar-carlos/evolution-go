@@ -737,6 +737,8 @@ func (i instances) GetLogs(instanceId string, startDate, endDate time.Time, leve
 			continue
 		}
 
+		// Older releases wrote credentials directly to instance.log.
+		entry.Message = logger_wrapper.MaskSensitive(entry.Message)
 		logs = append(logs, entry)
 
 		// Verifica o limite

@@ -28,6 +28,12 @@ ausência de credenciais. Isso não comprova integrações reais nem todos os ca
 - Evidências: `pkg/user/service/avatar_query_test.go`, testes HTTP de avatar,
   `pkg/instance/repository/query_context_test.go`; cancelamento, payload nulo,
   ausência de imagem, preview, autenticação e isolamento cobertos.
+- No [PR #43](https://github.com/cesar-carlos/evolution-go/pull/43), revisão de
+  2026-12-21 sobre a base oficial 0.7.3, o teste de consulta e proxy passou
+  a usar o relógio virtual de `testing/synctest`. Sob carga com `-race`, os
+  20 ms podiam expirar antes da chamada ao driver simulado. Foram mantidos
+  o prazo, a espera do driver, a verificação do SQL e a causa do cancelamento.
+  Os dois casos passaram em 100 repetições com `-race`.
 - Limitações: foto real e comportamento do servidor WhatsApp exigem homologação.
 - Retirada: solução oficial equivalente para JID, prazos desde startup/DB, erros e contrato,
   com as regressões adaptadas e aprovadas.
@@ -121,7 +127,17 @@ ausência de credenciais. Isso não comprova integrações reais nem todos os ca
   inicialização Gin; exemplos de ambiente atualizados.
 - Limitações: sanitização não comprova ausência de segredos em todos os logs futuros;
   precedência das env e todos os destinos não têm cobertura específica nesta auditoria.
-- Retirada: solução oficial com mesma proteção e compatibilidade de configuração, validada.
+- Revisão local de 2026-12-21 sobre a base oficial 0.7.3 e o fork
+  `0.7.3-cesar.10` (`606e9aa`), sem publicação. A limpeza de cache, o
+  pareamento e a consulta administrativa podiam expor credenciais.
+  Removidos os valores na origem e filtrados os formatos históricos na
+  leitura. O access log ignora caminhos de cerimônia e os registros SQL
+  do GORM preservam os parâmetros como marcadores.
+- Regressões com dados fictícios em `session_logs_test.go`, `logs_test.go`,
+  `sanitize_test.go`, `access_log_test.go` e `users_db_log_test.go`.
+  Arquivos antigos e credenciais existentes exigem [intervenção planejada](MAINTENANCE.md#tratamento-dos-logs-antigos-e-das-credenciais).
+- Retirada quando o upstream proteger também escrita, leitura histórica,
+  pareamento e rastreamento SQL, mantendo a compatibilidade e as regressões.
 
 ## F-009 — Compose local e limites operacionais
 
@@ -451,8 +467,23 @@ compatibilidade; publicação aprovada não representa comprovação de renderiz
 - Limitações: pareamento, reconexão e passkey reais pendentes; nenhum envio real nos
   testes. Slots de instâncias removidas conservam identidade/token em memória até
   o shutdown para rejeitar trabalho atrasado; não conservam clientes/pools ativos.
-- Retirada: ciclo oficial com isolamento, ownership e retries equivalentes,
-  comprovado pelas regressões do fork, incluindo ausência de reinício intencional.
+- Revisão local de 2026-12-21 sobre a base oficial 0.7.3 e o fork
+  `0.7.3-cesar.10` (`606e9aa`), sem publicação. A reconexão revalida a
+  execução após aguardar a vez, respeita revogação e eventos permanentes,
+  distingue atualização do perfil de autenticação e trata a queda durante
+  a conclusão de outra tentativa. A entrega de `Disconnected` é agendada
+  antes do cancelamento. O gatilho legado de mensagem indecifrável também
+  passa pelo registro por instância. No [PR #43](https://github.com/cesar-carlos/evolution-go/pull/43),
+  a regressão `TestReconnectPreservesLegacyRequestBeforeHandoff` cobre o
+  pedido recebido durante uma tentativa explícita ou automática, mesmo
+  quando o transporte permanece aberto. Pedidos repetidos são agrupados.
+- `session_lifecycle_test.go` e `session_logs_test.go` cobrem essas corridas,
+  troca de token, estado sem nome de perfil, cancelamento, isolamento,
+  recorrência e esgotamento. [Diagnóstico por instância](MAINTENANCE.md#diagnóstico-de-reconexões)
+  com eventos simulados. A causa de quedas reais continua indeterminada.
+- Retirada quando o ciclo oficial preservar isolamento, cancelamento,
+  limites, entrega dos eventos e recuperação após queda imediata, com
+  regressões equivalentes e diagnósticos sem credenciais.
 
 ## Publicação de armazenamento e ciclo de vida — 0.7.2-cesar.4
 

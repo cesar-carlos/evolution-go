@@ -202,3 +202,60 @@ execuções e reconexões são canceladas/aguardadas e o store SQLite é fechado
 dos bancos do entrypoint. O orçamento total é 30 segundos; encerramento incompleto
 é registrado. O PostgreSQL mantém o pool configurado no entrypoint; SQLite de
 sessões usa dbdata/main.db, WAL e uma conexão, separado de users.db.
+
+### Diagnóstico de reconexões
+
+Consulte o arquivo da instância em `LOG_DIRECTORY/<id>/instance.log` ou
+`GET /instance/logs/{instanceId}` com autenticação administrativa. Filtre
+por `reconnect` e pelo ID da instância. Compare eventos na mesma janela UTC.
+O serviço grava o início, as novas tentativas e o resultado da operação.
+
+- `trigger=disconnected` indica que o transporte caiu. O evento
+  `Disconnected` não traz a causa. O prefixo `Client/<id>` na saída do
+  whatsmeow permite correlacionar avisos de stream e erros de leitura do
+  socket. Só registre 503 quando houver um código explícito para aquela
+  conexão. EOF sozinho não determina a causa nem identifica um consumidor.
+- `trigger=requested` corresponde ao pedido explícito. O gatilho legado
+  `undecryptable` usa a mesma fila por instância. Nenhum deles incrementa
+  o contador de quedas. Uma queda durante o pedido explícito pode iniciar
+  a recuperação automática da sessão pareada.
+- `attempt` começa em zero. `duration_ms` mede o tempo desde o início do
+  controle de reconexão, incluindo a espera e as tentativas. O resultado
+  `connected` exige o evento de autenticação para sessões existentes.
+  `pairing` indica que o transporte ficou disponível para pareamento.
+- `consecutive_drops` conta ciclos automáticos por instância em memória.
+  A segunda queda e as seguintes geram WARN quando o intervalo desde
+  a anterior é menor que dez minutos. Dez minutos sem nova queda,
+  exclusão ou reinício do processo zeram a série. Tentativas do mesmo
+  ciclo não contam como novas quedas.
+- WARN também sinaliza `retry`, `permanent` e `session_changed`.
+  Verifique revogação, substituição da conexão e a identidade da sessão
+  antes de intervir. ERROR sinaliza `load_failed`, `start_failed`, `failed`
+  ou `exhausted`. Confira o banco, o estado da instância e o transporte.
+  `cancelled` pode acompanhar parada manual ou shutdown. Compare com
+  `GET /instance/status` antes de tentar nova conexão.
+
+### Tratamento dos logs antigos e das credenciais
+
+A versão corrigida filtra mensagens antigas conhecidas na consulta
+administrativa. Os arquivos existentes, rotações, cópias externas e
+backups conservam os dados originais. Trate os tokens que apareceram em
+logs como expostos. Planeje a intervenção em janela aprovada.
+
+1. Restrinja o acesso aos arquivos, históricos de container, proxies,
+   coletores, exportações e backups. Identifique instâncias e períodos
+   afetados sem reproduzir tokens, QR, URLs de pareamento ou mensagens.
+   Preserve a evidência necessária conforme a política de retenção.
+2. Após instalar a correção, verifique com dados fictícios a gravação e
+   a consulta de logs. Revise a configuração dos proxies para ocultar
+   também os caminhos de cerimônia e parâmetros de autenticação.
+3. Inventarie consumidores de cada token, incluindo webhooks, integrações
+   e clientes WebSocket. Combine a substituição por instância, em canal
+   seguro, com invalidação de cache e atualização coordenada dos clientes.
+   Valide que o token antigo é recusado, o novo funciona e as sessões e
+   assinaturas permanecem corretas. Nunca exclua a sessão para rotacionar
+   uma credencial. Este guia não executa a rotação.
+4. Após autorização, sanitize ou descarte os registros afetados conforme
+   as obrigações de auditoria. Inclua arquivos compactados e réplicas.
+   Proteja o último backup validado e evite reativar tokens antigos numa
+   restauração. Registre apenas datas, escopo e resultados.
