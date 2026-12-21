@@ -1,0 +1,66 @@
+{
+  "version": "0.7.3-cesar.11",
+  "tag": "v0.7.3-cesar.11",
+  "date": "2026-12-21",
+  "commit": "724d53605527a0bb052a355901c18df1d3da72ba",
+  "upstream": {
+    "repository": "evolution-foundation/evolution-go",
+    "tag": "0.7.3",
+    "sha": "80d7c72c0727e091425d10f5654b7ccf07e01abe"
+  },
+  "image": "ghcr.io/cesar-carlos/evolution-go",
+  "digest": "sha256:4aa9cae2223575f7273dc2e0d2aa0c729376ca504c915ed6fce041f762e6c90e",
+  "platforms": [
+    "linux/amd64",
+    "linux/arm64"
+  ],
+  "aliases": [
+    "0.7.3-cesar.11",
+    "sha-724d53605527a0bb052a355901c18df1d3da72ba"
+  ],
+  "latest_alias_published": false,
+  "release": "https://github.com/cesar-carlos/evolution-go/releases/tag/v0.7.3-cesar.11",
+  "workflow": "https://github.com/cesar-carlos/evolution-go/actions/runs/50923136791",
+  "previous_release": {
+    "tag": "v0.7.3-cesar.10",
+    "digest": "sha256:e45ac2ade1a20ba327ee9cb3db7dfb88122b789de4cb26551b0eb92317b71ae6"
+  },
+  "verification": {
+    "status": "verified",
+    "changes": "https://github.com/cesar-carlos/evolution-go/pull/43",
+    "preparation": "https://github.com/cesar-carlos/evolution-go/pull/44",
+    "main_quality": "https://github.com/cesar-carlos/evolution-go/actions/runs/50922776627",
+    "main_quality_result": "success",
+    "release_workflow_result": "success",
+    "image_publication_result": "success",
+    "anonymous_pull": true,
+    "anonymous_pull_platforms": [
+      "linux/amd64",
+      "linux/arm64"
+    ],
+    "anonymous_config": "Anonymous GHCR Registry API token without Docker credentials. Streamed index by digest, both manifests, configs and all unique runtime layers. Checked SHA-256 and sizes in memory.",
+    "unique_runtime_layers": 14,
+    "unique_runtime_layer_bytes": 164010542,
+    "version_and_sha_aliases_match_digest": true,
+    "manifest_revision_version_source_and_upstream_verified": true,
+    "runtime_smoke_checks": [
+      "linux/amd64",
+      "linux/arm64"
+    ],
+    "runtime_smoke_environment": "Native GitHub Actions runners, service offline",
+    "anonymous_manifest_inspection": true,
+    "release_notes_verified": true,
+    "real_whatsapp_sessions_tested": false
+  },
+  "publication": {
+    "created_at": "2026-12-21T23:15:50Z",
+    "published_at": "2026-12-21T23:21:09Z",
+    "wall_seconds": 319
+  },
+  "migration": {
+    "changes_since_previous_release": "F-008 and F-020 protect credentials in logs and improve reconnection handling. Use the Manager or authenticated API for QR pairing. No API contract, session format or schema changes. Historical log remediation and credential rotation are separate operations."
+  },
+  "production": {
+    "deployed": false
+  }
+}

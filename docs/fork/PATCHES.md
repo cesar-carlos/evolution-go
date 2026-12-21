@@ -1083,3 +1083,10 @@ as dependências e o esquema dos bancos permanecem iguais. O pareamento
 por QR e passkey continua disponível pelo Manager e pela API autenticada.
 O console deixa de imprimir o QR. A atualização não remove arquivos
 históricos nem troca os tokens existentes. Consulte o [guia de operação](MAINTENANCE.md#tratamento-dos-logs-antigos-e-das-credenciais).
+
+A [CI da versão](https://github.com/cesar-carlos/evolution-go/actions/runs/50922776627)
+e o [workflow de publicação](https://github.com/cesar-carlos/evolution-go/actions/runs/50923136791)
+passaram. O [registro da release](releases/v0.7.3-cesar.11.json) inclui o digest
+e a verificação anônima das duas arquiteturas pela API do GHCR. Os testes
+nativos conferiram as imagens sem iniciar o serviço. A homologação com
+sessões reais depende da janela de produção.
