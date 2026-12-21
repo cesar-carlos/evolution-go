@@ -3,6 +3,7 @@ package config
 import (
 	"database/sql"
 	"fmt"
+	"log"
 	"net/url"
 	"os"
 	"strconv"
@@ -15,6 +16,7 @@ import (
 	_ "github.com/lib/pq"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
+	gormlogger "gorm.io/gorm/logger"
 
 	config_env "github.com/evolution-foundation/evolution-go/pkg/config/env"
 )
@@ -145,9 +147,18 @@ func extractDBNameAndAdminDSN(dsn string) (string, string, error) {
 	return dbName, strings.Join(adminParts, " "), nil
 }
 
-func (c *Config) CreateUsersDB() (*gorm.DB, error) {
-	logger.LogDebug("Connecting to database on: %s", c.postgresUsersDB)
+// Keep the GORM warning threshold but never interpolate authentication
+// tokens, QR codes or instance settings into slow/error SQL traces.
+func usersDBLogger(out gormlogger.Writer) gormlogger.Interface {
+	return gormlogger.New(out, gormlogger.Config{
+		SlowThreshold:        200 * time.Millisecond,
+		LogLevel:             gormlogger.Warn,
+		Colorful:             true,
+		ParameterizedQueries: true,
+	})
+}
 
+func (c *Config) CreateUsersDB() (*gorm.DB, error) {
 	dbDSN := c.postgresUsersDB
 
 	if c.postgresUsersDB == "" {
@@ -160,7 +171,7 @@ func (c *Config) CreateUsersDB() (*gorm.DB, error) {
 
 	db, err := gorm.Open(
 		postgres.Open(dbDSN),
-		&gorm.Config{},
+		&gorm.Config{Logger: usersDBLogger(log.New(os.Stdout, "\r\n", log.LstdFlags))},
 	)
 	if err != nil {
 		return nil, err

@@ -15,7 +15,7 @@ import (
 
 func testSessions(t *testing.T) (*sessionRegistry, context.Context) {
 	t.Helper()
-	s := newSessionRegistry()
+	s := newSessionRegistry(nil)
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	t.Cleanup(func() {
 		defer cancel()
@@ -448,4 +448,126 @@ func TestStopIntentRejectsRacingReconnectBeforeGate(t *testing.T) {
 	if loads.Load() != 0 {
 		t.Fatal("reconnect bypassed pending stop intent")
 	}
+}
+
+func TestReconnectDoesNotReplaceNewerStartWaitingForGate(t *testing.T) {
+	s, ctx := testSessions(t)
+	old, err := s.start(ctx, sessionData("one"), liveSession)
+	if err != nil {
+		t.Fatal(err)
+	}
+	<-old.ready
+	if err := lockSession(ctx, old.slot); err != nil {
+		t.Fatal(err)
+	}
+	s.wait = func(context.Context, time.Duration) error { return nil }
+	if err := s.reconnect("one", old, func(context.Context) (*ClientData, error) { return sessionData("one"), nil }, liveSession); err != nil {
+		t.Fatal(err)
+	}
+	old.cancel()
+	<-old.done
+	newer, err := s.startLocked(ctx, old.slot, sessionData("one"), liveSession)
+	unlockSession(old.slot)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.operations.Wait()
+	if !newer.current() {
+		t.Fatal("stale reconnect replaced newer run")
+	}
+}
+
+func TestReconnectStopsAfterRevocationEvenIfJIDStillStored(t *testing.T) {
+	s, ctx := testSessions(t)
+	old, err := s.start(ctx, sessionData("one"), liveSession)
+	if err != nil {
+		t.Fatal(err)
+	}
+	<-old.ready
+	s.wait = func(context.Context, time.Duration) error { return nil }
+	var attempts atomic.Int32
+	if err := s.reconnect("one", old, func(context.Context) (*ClientData, error) { return sessionData("one"), nil }, func(r *sessionRun) {
+		attempts.Add(1)
+		r.loggedOut.Store(true)
+	}); err != nil {
+		t.Fatal(err)
+	}
+	s.operations.Wait()
+	if attempts.Load() != 1 {
+		t.Fatalf("retried revoked session, attempts=%d", attempts.Load())
+	}
+}
+
+func TestReconnectDropBeforeHandoffUsesRemainingAttempts(t *testing.T) {
+	s, ctx := testSessions(t)
+	old, err := s.start(ctx, sessionData("one"), liveSession)
+	if err != nil {
+		t.Fatal(err)
+	}
+	<-old.ready
+	s.wait = func(context.Context, time.Duration) error { return nil }
+	var attempts atomic.Int32
+	load := func(context.Context) (*ClientData, error) { return sessionData("one"), nil }
+	if err := s.reconnect("one", old, load, func(r *sessionRun) {
+		if attempts.Add(1) == 1 {
+			// Hold the slot through Connected and immediate transport cancellation.
+			r.slot.mu.Lock()
+			r.signalReady(nil)
+			r.cancel()
+			r.slot.mu.Unlock()
+			return
+		}
+		liveSession(r)
+	}); err != nil {
+		t.Fatal(err)
+	}
+	s.operations.Wait()
+	if attempts.Load() != 2 {
+		t.Fatal("lost immediate disconnect", attempts.Load())
+	}
+}
+
+func TestExplicitReconnectPreservesCoalescedAutomaticDrop(t *testing.T) {
+	s, _ := testSessions(t)
+	var explicit, automatic atomic.Int32
+	s.wait = func(context.Context, time.Duration) error { return nil }
+	load := func(context.Context) (*ClientData, error) { return sessionData("one"), nil }
+	if err := s.reconnect("one", nil, load, func(r *sessionRun) {
+		if r.data.automatic {
+			automatic.Add(1)
+			liveSession(r)
+			return
+		}
+		explicit.Add(1)
+		r.paired.Store(true)
+		r.disconnected.Store(true)
+		if err := s.reconnect("one", r, load, liveSession); err != nil {
+			t.Error(err)
+		}
+	}); err != nil {
+		t.Fatal(err)
+	}
+	s.operations.Wait()
+	if explicit.Load() != 1 || automatic.Load() != 1 {
+		t.Fatal("drop lost or explicit request repeated")
+	}
+}
+
+func TestReconnectRejectsChangedSession(t *testing.T) {
+	s, ctx := testSessions(t)
+	old, err := s.start(ctx, sessionData("one"), liveSession)
+	if err != nil {
+		t.Fatal(err)
+	}
+	<-old.ready
+	s.wait = func(context.Context, time.Duration) error { return nil }
+	load := func(context.Context) (*ClientData, error) {
+		cd := sessionData("one")
+		cd.Instance.Token = "replacement"
+		return cd, nil
+	}
+	if err := s.reconnect("one", old, load, func(*sessionRun) { t.Error("old callback started a replacement") }); err != nil {
+		t.Fatal(err)
+	}
+	s.operations.Wait()
 }

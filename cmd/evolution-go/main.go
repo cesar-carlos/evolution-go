@@ -84,6 +84,10 @@ func init() {
 	}
 }
 
+func skipCeremonyLog(c *gin.Context) bool {
+	return strings.HasPrefix(c.Request.URL.Path, "/passkey-ceremony/")
+}
+
 func setupRouter(db *gorm.DB, authDB *sql.DB, sqliteDB *sql.DB, config *config.Config, conn *amqp.Connection, exPath string, runtimeCtx *core.RuntimeContext) (*gin.Engine, whatsmeow_service.WhatsmeowService, func()) {
 	killChannel := make(map[string](chan bool))
 	clientPointer := make(map[string]*whatsmeow.Client)
@@ -193,6 +197,8 @@ func setupRouter(db *gorm.DB, authDB *sql.DB, sqliteDB *sql.DB, config *config.C
 	// includes the raw query, so keep this route out of automatic request logs.
 	r.Use(gin.LoggerWithConfig(gin.LoggerConfig{
 		SkipPaths: []string{"/server/ok", "/message/markread", "/ws", "/sender/ws"},
+		// The path itself carries a temporary pairing credential.
+		Skip: skipCeremonyLog,
 	}))
 	r.Use(gin.Recovery())
 

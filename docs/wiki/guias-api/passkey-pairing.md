@@ -102,7 +102,7 @@ API do Evolution GO, que a repassa ao WhatsApp via whatsmeow.
    (independente de ter havido QR). O backend:
    - gera um **token de cerimônia** efêmero (32 bytes, TTL 5 min);
    - guarda o desafio WebAuthn (`publicKey`) associado a esse token;
-   - loga a URL `#wapk` pronta e a expõe no poll do QR.
+   - disponibiliza a URL `#wapk` na consulta autenticada do QR e no evento de pareamento.
 3. O manager detecta `passkeyStage` e mostra o painel de passkey, com o botão
    **"Abrir WhatsApp Web"** (aponta para
    `https://web.whatsapp.com/#wapk=<payload>`).
@@ -207,7 +207,8 @@ dispositivo". Nesses casos a conta provavelmente está travada por passkey.
 
 Sem o Manager, consulte `GET /instance/qr` com o token da instância em `apikey`.
 Abra `data.passkeyOpenUrl` no navegador com a extensão. A URL contém o token
-temporário e também pode aparecer nos logs do servidor. Restrinja o acesso.
+temporário. Restrinja o acesso à resposta e aos eventos. Versões anteriores
+podiam gravar essa URL nos logs. Consulte as [orientações para registros antigos](../../fork/MAINTENANCE.md#tratamento-dos-logs-antigos-e-das-credenciais).
 
 ---
 

@@ -33,6 +33,9 @@ func TestMaskSensitive(t *testing.T) {
 			in:   "Authorization: Bearer abcdef.GHI.123",
 			want: "Authorization: Bearer ***",
 		},
+		{"instance token", "Token:fake-secret", "Token:***"},
+		{"json token", `{"instanceToken":"fake secret"}`, `{"instanceToken":***}`},
+		{"legacy cache", "UserInfo cache cleared for token: fake secret\nsuffix", "UserInfo cache cleared for token: ***"},
 		{
 			name: "empty",
 			in:   "",
