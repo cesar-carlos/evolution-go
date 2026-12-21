@@ -28,6 +28,12 @@ ausência de credenciais. Isso não comprova integrações reais nem todos os ca
 - Evidências: `pkg/user/service/avatar_query_test.go`, testes HTTP de avatar,
   `pkg/instance/repository/query_context_test.go`; cancelamento, payload nulo,
   ausência de imagem, preview, autenticação e isolamento cobertos.
+- No [PR #43](https://github.com/cesar-carlos/evolution-go/pull/43), revisão de
+  2026-12-21 sobre a base oficial 0.7.3, o teste de consulta e proxy passou
+  a usar o relógio virtual de `testing/synctest`. Sob carga com `-race`, os
+  20 ms podiam expirar antes da chamada ao driver simulado. Foram mantidos
+  o prazo, a espera do driver, a verificação do SQL e a causa do cancelamento.
+  Os dois casos passaram em 100 repetições com `-race`.
 - Limitações: foto real e comportamento do servidor WhatsApp exigem homologação.
 - Retirada: solução oficial equivalente para JID, prazos desde startup/DB, erros e contrato,
   com as regressões adaptadas e aprovadas.
