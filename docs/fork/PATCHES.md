@@ -1064,3 +1064,22 @@ de release e nos PRs que alteram o processo de publicação.
 
 A [evidência](releases/v0.7.3-cesar.10.json) registra digest, aliases,
 downloads anônimos e tempos. A publicação não incluiu implantação em produção.
+
+## Release 0.7.3-cesar.11
+
+O [PR #43](https://github.com/cesar-carlos/evolution-go/pull/43) atualiza
+F-008 e F-020 na base oficial 0.7.3. A [CI do PR](https://github.com/cesar-carlos/evolution-go/actions/runs/50919542793)
+e a [CI da integração](https://github.com/cesar-carlos/evolution-go/actions/runs/50920997630)
+passaram. O teste de prazo de F-001 passou a usar o relógio virtual do Go.
+
+A atualização protege as credenciais de sessão e pareamento nos logs e
+filtra mensagens históricas conhecidas na consulta administrativa. A
+reconexão por instância trata quedas durante uma tentativa, respeita
+revogações e registra duração, recorrência e resultado. O serviço agenda
+a entrega de `Disconnected` antes de encerrar os workers.
+
+Em relação à 0.7.3-cesar.10, os contratos públicos, o formato de sessões,
+as dependências e o esquema dos bancos permanecem iguais. O pareamento
+por QR e passkey continua disponível pelo Manager e pela API autenticada.
+O console deixa de imprimir o QR. A atualização não remove arquivos
+históricos nem troca os tokens existentes. Consulte o [guia de operação](MAINTENANCE.md#tratamento-dos-logs-antigos-e-das-credenciais).

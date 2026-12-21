@@ -18,7 +18,7 @@
 
 | Referência | O que identifica |
 |---|---|
-| [Código 0.7.3-cesar.10](VERSION) | Compila e verifica as imagens AMD64 e ARM64 em paralelo. Mantém as correções de [SQLite](docs/wiki/conceitos-core/database.md#sessões-e-enquetes-em-sqlite) e [MinIO](docs/wiki/recursos-avancados/media-storage.md#antes-de-ativar) da versão anterior |
+| [Código 0.7.3-cesar.11](VERSION) | Protege credenciais nos logs e corrige a [reconexão por instância](docs/fork/MAINTENANCE.md#diagnóstico-de-reconexões). Revise os [logs antigos e as credenciais](docs/fork/MAINTENANCE.md#tratamento-dos-logs-antigos-e-das-credenciais) ao atualizar |
 | [Base oficial 0.7.3](.github/upstream-base.json) | Consulte as [mudanças de contrato e migração](docs/fork/UPGRADE-0.7.3.md) |
 | [Registro de 0.7.3-cesar.10](docs/fork/releases/v0.7.3-cesar.10.json) | Publicação verificada. O tempo até a publicação passou de 18min56s para 5min11s. Inclui digest e verificação de ambas as arquiteturas |
 | [Registro de 0.7.3-cesar.9](docs/fork/releases/v0.7.3-cesar.9.json) | Publicação e implantação verificadas em 2026-12-19. Inclui digest, restauração do backup e comparação das sessões |
