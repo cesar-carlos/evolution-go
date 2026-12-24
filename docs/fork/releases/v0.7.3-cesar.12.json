@@ -1,0 +1,62 @@
+{
+  "version": "0.7.3-cesar.12",
+  "tag": "v0.7.3-cesar.12",
+  "date": "2026-12-24",
+  "commit": "1cdf12401c12d695e247c9107459bbb4c1ab75d3",
+  "upstream": {
+    "repository": "evolution-foundation/evolution-go",
+    "tag": "0.7.3",
+    "sha": "80d7c72c0727e091425d10f5654b7ccf07e01abe"
+  },
+  "image": "ghcr.io/cesar-carlos/evolution-go",
+  "digest": "sha256:4e3d7bba2debe7d6c2d887fb4d0bf5cb6db97b111fa81167141cdb96a1ef7021",
+  "platforms": [
+    "linux/amd64",
+    "linux/arm64"
+  ],
+  "aliases": [
+    "0.7.3-cesar.12",
+    "sha-1cdf12401c12d695e247c9107459bbb4c1ab75d3"
+  ],
+  "latest_alias_published": false,
+  "release": "https://github.com/cesar-carlos/evolution-go/releases/tag/v0.7.3-cesar.12",
+  "workflow": "https://github.com/cesar-carlos/evolution-go/actions/runs/51632039200",
+  "previous_release": {
+    "tag": "v0.7.3-cesar.11",
+    "digest": "sha256:4aa9cae2223575f7273dc2e0d2aa0c729376ca504c915ed6fce041f762e6c90e"
+  },
+  "verification": {
+    "status": "verified",
+    "changes": "https://github.com/cesar-carlos/evolution-go/pull/47",
+    "documentation": "https://github.com/cesar-carlos/evolution-go/pull/46",
+    "preparation": "https://github.com/cesar-carlos/evolution-go/pull/48",
+    "main_quality": "https://github.com/cesar-carlos/evolution-go/actions/runs/51631690235",
+    "main_quality_result": "success",
+    "release_workflow_result": "success",
+    "image_publication_result": "success",
+    "anonymous_pull": true,
+    "anonymous_pull_platforms": [
+      "linux/amd64",
+      "linux/arm64"
+    ],
+    "anonymous_config": "Docker CLI with a new empty configuration. Anonymous GHCR API for manifest and aliases.",
+    "version_and_sha_aliases_match_digest": true,
+    "manifest_revision_version_source_and_upstream_verified": true,
+    "runtime_smoke_checks": [
+      "linux/amd64",
+      "linux/arm64"
+    ],
+    "runtime_smoke_environment": "Native GitHub Actions runners, service offline",
+    "anonymous_manifest_inspection": true,
+    "release_notes_verified": true,
+    "real_whatsapp_sessions_tested": false
+  },
+  "publication": {
+    "created_at": "2026-12-24T17:12:44Z",
+    "published_at": "2026-12-24T17:17:21Z",
+    "wall_seconds": 277
+  },
+  "migration": {
+    "changes_since_previous_release": "F-037 classifies webhook skips and nil UserAbout notifications. No API, dependency, session format or schema changes."
+  }
+}
