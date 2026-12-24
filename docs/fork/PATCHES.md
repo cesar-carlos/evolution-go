@@ -163,6 +163,10 @@ e o [guia do domínio](../wiki/README.md).
 
 [MinIO, S3 e mídia](patches/F-036.md) · [media_storage.go](../../pkg/storage/minio/media_storage.go) · [media_storage_test.go](../../pkg/storage/minio/media_storage_test.go) · [Guia](../wiki/recursos-avancados/media-storage.md)
 
+## F-037 — Diagnóstico de eventos sem webhook e recado nulo
+
+[WEBHOOK SKIPPED, AppState e UserAbout](patches/F-037.md) · [event_diagnostics.go](../../pkg/whatsmeow/service/event_diagnostics.go) · [event_diagnostics_test.go](../../pkg/whatsmeow/service/event_diagnostics_test.go) · [Guia](LOGS.md#eventos-sem-webhook)
+
 ## Histórico por etapa
 
 ### [Cobertura da auditoria dos 31 commits](HISTORY.md#cobertura-da-auditoria-dos-31-commits)

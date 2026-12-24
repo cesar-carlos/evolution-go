@@ -34,3 +34,23 @@ O [middleware](../../pkg/middleware/auth_middleware.go) pode devolver 401
 antes de identificar a instância. Correlacione horário, rota e cadastro do
 cliente no ERP. IP compartilhado e coincidência de horário são indícios.
 O logout remoto do WhatsApp tratado em [F-021](patches/F-021.md) é outro caso.
+
+## Eventos sem webhook
+
+Em [F-037](patches/F-037.md), procure `WEBHOOK SKIPPED` no log da instância.
+O registro indica uma decisão anterior à publicação. Não mede falhas HTTP
+do destino nem inclui todos os filtros que retornam antes dessa decisão.
+
+| Nível | Evento | Motivo |
+|---|---|---|
+| DEBUG | AppState / AppStateSyncComplete | internal_state / sync_complete |
+| DEBUG | IdentityChange | internal_identity |
+| DEBUG | Connected / PushNameSetting | missing_push_name |
+| WARN | UndecryptableMessage fora dos caminhos de reconexão e view_once | undecryptable |
+| WARN | Tipo sem tratamento | unhandled |
+
+O campo `process_total` conta ocorrências desde o início do processo, somando
+as instâncias. Há um contador por tipo listado, um compartilhado para tipos
+sem tratamento e outro para `UserAbout ignored reason=nil_content` em DEBUG.
+Esse último indica recado sem conteúdo interpretável. Não apaga o recado
+nem gera evento. Demais avisos do cliente seguem o nível original.
