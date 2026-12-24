@@ -338,3 +338,13 @@ passaram. O [registro da release](releases/v0.7.3-cesar.11.json) inclui o digest
 e a verificação anônima das duas arquiteturas pela API do GHCR. Os testes
 nativos conferiram as imagens sem iniciar o serviço. A homologação com
 sessões reais depende da janela de produção.
+
+## Release 0.7.3-cesar.12
+
+O [PR #47](https://github.com/cesar-carlos/evolution-go/pull/47) identifica
+eventos sem webhook e trata o aviso de recado nulo, conforme [F-037](patches/F-037.md).
+O [PR #46](https://github.com/cesar-carlos/evolution-go/pull/46) organiza as fichas
+e a consulta por implementação. Permanecem iguais os contratos públicos,
+as dependências, os bancos e o formato de sessão da versão anterior.
+Para reversão, consulte o [digest anterior](releases/v0.7.3-cesar.11.json)
+e o [procedimento de implantação](DEPLOY.md).
