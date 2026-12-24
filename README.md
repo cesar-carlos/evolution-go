@@ -18,7 +18,7 @@
 
 | Referência | O que identifica |
 |---|---|
-| [Código 0.7.3-cesar.11](VERSION) | Protege credenciais nos logs e corrige a [reconexão por instância](docs/fork/SESSIONS.md#diagnóstico-de-reconexões). Revise os [logs antigos e as credenciais](docs/fork/LOGS.md) ao atualizar |
+| [Código 0.7.3-cesar.12](VERSION) | Distingue eventos internos de falhas e registra o [motivo dos eventos sem webhook](docs/fork/LOGS.md#eventos-sem-webhook). Consulte também o [índice de implementações](docs/fork/PATCHES.md) |
 | [Base oficial 0.7.3](.github/upstream-base.json) | Consulte as [mudanças de contrato e migração](docs/fork/UPGRADE-0.7.3.md) |
 | [Registro de 0.7.3-cesar.11](docs/fork/releases/v0.7.3-cesar.11.json) | Imagem verificada para Linux AMD64 e ARM64. Inclui o digest, os testes de publicação e a referência para reversão |
 | [Registro de 0.7.3-cesar.9](docs/fork/releases/v0.7.3-cesar.9.json) | Publicação e implantação verificadas em 2026-12-19. Inclui digest, restauração do backup e comparação das sessões |
