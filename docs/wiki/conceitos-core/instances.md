@@ -19,7 +19,7 @@ Uma parada manual não dispara reconexão automática. Em falha transitória com
 sessão válida, o serviço tenta reconectar até cinco vezes, com intervalos de
 1, 2, 4, 8 e 16 segundos e variação de até 20%. Após o limite ou a expiração
 do pareamento, solicite conexão explicitamente. Consulte a
-[política de sessões](../../fork/MAINTENANCE.md#sessões-e-parada-de-instâncias).
+[política de sessões](../../fork/SESSIONS.md).
 
 ## Operar várias contas
 

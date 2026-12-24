@@ -54,7 +54,7 @@ e SQLite temporário; não acessam produção.
 
 As notas oficiais declaram as novas colunas compatíveis com a imagem anterior.
 Isso não substitui validar reversão com os dados do ambiente e não desfaz uma
-migração. Siga [MAINTENANCE.md](MAINTENANCE.md) antes de implantar ou reverter.
+migração. Siga [DEPLOY.md](DEPLOY.md) antes de implantar ou reverter.
 
 ## F-025
 
@@ -70,4 +70,4 @@ de mensagens indecifráveis. Não houve conexão real ao WhatsApp nesta validaç
 ## Validação
 
 Resultados finais e revisão dos itens F-001–F-025 estão no
-[inventário](PATCHES.md#revisão-da-base-oficial-073--2026-11-17).
+[histórico](HISTORY.md#revisão-da-base-oficial-073--2026-11-17).

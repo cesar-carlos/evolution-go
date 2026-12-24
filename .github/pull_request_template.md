@@ -39,7 +39,7 @@ Limitations / checks not run:
 ## Fork maintenance
 <!-- For changes maintained in this fork, follow docs/fork/MAINTENANCE.md. -->
 - Inventory IDs affected (F-NNN):
-- [ ] docs/fork/PATCHES.md updated, or not applicable with explanation
+- [ ] Affected records in `docs/fork/patches/` and index links in `docs/fork/PATCHES.md` up to date, or not applicable with explanation
 - Upstream base/version compared:
 - Evidence that local behavior is preserved or completely replaced:
 - Remaining limitations / manual validation:

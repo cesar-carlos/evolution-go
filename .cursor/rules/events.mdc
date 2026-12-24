@@ -1,0 +1,21 @@
+---
+description: Publicação e entrega de eventos, contratos, falhas e tentativas
+globs: "pkg/events/**/*.go, pkg/internal/event_types/**/*.go, pkg/whatsmeow/service/*delivery_test.go"
+alwaysApply: false
+---
+
+# Eventos (`pkg/events`)
+
+Adapters em `webhook/`, `websocket/`, `rabbitmq/` e `nats/`. Contrato em `interfaces/`.
+Não acoplar Gin ao broker. Guia: `docs/wiki/recursos-avancados/events-system.md`.
+
+- Defina quais falhas são transitórias; limite tentativas e tempo total com backoff
+  cancelável. Não repita erros permanentes de validação/autenticação.
+- Considere resultado incerto e duplicidade antes de repetir uma operação. Preserve
+  identificadores estáveis e aplique deduplicação/idempotência quando suportadas.
+- Documente a garantia de entrega e o comportamento quando o banco confirma, mas a
+  publicação falha. Não prometa atomicidade entre banco e broker sem mecanismo real.
+- Use outbox/compensação apenas quando a garantia do caso de uso justificar sua
+  complexidade; não introduzir infraestrutura incidental em correções pequenas.
+- Preserve nomes de eventos, payloads e ordenação contratada. Limite filas/workers
+  e torne falhas/descarte observáveis; siga `go-standards` para recursos e concorrência.

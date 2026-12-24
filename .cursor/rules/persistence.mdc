@@ -1,0 +1,29 @@
+---
+description: Bancos de sessões e da aplicação, transações e migrações
+globs: "pkg/**/repository/**/*.go, pkg/poll/service/**/*.go, pkg/whatsmeow/service/auth_store*.go, pkg/whatsmeow/service/poll_sqlite_test.go"
+alwaysApply: false
+---
+
+# Banco / Repository
+
+- Preserve interfaces/structs existentes; novas abstrações seguem `architecture-solid-clean`.
+- Separe sessões (`POSTGRES_AUTH_DB`) dos dados da aplicação (`POSTGRES_USERS_DB`).
+  Sem PostgreSQL de sessões, confira [F-019](../../docs/fork/patches/F-019.md) para o store e [F-035](../../docs/fork/patches/F-035.md) para votos e recuperação de JID.
+- Transações multi-agregado no **service**; repository só persistência.
+- Flags do `.env.example` raiz: `DATABASE_SAVE_MESSAGES`, `CONNECT_ON_STARTUP`, etc.
+- Narrativa: `docs/wiki/conceitos-core/database.md` (validar contra código se divergir).
+
+## Atomicidade e evolução de dados
+
+- Delimite leituras/escritas pela instância autenticada quando os dados forem dela.
+  Um ID global fornecido pelo cliente não prova autorização.
+- Operações que precisam ser atômicas usam a mesma transação em todos os
+  repositories envolvidos; não misture conexão/pool externo com operações da tx.
+- Propague contexto; verifique erros de início, operações e commit; faça rollback
+  quando necessário. Não mantenha transações abertas durante chamadas externas lentas.
+- Atualize apenas campos presentes nas operações parciais. Preserve metadados em
+  updates de status e teste que valores zero explícitos são persistidos corretamente.
+- Avalie compatibilidade de schema, dados existentes, índices e custo de consultas.
+  `AutoMigrate` não substitui planejamento de migração de dados ou mudança destrutiva.
+
+Referência: [Transações em Go](https://go.dev/doc/database/execute-transactions).

@@ -52,10 +52,11 @@ antes de chamar a API.
 
 ## Alterar e validar
 
-1. Localize a rota em [routes.go](../../../pkg/routes/routes.go) e siga o
-   handler até o serviço e o repositório do domínio.
-2. Consulte [AGENTS.md](../../../AGENTS.md) e o [guia de contribuição](contributing.md).
-   Cubra o comportamento alterado nos testes do pacote e dos consumidores.
+1. Consulte [AGENTS.md](../../../AGENTS.md) e busque a implementação no
+   [índice](../../fork/PATCHES.md). Se o ajuste for HTTP, siga a rota em
+   [routes.go](../../../pkg/routes/routes.go) até o handler e o serviço.
+2. Cubra o comportamento alterado nos testes do pacote e dos consumidores.
+   Para um PR, confira o [guia de contribuição](contributing.md).
 3. Confira os [comandos](../../../COMMANDS.md) de compilação, validação e Swagger.
    Para depurar com uma IDE, configure o diretório de trabalho na raiz, o
    pacote `./cmd/evolution-go` e o argumento `-dev`.

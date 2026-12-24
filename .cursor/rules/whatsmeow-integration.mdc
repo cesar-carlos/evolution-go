@@ -1,6 +1,6 @@
 ---
 description: whatsmeow, sessões WhatsApp, QR e passkey (WebAuthn)
-globs: pkg/whatsmeow/**/*.go, pkg/passkey/**/*.go, pkg/**/service/**/*.go, passkey-helper/**
+globs: pkg/whatsmeow/**/*.go, pkg/passkey/**/*.go, pkg/sendMessage/**/*.go, pkg/instance/service/**/*.go, passkey-helper/**
 alwaysApply: false
 ---
 
@@ -10,14 +10,14 @@ alwaysApply: false
 
 - Protocolo: `pkg/whatsmeow/service`
 - Domínios (`chat`, `group`, `sendMessage`, …) → `WhatsmeowService` / `*whatsmeow.Client`
-- Sessão = `instance` (`instance_model.Instance`, mapa `clientPointer`)
+- Sessões por instância no registro do serviço. Consulte [F-020](../../docs/fork/patches/F-020.md) ao alterar o ciclo de vida.
 - Passkey: `pkg/passkey` + extensão `passkey-helper/` (não `tools/passkey-helper`)
 
 ## Regras whatsmeow
 
 1. Não chamar protocolo WhatsApp do handler — só via service do domínio / `whatsmeow/service`.
-2. Garantir cliente conectado (`ensureClientConnected` / `StartInstance`) antes de operar.
-3. Sem sessão → erro claro (`no active session found`), não panic.
+2. Use `GetClient` ou `WaitClient` pelo ID autenticado. Não acesse mapas legados.
+3. Envio sem sessão pareada retorna 409 sem iniciar QR. Veja [F-034](../../docs/fork/patches/F-034.md).
 4. Preferir tipos `go.mau.fi/whatsmeow/types` (JIDs) quando o módulo já usa.
 5. Propagar `context` quando a API permitir; logs com `instanceId`.
 

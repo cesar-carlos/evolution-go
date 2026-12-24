@@ -208,7 +208,7 @@ dispositivo". Nesses casos a conta provavelmente está travada por passkey.
 Sem o Manager, consulte `GET /instance/qr` com o token da instância em `apikey`.
 Abra `data.passkeyOpenUrl` no navegador com a extensão. A URL contém o token
 temporário. Restrinja o acesso à resposta e aos eventos. Versões anteriores
-podiam gravar essa URL nos logs. Consulte as [orientações para registros antigos](../../fork/MAINTENANCE.md#tratamento-dos-logs-antigos-e-das-credenciais).
+podiam gravar essa URL nos logs. Consulte as [orientações para registros antigos](../../fork/LOGS.md).
 
 ---
 

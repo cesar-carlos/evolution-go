@@ -1,65 +1,52 @@
-# Evolution Go — instruções de trabalho
+# Evolution Go · instruções globais
 
-API WhatsApp em Go/Gin, com whatsmeow, PostgreSQL/GORM, sessões em PostgreSQL ou
-SQLite e eventos por Webhook, WebSocket, RabbitMQ e NATS. Leia `go.mod`, `VERSION`,
-`pkg/routes/routes.go` e `.env.example` para valores e contratos atuais.
+API WhatsApp em Go/Gin. Trabalhe no escopo pedido e preserve alterações existentes.
+Respeite contratos, estilo do módulo e o fluxo handler → service → repository.
+Priorize correção, isolamento por instância, cancelamento e liberação de recursos.
+Nunca exponha credenciais, QR ou mensagens.
+Testes locais não usam produção, WhatsApp real nem `scripts/internal-e2e`.
 
-Antes de corrigir bugs, atualizar dependências, sincronizar o upstream ou publicar,
-leia [manutenção do fork](docs/fork/MAINTENANCE.md) e
-[inventário de correções](docs/fork/PATCHES.md). Esses documentos registram o escopo
-aprovado e as decisões; mantenha o inventário atualizado conforme a política do guia.
-A base oficial adotada está em `.github/upstream-base.json`.
+## Como selecionar o contexto
 
-## Princípios e precedência
+1. Busque o assunto, rota ou arquivo no [índice de implementações](docs/fork/PATCHES.md).
+   Na raiz, use `rg -i 'webhook' docs/fork/PATCHES.md` ou
+   `git grep -i 'webhook' -- docs/fork/PATCHES.md`.
+   Se já sabe o ID, abra diretamente `docs/fork/patches/F-NNN.md`.
+2. Leia só a ficha afetada, a função e os testes correspondentes. Sem ficha,
+   parta de `pkg/<domínio>` ou busque a rota em `pkg/routes/routes.go`.
+   Siga chamadas e consumidores quando o ajuste atravessar limites do módulo.
+   Pesquise seções por título. Evite carregar históricos, wiki, bundles ou
+   Swagger completos. Use `VERSION`, `go.mod` e `.env.example` conforme a pergunta.
+3. Antes de alterar o fork, aplique a [política](docs/fork/MAINTENANCE.md)
+   e atualize as fichas afetadas. Em `docs/fork/`, use `UPSTREAM.md` para
+   sincronizar a base e revisar **todos os itens ativos**, `PUBLISH.md` para publicar e
+   `DEPLOY.md` para implantar ou reverter. São operações distintas.
 
-1. Respeite as instruções do usuário e o escopo da tarefa; preserve trabalho existente.
-2. Correção, isolamento entre instâncias e gerenciamento seguro de recursos vêm antes
-   de imitar o legado. Não reproduza races, erros ignorados ou vazamento de credenciais.
-3. Preserve contratos públicos, nomenclatura e organização locais. Uma mudança
-   incompatível precisa ser intencional, documentada e acompanhada de migração quando cabível.
-4. Faça a menor mudança **completa**, incluindo testes e documentação necessários.
-   Extrações locais necessárias cabem na tarefa; refatorações independentes ficam separadas.
-5. Prefira funções e tipos coesos. Não crie camadas ou interfaces sem necessidade real.
+## Regras por tarefa
 
-Este arquivo centraliza precedência e validação. Leia as rules abaixo conforme o
-escopo, mesmo quando a ferramenta não carregar arquivos `.mdc` automaticamente.
-Não duplique estas instruções nas rules; mantenha nelas os detalhes especializados.
+Consulte apenas as regras aplicáveis em `.cursor/rules/<nome>.mdc`, mesmo
+sem carregamento automático. Não releia o que já entrou no contexto.
 
-## Mapa das rules (`.cursor/rules/`)
-
-| Rule | Quando consultar |
+| Alteração | Regra |
 |---|---|
-| `project-overview.mdc` | Estrutura e fontes de verdade |
-| `fork-community-scope.mdc` | Toda alteração; limites do escopo e estilo local |
-| `architecture-solid-clean.mdc` | Responsabilidades e dependências entre camadas |
-| `maintainability-modern-go.mdc` | Coesão, extrações e manutenção |
-| `go-standards.mdc` | Código Go, erros, contextos, concorrência e recursos |
-| `testing-quality.mdc` | Lógica, correções, testes e CI |
-| `gin-api-swagger.mdc` | HTTP, autenticação, isolamento e contratos |
-| `whatsmeow-integration.mdc` | Sessões, envio, QR, passkey e reconexão |
-| `persistence-events-storage.mdc` | Banco, transações, eventos, storage e configuração |
-| `documentation.mdc` | API, env, Swagger e documentação |
-| `contributing.mdc` | Commits e PRs |
+| Escopo e revisão do diff | `fork-community-scope` |
+| Go e testes de comportamento | `go-standards` para Go, `testing-quality` para lógica, testes ou CI |
+| Camadas, interfaces ou refatoração | `architecture-solid-clean`, `maintainability-modern-go` conforme o caso |
+| HTTP, autenticação ou Swagger | `gin-api-swagger` |
+| Sessão, envio, pareamento ou protocolo | `whatsmeow-integration` |
+| Banco ou migrações | `persistence` |
+| Publicação de eventos | `events` |
+| Mídia no MinIO | `media-storage` |
+| Logs ou telemetria | `logging` |
+| Configuração ou Docker | `config-deploy` |
+| Documentação ou contribuição | `documentation` ou `contributing` (commit e PR) |
 
-## Validação
+## Valide o que mudou
 
-- Formate **apenas os arquivos Go alterados**: `gofmt -w caminho/arquivo.go`.
-  `make fmt` executa `go fmt ./...`; não é um comando limitado ao diff.
-- Durante a implementação, execute `go test ./pkg/pacote/...` para os pacotes afetados
-  e consumidores relevantes. Execute `go vet` nesses pacotes quando alterar código Go.
-- Para alterações concorrentes, execute também `go test -race ./pkg/pacote/...`
-  em ambiente com CGO e compilador C compatíveis.
-- Na CI: `go build ./...`, `go vet ./...`, `go test -timeout 5m ./...` e
-  `go test -race -timeout 5m ./...`. Os testes automatizados não precisam de WhatsApp,
-  licença, banco de produção ou credenciais reais.
-- `golangci-lint` é complementar, quando disponível; não instalar `@latest` ou
-  atualizar dependências incidentalmente. A base obrigatória da CI está acima.
-- Mudou contrato HTTP: atualize anotações e execute `make swagger`; não edite os
-  arquivos gerados manualmente. Mudou configuração: atualize `.env.example`.
-- Revise `git diff --check` e o diff final. Relate verificações executadas, resultados
-  e limitações; ferramenta ausente não significa teste aprovado.
-- Documentação isolada não exige testes Go: confira links, comandos e consistência.
-
-O Makefile pressupõe ferramentas de shell Unix. Em PowerShell, prefira os comandos
-Go equivalentes; para CI e dependências nativas, use o ambiente Linux configurado no
-workflow. Não execute E2E com envio real como parte de uma verificação unitária.
+- Use `gofmt -w` só nos arquivos Go alterados. Rode `go test` e `go vet` nos pacotes
+  afetados e consumidores. Para concorrência, também `go test -race` com CGO.
+  Cubra regressões. [Comandos e CI](COMMANDS.md#validação).
+- Se o contrato HTTP mudar, atualize anotações e rode `make swagger`. Não edite gerados.
+  Se a configuração mudar, ajuste `.env.example` da raiz. Documente incompatibilidades e migração.
+- Para documentação isolada, confira links, exemplos e consistência. Dispensa testes Go.
+- Revise o diff, novos arquivos e `git diff --check`. Informe verificações e limitações.

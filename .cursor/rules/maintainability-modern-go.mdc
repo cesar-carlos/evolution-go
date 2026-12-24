@@ -1,6 +1,6 @@
 ---
 description: Manutenção, anti-patterns, anti-god-class e Go moderno para código fácil de entender
-alwaysApply: true
+alwaysApply: false
 ---
 
 # Manutenção e código moderno

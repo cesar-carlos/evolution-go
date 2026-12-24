@@ -18,7 +18,7 @@ em privado** pelo e-mail [suporte@evofoundation.com.br](mailto:suporte@evofounda
 ## Preparar uma alteração
 
 1. Leia [AGENTS.md](../../../AGENTS.md) e consulte a [manutenção](../../fork/MAINTENANCE.md)
-   e o [inventário](../../fork/PATCHES.md). Confira a base e o escopo do patch.
+   e as fichas afetadas no [índice](../../fork/PATCHES.md). Confira a base e o escopo do patch.
 2. Prepare o [ambiente local](development-guide.md). Mantenha cada alteração
    focada e siga o padrão do domínio. Para uma correção, inclua o teste de regressão.
 3. Valide os pacotes afetados conforme as instruções do repositório. Formate

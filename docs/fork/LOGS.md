@@ -1,0 +1,36 @@
+# Tratamento dos logs antigos e das credenciais
+
+A correção de [F-008](patches/F-008.md) na 0.7.3-cesar.11 filtra mensagens antigas conhecidas na consulta
+administrativa. Os arquivos existentes, rotações, cópias externas e
+backups conservam os dados originais. Trate os tokens que apareceram em
+logs como expostos. Planeje a intervenção em janela aprovada.
+
+1. Restrinja o acesso aos arquivos, históricos de container, proxies,
+   coletores, exportações e backups. Identifique instâncias e períodos
+   afetados sem reproduzir tokens, QR, URLs de pareamento ou mensagens.
+   Preserve a evidência necessária conforme a política de retenção.
+2. Após instalar a correção, verifique com dados fictícios a gravação e
+   a consulta de logs. Revise a configuração dos proxies para ocultar
+   também os caminhos de cerimônia e parâmetros de autenticação.
+3. Inventarie consumidores de cada token, incluindo ERP, webhooks, integrações
+   e clientes WebSocket. Combine a substituição por instância, em canal
+   seguro, com invalidação de cache e atualização coordenada dos clientes.
+   Valide que o token antigo é recusado, o novo funciona e as sessões e
+   assinaturas permanecem corretas. Nunca exclua a sessão para rotacionar
+   uma credencial. Este guia não executa a rotação.
+4. Após autorização, sanitize ou descarte os registros afetados conforme
+   as obrigações de auditoria. Inclua arquivos compactados e réplicas.
+   Proteja o último backup validado e evite reativar tokens antigos numa
+   restauração. Registre apenas datas, escopo e resultados.
+
+## Diagnóstico de 401 no ERP
+
+Confira a [autenticação da rota](../wiki/conceitos-core/authentication.md).
+Uma listagem administrativa bem-sucedida não valida a chave de envio.
+Teste o token da instância com [uma consulta de status](../wiki/desenvolvimento/debugging.md#isolar-uma-instância)
+sem enviar mensagens. Confira também se o proxy encaminha `apikey`.
+
+O [middleware](../../pkg/middleware/auth_middleware.go) pode devolver 401
+antes de identificar a instância. Correlacione horário, rota e cadastro do
+cliente no ERP. IP compartilhado e coincidência de horário são indícios.
+O logout remoto do WhatsApp tratado em [F-021](patches/F-021.md) é outro caso.

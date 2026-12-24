@@ -61,7 +61,7 @@ externo, revise a [segurança da implantação](security.md).
 3. Em janela de manutenção, execute `docker compose up -d evolution-go`.
    Verifique a saúde, a licença e as sessões antes de retomar o tráfego.
 4. Para reverter, confira a compatibilidade do esquema. Voltar a imagem não desfaz
-   migrações. Siga o [procedimento de reversão](../../fork/MAINTENANCE.md#instalação-homologação-e-reversão).
+   migrações. Siga o [procedimento de reversão](../../fork/DEPLOY.md).
 
 Para uma parada planejada, use `docker compose stop -t 35`. O processo reserva
 até 30 segundos para o encerramento. `docker compose start` retoma os mesmos
