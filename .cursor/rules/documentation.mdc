@@ -1,66 +1,27 @@
 ---
-description: Fonte da verdade da documentação — wiki vs Swagger vs código; o que está desatualizado
-globs: docs/**/*, README.md, CHANGELOG.md, VERSION, .env.example, COMMANDS.md, AGENTS.md, .cursor/rules/*.mdc
+description: Alterar documentação, exemplos, referências de API e fichas do inventário
+globs: "docs/**/*.md, README.md, CHANGELOG.md, VERSION, .env.example, COMMANDS.md, AGENTS.md, .cursor/rules/*.mdc"
 alwaysApply: false
 ---
 
-# Documentação — fonte da verdade
+# Documentação por tarefa
 
-Para instruções de trabalho, `AGENTS.md` centraliza precedência e validação;
-as rules detalham os temas. A lista abaixo trata do comportamento implementado,
-não autoriza preservar bugs como se fossem contratos desejados.
+Parta do [índice de implementações](../../docs/fork/PATCHES.md) e do
+[guia do domínio](../../docs/wiki/README.md). Abra somente as seções afetadas.
+Registre a regra em um lugar e aponte para ela nos demais.
 
-Escopo/decisões de manutenção: [MAINTENANCE.md](../../docs/fork/MAINTENANCE.md).
-Histórico e necessidade de patches: [PATCHES.md](../../docs/fork/PATCHES.md).
-Atualize o inventário junto às mudanças e preserve entradas substituídas.
-A base oficial verificável está em `.github/upstream-base.json`; `VERSION`
-identifica a distribuição do fork, sem se passar por versão oficial.
+| Dúvida | Fonte a conferir |
+|---|---|
+| Método, acesso e payload | Registro em `pkg/routes`, middleware, handler e DTO. Confira anotações e [referência HTTP](../../docs/wiki/referencia/api-reference.md) |
+| Padrão de configuração | Leitura em `pkg/config`, `.env.example` raiz e substituições no Compose. Diferencie execução local e container |
+| Versão, dependência e base | `VERSION`, `go.mod` (inclusive `replace`) e `.github/upstream-base.json` |
+| Evidência | Ficha do ID, registro específico em `docs/fork/releases/` ou `deployments/`. Diferencie teste local, publicação, implantação e homologação |
+| Instruções | [AGENTS.md](../../AGENTS.md) para precedência e validação. Selecione as regras pelo escopo |
 
-## Prioridade (quando divergirem)
+Ao alterar API ou env, documente omissão, nulo, valores padrão, erros e migração
+quando aplicáveis. Atualize exemplos com dados fictícios. Confira métodos, links,
+âncoras e comandos sem executar chamadas reais.
 
-1. **Código** — `pkg/routes`, handlers, `go.mod`, `VERSION`
-2. **Swagger gerado** — `docs/docs.go`, `docs/swagger.json`, `docs/swagger.yaml` (`make swagger`)
-3. **Env** — `.env.example` **na raiz** (mais atual que `docker/examples/.env.example`)
-4. **Cursor rules** — `.cursor/rules/*` (disciplina local do fork)
-5. **Wiki / README** — narrativa; podem estar atrasados
-
-Não editar Swagger gerado à mão. Não inventar arquivos que a wiki/README linkam e não existem.
-
-## Mapa da wiki (`docs/wiki`)
-
-| Pasta | Uso |
-|-------|-----|
-| `fundamentos/` | intro, install, config, quickstart |
-| `conceitos-core/` | arquitetura, instâncias, auth, dual DB |
-| `guias-api/` | endpoints por domínio + `passkey-pairing.md` |
-| `recursos-avancados/` | eventos, mídia, QR, multi-device |
-| `deploy-producao/` | Docker, security |
-| `desenvolvimento/` | setup, contributing, debugging |
-| `referencia/` | API rápida, env, erros, FAQ |
-
-## Desatualizado (não repetir em código/PRs)
-
-| Onde | Problema | Usar em vez disso |
-|------|----------|-------------------|
-| Wiki / exemplos | Porta **4000** | `SERVER_PORT` (`.env.example` **8080**, compose default **8081**) |
-| Wiki README | Versão docs **1.0.0** | arquivo `VERSION` |
-| Wiki | Go “1.24+” | `go.mod` |
-| Wiki / contributing | `git.evoai.app`, `git.evochat.com` | `github.com/evolution-foundation/evolution-go` |
-| Wiki | `make build-local` | `make build` (ou `make check`) |
-| Wiki | `tools/passkey-helper` | `passkey-helper/` |
-| Wiki | links `api-webhooks.md`, `api-users.md`, `webhooks.md`… | arquivos reais (`api-user.md`, `events-system.md`, …) |
-| **README raiz** | links `CONTRIBUTING.md` / `SECURITY.md` **inexistentes** | wiki `desenvolvimento/contributing.md` + email segurança |
-| Swagger defs | ainda `EvolutionAPI` em nomes gerados | módulo real `evolution-foundation` (só regenerar via `make swagger`) |
-
-## Ao alterar API ou env
-
-- Anotações Swagger + `make swagger`
-- Novas vars → `.env.example` na raiz
-- Idealmente o guia em `docs/wiki/guias-api/` correspondente
-- Passkey/licença: `passkey-pairing.md` + comentários do `.env.example`
-- Corrigir wiki/README só no **escopo** da mudança (ou PR `docs:` separado) — ver `fork-community-scope`
-- Documentar alterações incompatíveis, defaults e semântica de campos omitidos/nulos.
-- Ao alterar instruções, revisar referências cruzadas e comandos reais. Não duplicar
-  a mesma política em vários arquivos; referenciar a fonte canônica.
-- Documentar símbolos exportados e contratos não triviais conforme `go-standards`;
-  comentários de API complementam Swagger e não se limitam ao motivo da implementação.
+Ao alterar o índice, siga [a política das fichas](../../docs/fork/MAINTENANCE.md#antes-de-alterar-código)
+e a [verificação documental](../../COMMANDS.md#índice-de-implementações).
+Preserve evidências anteriores com sua data, base e limitações.

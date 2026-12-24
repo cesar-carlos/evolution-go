@@ -60,4 +60,40 @@ Use `gofmt -w` apenas nos arquivos Go alterados. Tanto `make fmt` quanto
 `make check` formatam o projeto inteiro. Para documentação isolada, valide
 links e exemplos e revise `git diff --check` e `git diff`.
 
-Para publicar ou reverter uma versão do fork, siga o [guia de manutenção](docs/fork/MAINTENANCE.md).
+Em PowerShell, prefira os comandos Go diretos. Para dependências nativas e
+CGO, reproduza o ambiente Linux do workflow. A CI também verifica o módulo
+whatsmeow fixado, os testes Python de publicação e monitoramento e a interface
+no Chromium. Se disponível, use `golangci-lint` como complemento, sem instalar
+`@latest` ou alterar dependências incidentalmente.
+
+Para [publicar](docs/fork/PUBLISH.md) ou [implantar e reverter](docs/fork/DEPLOY.md),
+siga o procedimento correspondente.
+
+## Índice de implementações
+
+Para consultar uma ficha, use o termo da tarefa ou o ID. Exemplo com o webhook.
+
+```sh
+rg -i 'webhook' docs/fork/PATCHES.md
+```
+
+Sem ripgrep, use `git grep -i 'webhook' -- docs/fork/PATCHES.md`.
+A linha de links aponta para [F-033](docs/fork/patches/F-033.md), o
+producer, o teste e o guia. Se o ID já for conhecido, abra a ficha diretamente.
+
+Ao mudar o índice, confira se cada título `## F-NNN — Assunto` tem uma única
+ficha com o mesmo ID e título. Verifique links relativos em ambos os sentidos.
+Compare os títulos com a prévia de notas gerada a partir da raiz. O digest de
+zeros é fictício e serve apenas para esta conferência local.
+
+```sh
+python3 scripts/release/release.py notes --commit "$(git rev-parse HEAD)" --digest "sha256:$(printf '%064d' 0)" | grep '^- F-'
+```
+
+```powershell
+python scripts/release/release.py notes --commit (git rev-parse HEAD) --digest ("sha256:" + "0" * 64) | Select-String '^- F-'
+```
+
+O [workflow](.github/workflows/publish_docker_image.yml) usa checkout parcial
+para essa etapa. O gerador deve continuar lendo os títulos sem depender da
+pasta de fichas, da wiki ou do histórico.

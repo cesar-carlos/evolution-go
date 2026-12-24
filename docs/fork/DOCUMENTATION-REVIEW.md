@@ -1,5 +1,40 @@
 # Revisões da documentação
 
+## 2026-12-24 — contexto por implementação
+
+Revisão local de `fc1cd0f` na 0.7.3-cesar.11, base oficial 0.7.3.
+[AGENTS.md](../../AGENTS.md) orienta a seleção de contexto. O
+[índice](PATCHES.md) preserva os títulos usados pelo gerador de notas.
+Cada ID tem uma ficha em `patches/`. Auditorias e publicações ficam no
+[histórico](HISTORY.md). A política aponta para procedimentos independentes.
+
+### Volume de leitura
+
+Antes, a orientação para corrigir um bug exigia ler `MAINTENANCE.md` e
+`PATCHES.md` completos (91.914 bytes em UTF-8 com LF). Para reproduzir
+a comparação, some a política atual, as linhas da [busca](../../COMMANDS.md#índice-de-implementações)
+com `rg -i` e a ficha indicada.
+
+| Busca | Ficha | Redução aproximada |
+|---|---|---|
+| `webhook` | [F-033](patches/F-033.md) | 92% |
+| `minio` | [F-036](patches/F-036.md) | 93% |
+| `reconexão` | [F-020](patches/F-020.md) | 90% |
+
+A medida considera apenas esses documentos. O contexto real também depende
+da ferramenta, das regras selecionadas, do código, dos testes e dos consumidores.
+A sincronização da base continua exigindo a revisão de todos os itens ativos.
+
+### Verificações
+
+- Conferidos os 36 IDs, seus títulos e fichas, destinos locais e âncoras.
+- A prévia do gerador com digest fictício foi idêntica à anterior, inclusive
+  com apenas os arquivos do checkout parcial de notas. Os 16 testes locais
+  de `scripts/release` passaram.
+- O Cursor passou de cinco regras com `alwaysApply: true` para uma entrada
+  global. Conferência estática das regras, sem medir uma sessão do editor.
+  Sem mudanças no serviço, na CI ou na produção.
+
 ## 2026-12-19 — 0.7.3-cesar.8
 
 Revisão do código em `acb0cd7` sobre a base oficial 0.7.3. O [índice](../README.md)
@@ -30,8 +65,8 @@ continuam no [histórico da wiki](https://github.com/cesar-carlos/evolution-go/t
 
 - A revisão de `acb0cd7` identificou a falha de inicialização das enquetes
   com SQLite e a tentativa de liberar leitura pública no MinIO. As correções
-  locais e as regressões estão em [F-035](PATCHES.md#f-035--enquetes-e-inicialização-com-sqlite)
-  e [F-036](PATCHES.md#f-036--política-do-bucket-e-urls-assinadas-do-minio).
+  locais e as regressões estão em [F-035](patches/F-035.md)
+  e [F-036](patches/F-036.md).
 - A revisão não cobre campo a campo todas as respostas. As pendências de
   chat e `/group/myall` continuam indicadas nos guias. Faltam testes reais
   por cliente e confirmação de entrega aos consumidores externos.

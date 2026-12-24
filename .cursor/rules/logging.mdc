@@ -1,0 +1,16 @@
+---
+description: Logs, telemetria e proteção de credenciais
+globs: "pkg/logger/**/*.go, pkg/telemetry/**/*.go, pkg/whatsmeow/service/reconnect_log.go, pkg/whatsmeow/service/session_logs_test.go, pkg/instance/service/logs_test.go, cmd/evolution-go/access_log_test.go, pkg/config/users_db_log_test.go"
+alwaysApply: false
+---
+
+# Observabilidade
+
+- Logs por instância: `pkg/logger` · Telemetria: `pkg/telemetry` (sem PII).
+- `WADEBUG`, `LOGTYPE` conforme env.
+- Use a sanitização existente; não registrar tokens, passkeys, senhas, DSNs com
+  credenciais ou conteúdo de mensagens por padrão. Campos de correlação devem
+  permitir diagnóstico sem expor dados sensíveis.
+- Para exposição de credenciais, confira [F-008](../../docs/fork/patches/F-008.md).
+  Teste tanto a gravação quanto a leitura administrativa com dados fictícios.
+- Para quedas, use o [diagnóstico de reconexões](../../docs/fork/SESSIONS.md#diagnóstico-de-reconexões).

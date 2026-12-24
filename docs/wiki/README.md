@@ -30,6 +30,7 @@ abra a [referência da API](referencia/api-reference.md).
 
 ## Desenvolvimento e manutenção
 
+- [Instruções para agentes](../../AGENTS.md) · [Implementações, código e testes](../fork/PATCHES.md) · [Política do fork](../fork/MAINTENANCE.md)
 - [Preparar o ambiente](desenvolvimento/development-guide.md) · [Comandos](../../COMMANDS.md) · [Como contribuir](desenvolvimento/contributing.md)
 - [Índice do fork](../README.md) · [Versão do código](../../VERSION) · [Revisão e limites](../fork/DOCUMENTATION-REVIEW.md)
 

@@ -1,0 +1,20 @@
+---
+description: Variáveis de ambiente, configuração e imagens do fork
+globs: "pkg/config/**/*.go, docker-compose*.yml, Dockerfile, .env.example"
+alwaysApply: false
+---
+
+# Config / env
+
+- Ler via `pkg/config` — não espalhar `os.Getenv` em handlers.
+- **Fonte de env**: `.env.example` na raiz (inclui `PASSKEY_PUBLIC_URL`, `EVOLUTION_OPERATOR_EMAIL`, `PROXY_PROTOCOL`).
+- Nunca commitar `.env` real.
+
+## Docker
+
+- Para tags e imagens, consulte [publicação](../../docs/fork/PUBLISH.md).
+  Para atualizar ou reverter servidores, consulte [implantação](../../docs/fork/DEPLOY.md).
+  Preserve a distribuição do fork ao adaptar Dockerfiles de outros PRs.
+- Compose local: app + Postgres; health `/server/ok`; porta `${SERVER_PORT:-8081}` no compose do repo.
+- Manter compatível com vars do `.env.example` raiz.
+- Guia narrativo: `docs/wiki/deploy-producao/docker-deployment.md`.

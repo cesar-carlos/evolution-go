@@ -1,0 +1,13 @@
+---
+description: Armazenamento de mídia e política de bucket MinIO
+globs: "pkg/storage/**/*.go, pkg/whatsmeow/service/media_storage_test.go"
+alwaysApply: false
+---
+
+# Mídia e MinIO
+
+- Interfaces em `pkg/storage/interfaces`; MinIO em `pkg/storage/minio`.
+- Preserve a política do bucket e mantenha URLs assinadas fora dos logs. Veja [F-036](../../docs/fork/patches/F-036.md).
+- Credenciais só via env (`MINIO_*`). O [guia de mídia](../../docs/wiki/recursos-avancados/media-storage.md) descreve a revisão de acesso.
+- Limite tamanho e tempo de downloads/uploads; feche streams e remova temporários
+  nos caminhos de sucesso, erro e cancelamento. Não exponha dados de outra instância.

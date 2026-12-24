@@ -1,6 +1,6 @@
 ---
 description: SOLID, Clean Code, design patterns e combate a god classes no layout do projeto
-alwaysApply: true
+alwaysApply: false
 ---
 
 # SOLID, Clean Code e Design Patterns

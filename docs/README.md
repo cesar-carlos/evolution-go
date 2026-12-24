@@ -5,6 +5,16 @@ A versão do código está em [VERSION](../VERSION); a versão instalada em um
 servidor depende da implantação. Uma release publicada não comprova atualização
 de produção nem homologação de todos os recursos.
 
+## Ajustar uma implementação
+
+Comece por [AGENTS.md](../AGENTS.md) e busque o termo no
+[índice de implementações](fork/PATCHES.md). A ficha de cada correção reúne
+a decisão, os limites e a condição de retirada. O índice aponta para o código,
+uma verificação e o guia relacionado. Para um ajuste no timeout do webhook,
+por exemplo, consulte [F-033](fork/patches/F-033.md) e
+[entrega HTTP](fork/WEBHOOK-DELIVERY.md). Consulte o histórico apenas se
+precisar reconstituir a publicação ou comparar bases.
+
 ## Escolha pelo objetivo
 
 | Objetivo | Documento |
@@ -19,8 +29,10 @@ de produção nem homologação de todos os recursos.
 | Configurar eventos e consumidores | [Sistema de eventos](wiki/recursos-avancados/events-system.md), [webhook](fork/WEBHOOK-DELIVERY.md) e [NATS](fork/NATS-DELIVERY.md) |
 | Usar a interface de atendimento | [Sender](fork/SENDER.md) |
 | Parear contas que exigem passkey | [Passkey](wiki/guias-api/passkey-pairing.md) |
-| Manter ou atualizar o fork | [Manutenção](fork/MAINTENANCE.md), [patches](fork/PATCHES.md) e [migração 0.7.3](fork/UPGRADE-0.7.3.md) |
-| Conferir releases e evidências | [Registros de releases](fork/releases/) e [histórico de implantação](fork/deployments/) |
+| Investigar quedas ou 401 | [Reconexões](fork/SESSIONS.md#diagnóstico-de-reconexões), [credenciais e 401 no ERP](fork/LOGS.md#diagnóstico-de-401-no-erp) |
+| Manter ou atualizar o fork | [Política](fork/MAINTENANCE.md), [sincronização](fork/UPSTREAM.md) e [migração 0.7.3](fork/UPGRADE-0.7.3.md) |
+| Publicar, implantar ou reverter | [Release e GHCR](fork/PUBLISH.md) e [backup, homologação e reversão](fork/DEPLOY.md) |
+| Conferir releases e evidências | [Histórico por versão](fork/HISTORY.md), [registros de releases](fork/releases/) e [histórico de implantação](fork/deployments/) |
 | Conhecer lacunas documentais | [Revisão e melhorias](fork/DOCUMENTATION-REVIEW.md) |
 
 ## Configuração e fontes de verdade

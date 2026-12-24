@@ -33,8 +33,10 @@ curl -i "$BASE_URL/instance/status" -H "apikey: $INSTANCE_TOKEN"
 ```
 
 - Em 401, confirme o token e o encaminhamento do header `apikey` pelo proxy.
+  Veja [como distinguir erros de credencial e logout](../../fork/LOGS.md#diagnóstico-de-401-no-erp).
 - Com `Connected` ou `LoggedIn` falso, identifique se houve parada, logout ou
   [expiração do pareamento](../recursos-avancados/qrcode-connection.md).
+  Para quedas repetidas, compare os [ciclos de reconexão](../../fork/SESSIONS.md#diagnóstico-de-reconexões).
 - Em 429, respeite `Retry-After`. Para outros retornos, consulte [erros HTTP](../referencia/error-codes.md).
 - Para eventos ausentes, confira `subscribe`, habilitação do canal e recebimento
   no consumidor. Veja [eventos](../recursos-avancados/events-system.md).

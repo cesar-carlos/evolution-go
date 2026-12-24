@@ -1,6 +1,6 @@
 ---
 description: Convenções Gin, auth apikey, rotas, respostas HTTP e Swagger/swaggo
-globs: pkg/**/handler/**/*.go, pkg/routes/**/*.go, pkg/middleware/**/*.go, docs/**/*
+globs: pkg/**/handler/**/*.go, pkg/routes/**/*.go, pkg/middleware/**/*.go
 alwaysApply: false
 ---
 
@@ -59,7 +59,7 @@ func (c *chatHandler) ChatPin(ctx *gin.Context) {
 
 - Registrar em `pkg/routes`; middleware em `pkg/middleware`.
 - Agrupar por domínio: `/instance`, `/send`, `/message`, `/chat`, `/group`, `/license`, …
-- Fonte de rotas reais: **código + Swagger**, não inventar paths da wiki desatualizada (ex.: `/message/downloadmedia` vs nomes antigos).
+- Confira middleware e método no registro de rotas e o contrato no handler.
 
 ## Swagger
 
