@@ -387,7 +387,10 @@ func (w whatsmeowService) runClient(run *sessionRun) {
 	}
 	// Disconnected carries no status. Keep native stream/socket evidence
 	// attributable to the instance without guessing a cause from timing.
-	clientLog := waLog.Stdout("Client/"+cd.Instance.Id, minLevel, true)
+	clientLog := clientStatusLogger{
+		Logger: waLog.Stdout("Client/"+cd.Instance.Id, minLevel, true),
+		debug:  w.loggerWrapper.GetLogger(cd.Instance.Id).LogDebug,
+	}
 	client := whatsmeow.NewClient(deviceStore, clientLog)
 
 	if !run.current() {
@@ -885,9 +888,9 @@ func (mycli *MyClient) handleEvent(rawEvt interface{}) {
 		if len(mycli.WAClient.Store.PushName) > 0 && evt.Name == appstate.WAPatchCriticalBlock {
 			err := mycli.WAClient.SendPresence(mycli.runtimeContext(), types.PresenceUnavailable)
 			if err != nil {
-				mycli.loggerWrapper.GetLogger(mycli.userID).LogWarn("[%s] Failed to send unavailable presence %v", mycli.userID, err)
+				mycli.loggerWrapper.GetLogger(mycli.userID).LogWarn("[%s] Failed to send unavailable presence %T", mycli.userID, err)
 			} else {
-				mycli.loggerWrapper.GetLogger(mycli.userID).LogWarn("[%s] Marked self as unavailable", mycli.userID)
+				mycli.loggerWrapper.GetLogger(mycli.userID).LogDebug("[%s] Marked self as unavailable", mycli.userID)
 			}
 		}
 	case *events.Connected, *events.PushNameSetting:
@@ -965,7 +968,7 @@ func (mycli *MyClient) handleEvent(rawEvt interface{}) {
 			} else {
 				err = mycli.WAClient.SendPresence(mycli.runtimeContext(), types.PresenceUnavailable)
 				if err != nil {
-					mycli.loggerWrapper.GetLogger(mycli.userID).LogWarn("[%s] Failed to send unavailable presence %v", mycli.userID, err)
+					mycli.loggerWrapper.GetLogger(mycli.userID).LogWarn("[%s] Failed to send unavailable presence %T", mycli.userID, err)
 				} else {
 					mycli.loggerWrapper.GetLogger(mycli.userID).LogInfo("[%s] Marked self as unavailable (alwaysOnline=false)", mycli.userID)
 				}
@@ -1825,7 +1828,6 @@ func (mycli *MyClient) handleEvent(rawEvt interface{}) {
 
 		mycli.loggerWrapper.GetLogger(mycli.userID).LogInfo("[%s] History sync event received %+v", mycli.userID, evt.Data.SyncType)
 	case *events.AppState:
-		mycli.loggerWrapper.GetLogger(mycli.userID).LogInfo("[%s] App state event received %+v", mycli.userID, evt)
 	case *events.LoggedOut:
 		doWebhook = true
 		postMap["event"] = "LoggedOut"
@@ -1889,7 +1891,6 @@ func (mycli *MyClient) handleEvent(rawEvt interface{}) {
 	case *events.ChatPresence:
 		doWebhook = true
 		postMap["event"] = "ChatPresence"
-		mycli.loggerWrapper.GetLogger(mycli.userID).LogInfo("[%s] Chat presence received %+v", mycli.userID, evt)
 	case *events.CallOffer:
 		doWebhook = true
 		postMap["event"] = "CallOffer"
@@ -1918,24 +1919,18 @@ func (mycli *MyClient) handleEvent(rawEvt interface{}) {
 			}
 			return
 		}
-
-		mycli.loggerWrapper.GetLogger(mycli.userID).LogInfo("[%s] Got call offer %+v", mycli.userID, evt)
 	case *events.CallAccept:
 		doWebhook = true
 		postMap["event"] = "CallAccept"
-		mycli.loggerWrapper.GetLogger(mycli.userID).LogInfo("[%s] Got call accept %+v", mycli.userID, evt)
 	case *events.CallTerminate:
 		doWebhook = true
 		postMap["event"] = "CallTerminate"
-		mycli.loggerWrapper.GetLogger(mycli.userID).LogInfo("[%s] Got call terminate %+v", mycli.userID, evt)
 	case *events.CallOfferNotice:
 		doWebhook = true
 		postMap["event"] = "CallOfferNotice"
-		mycli.loggerWrapper.GetLogger(mycli.userID).LogInfo("[%s] Got call offer notice %+v", mycli.userID, evt)
 	case *events.CallRelayLatency:
 		doWebhook = true
 		postMap["event"] = "CallRelayLatency"
-		mycli.loggerWrapper.GetLogger(mycli.userID).LogInfo("[%s] Got call relay latency %+v", mycli.userID, evt)
 	case *events.OfflineSyncCompleted:
 		doWebhook = true
 		postMap["event"] = "OfflineSyncCompleted"
@@ -1981,13 +1976,9 @@ func (mycli *MyClient) handleEvent(rawEvt interface{}) {
 	case *events.LabelAssociationChat:
 		doWebhook = true
 		postMap["event"] = "LabelAssociationChat"
-
-		mycli.loggerWrapper.GetLogger(mycli.userID).LogInfo("[%s] Label association chat received %+v", mycli.userID, evt)
 	case *events.LabelAssociationMessage:
 		doWebhook = true
 		postMap["event"] = "LabelAssociationMessage"
-
-		mycli.loggerWrapper.GetLogger(mycli.userID).LogInfo("[%s] Label association message received %+v", mycli.userID, evt)
 	case *events.Contact:
 		doWebhook = true
 		postMap["event"] = "Contact"
@@ -2016,7 +2007,7 @@ func (mycli *MyClient) handleEvent(rawEvt interface{}) {
 		postMap["event"] = "NewsletterLeave"
 	case *events.UndecryptableMessage:
 		if evt.UnavailableType == "view_once" {
-			mycli.loggerWrapper.GetLogger(mycli.userID).LogWarn("[%s] Undecryptable message received view_once: %s", mycli.userID, evt.Info.ID)
+			mycli.loggerWrapper.GetLogger(mycli.userID).LogWarn("[%s] Undecryptable message received view_once", mycli.userID)
 
 			doWebhook = true
 			postMap["event"] = "Message"
@@ -2026,11 +2017,9 @@ func (mycli *MyClient) handleEvent(rawEvt interface{}) {
 			// Keep the legacy trigger, but never dial outside the session gate.
 			mycli.requestReconnect()
 			return
-		} else {
-			mycli.loggerWrapper.GetLogger(mycli.userID).LogWarn("[%s] ID is not 66 or 67 or view_once, skipping", mycli.userID)
 		}
 	default:
-		mycli.loggerWrapper.GetLogger(mycli.userID).LogWarn("[%s] Unhandled event %s: %+v", mycli.userID, fmt.Sprintf("%T", evt), evt)
+		mycli.logWebhookSkip(rawEvt)
 		return
 	}
 
@@ -2066,7 +2055,7 @@ func (mycli *MyClient) handleEvent(rawEvt interface{}) {
 			mycli.async(func() { mycli.service.SendToGlobalQueues(postMap["event"].(string), values, mycli.userID) })
 		}
 	} else {
-		mycli.loggerWrapper.GetLogger(mycli.userID).LogWarn("[%s] ===== WEBHOOK SKIPPED ===== doWebhook=false", mycli.userID)
+		mycli.logWebhookSkip(rawEvt)
 	}
 }
 
