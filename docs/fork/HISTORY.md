@@ -348,3 +348,9 @@ e a consulta por implementação. Permanecem iguais os contratos públicos,
 as dependências, os bancos e o formato de sessão da versão anterior.
 Para reversão, consulte o [digest anterior](releases/v0.7.3-cesar.11.json)
 e o [procedimento de implantação](DEPLOY.md).
+
+A [CI da versão](https://github.com/cesar-carlos/evolution-go/actions/runs/51631690235)
+e a [publicação](https://github.com/cesar-carlos/evolution-go/actions/runs/51632039200)
+passaram. O [registro da release](releases/v0.7.3-cesar.12.json) documenta o
+download anônimo por digest nas duas arquiteturas, a identidade da imagem e
+as notas verificadas. Os testes de publicação não iniciaram sessões reais.
