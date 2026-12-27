@@ -354,3 +354,17 @@ e a [publicação](https://github.com/cesar-carlos/evolution-go/actions/runs/516
 passaram. O [registro da release](releases/v0.7.3-cesar.12.json) documenta o
 download anônimo por digest nas duas arquiteturas, a identidade da imagem e
 as notas verificadas. Os testes de publicação não iniciaram sessões reais.
+
+## Release 0.7.3-cesar.13
+
+O commit [9d64aa0](https://github.com/cesar-carlos/evolution-go/commit/9d64aa095431a30e71eaa5de6a4ae608f0287cf5)
+preserva a animação das figurinhas WebP e compara o tamanho declarado com o
+download antes de converter as imagens estáticas para PNG ([F-038](patches/F-038.md)).
+Atualizações internas de nome comercial passam a aparecer em DEBUG.
+Falhas de conversão continuam gerando avisos ([F-037](patches/F-037.md)).
+
+O Compose verifica o banco configurado no PostgreSQL desde `4565c10`.
+O modelo de ambiente adota `GIN_MODE=release` ([F-009](patches/F-009.md)).
+Os contratos públicos, as dependências, o esquema de banco e o formato das
+sessões permanecem iguais aos da [versão anterior](releases/v0.7.3-cesar.12.json).
+Para atualizar ou reverter uma instalação, siga o [guia de implantação](DEPLOY.md).
