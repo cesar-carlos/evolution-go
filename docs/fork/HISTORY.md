@@ -487,3 +487,11 @@ passou na [CI com duas versões do Go](https://github.com/cesar-carlos/whatsmeow
 O reenvio depende da disponibilidade de uma cópia. Não há migração de banco
 nem mudança na API HTTP. Para reverter, consulte o [registro da versão
 anterior](releases/v0.7.3-cesar.18.json) e o [guia de implantação](DEPLOY.md).
+
+A [CI da versão integrada](https://github.com/cesar-carlos/evolution-go/actions/runs/52139555564)
+e a [publicação da imagem](https://github.com/cesar-carlos/evolution-go/actions/runs/52140079649)
+passaram. O [registro da release](releases/v0.7.3-cesar.19.json) também está
+disponível no [GitHub](https://github.com/cesar-carlos/evolution-go/releases/tag/v0.7.3-cesar.19).
+Verificamos o download anônimo pelo digest nas duas arquiteturas Linux
+e a revisão do WhatsMeow no binário AMD64. O teste de recuperação usou
+dispositivos simulados e um transporte local.
