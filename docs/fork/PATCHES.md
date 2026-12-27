@@ -167,6 +167,10 @@ e o [guia do domínio](../wiki/README.md).
 
 [WEBHOOK SKIPPED, AppState e UserAbout](patches/F-037.md) · [event_diagnostics.go](../../pkg/whatsmeow/service/event_diagnostics.go) · [event_diagnostics_test.go](../../pkg/whatsmeow/service/event_diagnostics_test.go) · [Guia](LOGS.md#eventos-sem-webhook)
 
+## F-038 — Tamanho original e animação das figurinhas WebP
+
+[Figurinhas e diagnóstico de mídia](patches/F-038.md) · [sticker_media.go](../../pkg/whatsmeow/service/sticker_media.go) · [sticker_media_test.go](../../pkg/whatsmeow/service/sticker_media_test.go)
+
 ## Histórico por etapa
 
 ### [Cobertura da auditoria dos 31 commits](HISTORY.md#cobertura-da-auditoria-dos-31-commits)

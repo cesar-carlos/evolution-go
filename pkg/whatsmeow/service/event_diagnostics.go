@@ -16,13 +16,14 @@ type skipDiagnostic struct {
 }
 
 var (
-	appStateSkip  = skipDiagnostic{reason: "internal_state", expected: true}
-	syncSkip      = skipDiagnostic{reason: "sync_complete", expected: true}
-	identitySkip  = skipDiagnostic{reason: "internal_identity", expected: true}
-	connectedSkip = skipDiagnostic{reason: "missing_push_name", expected: true}
-	pushNameSkip  = skipDiagnostic{reason: "missing_push_name", expected: true}
-	decryptSkip   = skipDiagnostic{reason: "undecryptable"}
-	unhandledSkip = skipDiagnostic{reason: "unhandled"}
+	appStateSkip     = skipDiagnostic{reason: "internal_state", expected: true}
+	syncSkip         = skipDiagnostic{reason: "sync_complete", expected: true}
+	identitySkip     = skipDiagnostic{reason: "internal_identity", expected: true}
+	businessNameSkip = skipDiagnostic{reason: "internal_business_name", expected: true}
+	connectedSkip    = skipDiagnostic{reason: "missing_push_name", expected: true}
+	pushNameSkip     = skipDiagnostic{reason: "missing_push_name", expected: true}
+	decryptSkip      = skipDiagnostic{reason: "undecryptable"}
+	unhandledSkip    = skipDiagnostic{reason: "unhandled"}
 )
 
 func webhookSkip(event any) *skipDiagnostic {
@@ -33,6 +34,8 @@ func webhookSkip(event any) *skipDiagnostic {
 		return &syncSkip
 	case *events.IdentityChange:
 		return &identitySkip
+	case *events.BusinessName:
+		return &businessNameSkip
 	case *events.Connected:
 		return &connectedSkip
 	case *events.PushNameSetting:

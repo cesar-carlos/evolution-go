@@ -11,6 +11,7 @@ em minúsculas para as opções booleanas.
 | Variável | Comportamento |
 |---|---|
 | `SERVER_PORT` | Defina explicitamente no binário. O modelo usa 8080. O Compose usa 8081 se vazia ou ausente |
+| `GIN_MODE` | Use `release` em produção. O Compose lê o valor do arquivo `.env`. Para o binário nativo, exporte a variável antes de iniciar o processo. |
 | `GLOBAL_API_KEY` | Obrigatória. Chave administrativa, diferente do token de cada instância |
 | `POSTGRES_USERS_DB` | URL ou DSN do PostgreSQL da aplicação. No Compose aponta para `evogo_users` |
 | `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | Na ausência de `POSTGRES_USERS_DB`, o binário exige os cinco valores |

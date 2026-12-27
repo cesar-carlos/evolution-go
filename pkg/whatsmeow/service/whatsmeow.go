@@ -1,13 +1,11 @@
 package whatsmeow_service
 
 import (
-	"bytes"
 	"context"
 	"database/sql"
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
-	"image/png"
 	"io"
 	"math/rand"
 	"net/http"
@@ -18,7 +16,6 @@ import (
 	"sync"
 	"time"
 
-	"golang.org/x/image/webp"
 	"google.golang.org/protobuf/proto"
 
 	"github.com/patrickmn/go-cache"
@@ -1480,6 +1477,7 @@ func (mycli *MyClient) handleEvent(rawEvt interface{}) {
 				var extension string
 				var mimeType string
 				var mediaSize int64
+				var isSticker bool
 
 				// Create context with timeout for large files
 				downloadCtx, cancel := context.WithTimeout(mycli.runtimeContext(), 5*time.Minute)
@@ -1523,31 +1521,8 @@ func (mycli *MyClient) handleEvent(rawEvt interface{}) {
 				} else if sticker != nil {
 					mycli.loggerWrapper.GetLogger(mycli.userID).LogInfo("[%s] Downloading sticker - ID: %s", mycli.userID, evt.Info.ID)
 					data, err = mycli.WAClient.Download(downloadCtx, sticker)
-					extension = ".png"
-					mimeType = "image/png"
-					if sticker.FileLength != nil {
-						mediaSize = int64(*sticker.FileLength)
-					}
-
-					if err == nil {
-						webpReader := bytes.NewReader(data)
-						img, decErr := webp.Decode(webpReader)
-						if decErr != nil {
-							mycli.loggerWrapper.GetLogger(mycli.userID).LogWarn("[%s] Failed to decode webp sticker, keeping raw webp: %v", mycli.userID, decErr)
-							extension = ".webp"
-							mimeType = "image/webp"
-						} else {
-							var pngBuffer bytes.Buffer
-							if encErr := png.Encode(&pngBuffer, img); encErr != nil {
-								mycli.loggerWrapper.GetLogger(mycli.userID).LogWarn("[%s] Failed to encode png from sticker, keeping raw webp: %v", mycli.userID, encErr)
-								extension = ".webp"
-								mimeType = "image/webp"
-							} else {
-								data = pngBuffer.Bytes()
-							}
-						}
-					}
-					// Handle associated child media messages
+					isSticker = true
+					mediaSize = int64(sticker.GetFileLength())
 				} else if associatedImg != nil {
 					data, err = mycli.WAClient.Download(mycli.runtimeContext(), associatedImg)
 					extension = ".jpg"
@@ -1569,29 +1544,9 @@ func (mycli *MyClient) handleEvent(rawEvt interface{}) {
 					mimeType = "video/mp4"
 					mycli.loggerWrapper.GetLogger(mycli.userID).LogInfo("[%s] Processing associated child video message", mycli.userID)
 				} else if associatedSticker != nil {
-					data, err = mycli.WAClient.Download(mycli.runtimeContext(), associatedSticker)
-					extension = ".png"
-					mimeType = "image/png"
-					mycli.loggerWrapper.GetLogger(mycli.userID).LogInfo("[%s] Processing associated child sticker message", mycli.userID)
-
-					if err == nil {
-						webpReader := bytes.NewReader(data)
-						img, decErr := webp.Decode(webpReader)
-						if decErr != nil {
-							mycli.loggerWrapper.GetLogger(mycli.userID).LogWarn("[%s] Failed to decode webp sticker, keeping raw webp: %v", mycli.userID, decErr)
-							extension = ".webp"
-							mimeType = "image/webp"
-						} else {
-							var pngBuffer bytes.Buffer
-							if encErr := png.Encode(&pngBuffer, img); encErr != nil {
-								mycli.loggerWrapper.GetLogger(mycli.userID).LogWarn("[%s] Failed to encode png from associated sticker, keeping raw webp: %v", mycli.userID, encErr)
-								extension = ".webp"
-								mimeType = "image/webp"
-							} else {
-								data = pngBuffer.Bytes()
-							}
-						}
-					}
+					data, err = mycli.WAClient.Download(downloadCtx, associatedSticker)
+					isSticker = true
+					mediaSize = int64(associatedSticker.GetFileLength())
 				}
 
 				downloadDuration := time.Since(downloadStart)
@@ -1610,15 +1565,12 @@ func (mycli *MyClient) handleEvent(rawEvt interface{}) {
 					actualSize := len(data)
 					mycli.loggerWrapper.GetLogger(mycli.userID).LogInfo("[%s] Media download successful - ID: %s, Expected: %d bytes, Actual: %d bytes, Duration: %v", mycli.userID, evt.Info.ID, mediaSize, actualSize, downloadDuration)
 
-					// Check for size mismatch
-					if mediaSize > 0 && int64(actualSize) != mediaSize {
-						mycli.loggerWrapper.GetLogger(mycli.userID).LogWarn("[%s] Size mismatch detected - ID: %s, Expected: %d, Got: %d", mycli.userID, evt.Info.ID, mediaSize, actualSize)
-					}
-
 					// Log large file processing
 					if actualSize > 13*1024*1024 { // 13MB
 						mycli.loggerWrapper.GetLogger(mycli.userID).LogInfo("[%s] Processing large file (>13MB) - ID: %s, Size: %d bytes", mycli.userID, evt.Info.ID, actualSize)
 					}
+
+					data, extension, mimeType = mycli.prepareDownloadedMedia(data, mediaSize, isSticker, extension, mimeType)
 				}
 
 				messageMap, ok := dataMap["Message"].(map[string]interface{})

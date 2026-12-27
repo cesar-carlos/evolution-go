@@ -24,6 +24,7 @@ func TestWebhookSkipDiagnostics(t *testing.T) {
 		{&events.AppState{Index: []string{"fake-private"}}, "DEBUG", "AppState reason=internal_state"},
 		{&events.AppStateSyncComplete{}, "DEBUG", "AppStateSyncComplete reason=sync_complete"},
 		{&events.IdentityChange{}, "DEBUG", "IdentityChange reason=internal_identity"},
+		{&events.BusinessName{NewBusinessName: "fake-private"}, "DEBUG", "BusinessName reason=internal_business_name"},
 		{&events.UndecryptableMessage{Info: types.MessageInfo{ID: "fake-private"}}, "WARN", "UndecryptableMessage reason=undecryptable"},
 		{&events.OfflineSyncPreview{}, "WARN", "OfflineSyncPreview reason=unhandled"},
 		{struct{ Value string }{"fake-private"}, "WARN", "unknown reason=unhandled"},

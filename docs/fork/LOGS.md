@@ -45,6 +45,7 @@ do destino nem inclui todos os filtros que retornam antes dessa decisão.
 |---|---|---|
 | DEBUG | AppState / AppStateSyncComplete | internal_state / sync_complete |
 | DEBUG | IdentityChange | internal_identity |
+| DEBUG | BusinessName | internal_business_name |
 | DEBUG | Connected / PushNameSetting | missing_push_name |
 | WARN | UndecryptableMessage fora dos caminhos de reconexão e view_once | undecryptable |
 | WARN | Tipo sem tratamento | unhandled |
