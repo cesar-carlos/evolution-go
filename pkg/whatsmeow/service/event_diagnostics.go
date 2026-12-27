@@ -1,9 +1,12 @@
 package whatsmeow_service
 
 import (
+	"errors"
 	"reflect"
+	"strings"
 	"sync/atomic"
 
+	"go.mau.fi/libsignal/signalerror"
 	"go.mau.fi/whatsmeow/types"
 	"go.mau.fi/whatsmeow/types/events"
 	waLog "go.mau.fi/whatsmeow/util/log"
@@ -17,15 +20,16 @@ type skipDiagnostic struct {
 }
 
 var (
-	appStateSkip     = skipDiagnostic{reason: "internal_state", expected: true}
-	syncSkip         = skipDiagnostic{reason: "sync_complete", expected: true}
-	identitySkip     = skipDiagnostic{reason: "internal_identity", expected: true}
-	businessNameSkip = skipDiagnostic{reason: "internal_business_name", expected: true}
-	statusSkip       = skipDiagnostic{reason: "personal_status", expected: true}
-	connectedSkip    = skipDiagnostic{reason: "missing_push_name", expected: true}
-	pushNameSkip     = skipDiagnostic{reason: "missing_push_name", expected: true}
-	decryptSkip      = skipDiagnostic{reason: "undecryptable"}
-	unhandledSkip    = skipDiagnostic{reason: "unhandled"}
+	appStateSkip       = skipDiagnostic{reason: "internal_state", expected: true}
+	syncSkip           = skipDiagnostic{reason: "sync_complete", expected: true}
+	offlinePreviewSkip = skipDiagnostic{reason: "offline_sync_preview", expected: true}
+	identitySkip       = skipDiagnostic{reason: "internal_identity", expected: true}
+	businessNameSkip   = skipDiagnostic{reason: "internal_business_name", expected: true}
+	statusSkip         = skipDiagnostic{reason: "personal_status", expected: true}
+	connectedSkip      = skipDiagnostic{reason: "missing_push_name", expected: true}
+	pushNameSkip       = skipDiagnostic{reason: "missing_push_name", expected: true}
+	decryptSkip        = skipDiagnostic{reason: "undecryptable"}
+	unhandledSkip      = skipDiagnostic{reason: "unhandled"}
 )
 
 // WhatsMeow now delivers encrypted status stanzas through the message handler.
@@ -53,6 +57,8 @@ func webhookSkip(event any) *skipDiagnostic {
 		return &appStateSkip
 	case *events.AppStateSyncComplete:
 		return &syncSkip
+	case *events.OfflineSyncPreview:
+		return &offlinePreviewSkip
 	case *events.IdentityChange:
 		return &identitySkip
 	case *events.BusinessName:
@@ -85,15 +91,39 @@ func (m *MyClient) logWebhookSkip(event any) {
 
 const statusContentWarning = "Set status notification has unexpected content (%T)"
 
-// Only the root client emits this warning. Subloggers retain native behavior.
+// Subloggers retain native behavior.
 type clientStatusLogger struct {
 	waLog.Logger
 	debug func(string, ...any)
 }
 
 var nilStatusTotal atomic.Uint64
+var missingStatusKeyTotal atomic.Uint64
+
+// WhatsMeow logs before dispatching UndecryptableMessage. Match the pinned
+// MessageSource.SourceString destination and the wrapped error, never its text.
+func missingPersonalStatusKey(format string, args []any) bool {
+	if format != "Error decrypting message %s from %s: %v" || len(args) != 3 {
+		return false
+	}
+	_, hasID := args[0].(types.MessageID)
+	source, ok := args[1].(string)
+	if !hasID || !ok {
+		return false
+	}
+	sender, chat, found := strings.Cut(source, " in ")
+	if !found || sender == "" || chat != types.StatusBroadcastJID.String() {
+		return false
+	}
+	err, ok := args[2].(error)
+	return ok && (errors.Is(err, signalerror.ErrNoSenderKeyForUser) || errors.Is(err, signalerror.ErrNoSenderKeyStateForID))
+}
 
 func (l clientStatusLogger) Warnf(format string, args ...any) {
+	if missingPersonalStatusKey(format, args) {
+		l.debug("Personal status unavailable reason=missing_sender_key process_total=%d", missingStatusKeyTotal.Add(1))
+		return
+	}
 	if format == statusContentWarning && len(args) == 1 && args[0] == nil {
 		l.debug("UserAbout ignored reason=nil_content process_total=%d", nilStatusTotal.Add(1))
 		return

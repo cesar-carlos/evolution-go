@@ -2,13 +2,16 @@ package whatsmeow_service
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
 
+	"go.mau.fi/libsignal/signalerror"
 	"go.mau.fi/whatsmeow"
 	"go.mau.fi/whatsmeow/proto/waE2E"
 	"go.mau.fi/whatsmeow/store"
@@ -52,7 +55,7 @@ func TestWebhookSkipDiagnostics(t *testing.T) {
 		{&events.Message{Info: types.MessageInfo{StanzaTag: "status", ID: "fake-private"}}, "DEBUG", "Message reason=personal_status"},
 		{&events.UndecryptableMessage{Info: types.MessageInfo{StanzaTag: "status", ID: "66fake-private"}, UnavailableType: "view_once"}, "DEBUG", "UndecryptableMessage reason=personal_status"},
 		{&events.UndecryptableMessage{Info: types.MessageInfo{ID: "fake-private"}}, "WARN", "UndecryptableMessage reason=undecryptable"},
-		{&events.OfflineSyncPreview{}, "WARN", "OfflineSyncPreview reason=unhandled"},
+		{&events.OfflineSyncPreview{Total: 12345, Messages: 12345}, "DEBUG", "OfflineSyncPreview reason=offline_sync_preview"},
 		{struct{ Value string }{"fake-private"}, "WARN", "unknown reason=unhandled"},
 	} {
 		t.Run(tc.detail, func(t *testing.T) {
@@ -69,7 +72,7 @@ func TestWebhookSkipDiagnostics(t *testing.T) {
 				t.Fatal(err)
 			}
 			var entry struct{ Level, Message string }
-			if json.Unmarshal(b, &entry) != nil || entry.Level != tc.level || !strings.Contains(entry.Message, fmt.Sprintf("WEBHOOK SKIPPED event=%s process_total=%d", tc.detail, before+1)) || strings.Contains(string(b), "fake-private") {
+			if json.Unmarshal(b, &entry) != nil || entry.Level != tc.level || !strings.HasSuffix(entry.Message, fmt.Sprintf("WEBHOOK SKIPPED event=%s process_total=%d", tc.detail, before+1)) || strings.Contains(string(b), "fake-private") {
 				t.Fatal("unsafe or incorrect skip diagnostic")
 			}
 		})
@@ -100,6 +103,80 @@ func TestStatusLoggerOnlyDowngradesExactNil(t *testing.T) {
 	l.Warnf("other %T", nil)
 	if len(debug) != 1 || !strings.HasPrefix(debug[0], "UserAbout ignored reason=nil_content process_total=") || len(r.warnings) != 6 || r.warnings[0] != fmt.Sprintf(format, []byte(nil)) || r.warnings[5] != "other <nil>" {
 		t.Fatal("warning scope changed")
+	}
+}
+
+func TestPersonalStatusKeyDiagnostics(t *testing.T) {
+	const format = "Error decrypting message %s from %s: %v"
+	src := types.MessageSource{Sender: types.NewJID("123", types.HiddenUserServer), Chat: types.StatusBroadcastJID}
+	status := src.SourceString()
+	safe := regexp.MustCompile(`^Personal status unavailable reason=missing_sender_key process_total=[1-9][0-9]*$`)
+	missing := fmt.Errorf("failed to decrypt group message: %w", fmt.Errorf("%w for private-fixture", signalerror.ErrNoSenderKeyForUser))
+	state := fmt.Errorf("failed to decrypt group message: %w", fmt.Errorf("%w 12345", signalerror.ErrNoSenderKeyStateForID))
+	for _, tc := range []struct {
+		name, source string
+		err          error
+		debug        bool
+	}{
+		{"sender", status, missing, true},
+		{"sender state", status, state, true},
+		{"group", "123@lid in 456@g.us", missing, false},
+		{"direct", "123@s.whatsapp.net", state, false},
+		{"newsletter", "123@newsletter", missing, false},
+		{"other broadcast", "123@lid in 456@broadcast", state, false},
+		{"lookalike", status + ".invalid", missing, false},
+		{"wrong destination", "status@broadcast in 456@g.us", missing, false},
+		{"same text", status, errors.New(missing.Error()), false},
+		{"different failure", status, errors.New("unexpected failure"), false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			r := &warningRecorder{Logger: waLog.Noop}
+			var debug []string
+			l := clientStatusLogger{Logger: r, debug: func(f string, a ...any) { debug = append(debug, fmt.Sprintf(f, a...)) }}
+			l.Warnf(format, "private-id", tc.source, tc.err)
+			if tc.debug {
+				if len(r.warnings) != 0 || len(debug) != 1 || !safe.MatchString(debug[0]) {
+					t.Fatal("expected a sanitized diagnostic for a personal status")
+				}
+			} else if len(debug) != 0 || len(r.warnings) != 1 || r.warnings[0] != fmt.Sprintf(format, "private-id", tc.source, tc.err) {
+				t.Fatal("unrelated warning changed")
+			}
+		})
+	}
+}
+
+func TestOfflineSyncCompletedStillForwarded(t *testing.T) {
+	m, capture := editHandlerFixture(t, nil)
+	m.handleEvent(&events.OfflineSyncCompleted{Count: 7})
+	select {
+	case <-capture.done:
+	case <-time.After(3 * time.Second):
+		t.Fatal("missing completion webhook")
+	}
+	var post struct {
+		Event string
+		Data  events.OfflineSyncCompleted
+	}
+	if json.Unmarshal(<-capture.data, &post) != nil || post.Event != "OfflineSyncCompleted" || post.Data.Count != 7 {
+		t.Fatal("offline completion webhook changed")
+	}
+}
+
+func TestUnrecognizedStatusWarningKeepsNativeLevel(t *testing.T) {
+	const format = "Error decrypting message %s from %s: %v"
+	const status = "123@lid in status@broadcast"
+	err := signalerror.ErrNoSenderKeyForUser
+	r := &warningRecorder{Logger: waLog.Noop}
+	l := clientStatusLogger{Logger: r, debug: func(string, ...any) { t.Fatal("unexpected debug log") }}
+	l.Warnf("Other warning %s from %s: %v", "id", status, err)
+	for _, args := range [][]any{{"id", status}, {nil, status, err}, {"id", nil, err}} {
+		if missingPersonalStatusKey(format, args) {
+			t.Fatal("malformed diagnostic classified as missing sender key")
+		}
+	}
+	l.Warnf(format, "id", status, err.Error())
+	if len(r.warnings) != 2 {
+		t.Fatal("warning lost")
 	}
 }
 
