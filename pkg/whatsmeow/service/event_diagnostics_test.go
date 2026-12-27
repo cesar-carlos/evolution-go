@@ -10,11 +10,35 @@ import (
 	"time"
 
 	"go.mau.fi/whatsmeow"
+	"go.mau.fi/whatsmeow/proto/waE2E"
 	"go.mau.fi/whatsmeow/store"
 	"go.mau.fi/whatsmeow/types"
 	"go.mau.fi/whatsmeow/types/events"
 	waLog "go.mau.fi/whatsmeow/util/log"
 )
+
+func TestStatusFilterPreservesChatAndNewsletterWebhooks(t *testing.T) {
+	for _, tag := range []string{"message", "status"} {
+		t.Run(tag, func(t *testing.T) {
+			handler, capture := editHandlerFixture(t, nil)
+			info := editTestInfo()
+			info.Edit = ""
+			info.StanzaTag = tag
+			if tag == "status" {
+				info.IsNewsletterStatus = true
+				info.Chat = types.NewJID("channel", types.NewsletterServer)
+				info.Sender = info.Chat
+				info.SenderAlt = types.EmptyJID
+			}
+			message := &waE2E.Message{}
+			handler.myEventHandler(&events.Message{Info: info, Message: message, RawMessage: message})
+			actual := capturedEditWebhook(t, capture)["Info"].(map[string]interface{})
+			if actual["StanzaTag"] != tag || actual["IsNewsletterStatus"] != info.IsNewsletterStatus {
+				t.Fatal("message classification changed")
+			}
+		})
+	}
+}
 
 func TestWebhookSkipDiagnostics(t *testing.T) {
 	for _, tc := range []struct {
@@ -25,6 +49,8 @@ func TestWebhookSkipDiagnostics(t *testing.T) {
 		{&events.AppStateSyncComplete{}, "DEBUG", "AppStateSyncComplete reason=sync_complete"},
 		{&events.IdentityChange{}, "DEBUG", "IdentityChange reason=internal_identity"},
 		{&events.BusinessName{NewBusinessName: "fake-private"}, "DEBUG", "BusinessName reason=internal_business_name"},
+		{&events.Message{Info: types.MessageInfo{StanzaTag: "status", ID: "fake-private"}}, "DEBUG", "Message reason=personal_status"},
+		{&events.UndecryptableMessage{Info: types.MessageInfo{StanzaTag: "status", ID: "66fake-private"}, UnavailableType: "view_once"}, "DEBUG", "UndecryptableMessage reason=personal_status"},
 		{&events.UndecryptableMessage{Info: types.MessageInfo{ID: "fake-private"}}, "WARN", "UndecryptableMessage reason=undecryptable"},
 		{&events.OfflineSyncPreview{}, "WARN", "OfflineSyncPreview reason=unhandled"},
 		{struct{ Value string }{"fake-private"}, "WARN", "unknown reason=unhandled"},

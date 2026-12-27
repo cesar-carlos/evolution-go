@@ -863,6 +863,10 @@ func (mycli *MyClient) markDisconnected(reason string) {
 }
 
 func (mycli *MyClient) handleEvent(rawEvt interface{}) {
+	if personalStatus(rawEvt) {
+		mycli.logWebhookSkip(rawEvt)
+		return
+	}
 	userID := mycli.userID
 	postMap := make(map[string]interface{})
 	postMap["data"] = rawEvt

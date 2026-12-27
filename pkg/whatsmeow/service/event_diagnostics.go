@@ -4,6 +4,7 @@ import (
 	"reflect"
 	"sync/atomic"
 
+	"go.mau.fi/whatsmeow/types"
 	"go.mau.fi/whatsmeow/types/events"
 	waLog "go.mau.fi/whatsmeow/util/log"
 )
@@ -20,13 +21,33 @@ var (
 	syncSkip         = skipDiagnostic{reason: "sync_complete", expected: true}
 	identitySkip     = skipDiagnostic{reason: "internal_identity", expected: true}
 	businessNameSkip = skipDiagnostic{reason: "internal_business_name", expected: true}
+	statusSkip       = skipDiagnostic{reason: "personal_status", expected: true}
 	connectedSkip    = skipDiagnostic{reason: "missing_push_name", expected: true}
 	pushNameSkip     = skipDiagnostic{reason: "missing_push_name", expected: true}
 	decryptSkip      = skipDiagnostic{reason: "undecryptable"}
 	unhandledSkip    = skipDiagnostic{reason: "unhandled"}
 )
 
+// WhatsMeow now delivers encrypted status stanzas through the message handler.
+func personalStatus(event any) bool {
+	var info *types.MessageInfo
+	switch evt := event.(type) {
+	case *events.Message:
+		if evt != nil {
+			info = &evt.Info
+		}
+	case *events.UndecryptableMessage:
+		if evt != nil {
+			info = &evt.Info
+		}
+	}
+	return info != nil && info.StanzaTag == "status" && !info.IsNewsletterStatus && info.Chat.Server != types.NewsletterServer
+}
+
 func webhookSkip(event any) *skipDiagnostic {
+	if personalStatus(event) {
+		return &statusSkip
+	}
 	switch event.(type) {
 	case *events.AppState:
 		return &appStateSkip
