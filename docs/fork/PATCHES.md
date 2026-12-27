@@ -185,6 +185,10 @@ e o [guia do domínio](../wiki/README.md).
 
 [Recuperação e limites](patches/F-041.md) · [group_recovery.go](../../pkg/whatsmeow/service/group_recovery.go) · [Testes](../../pkg/whatsmeow/service/group_recovery_test.go) · [Guia](LOGS.md#chave-ausente-em-grupo)
 
+## F-042 — Limpeza automática após atualização
+
+[Retenção de backups, imagens e logs](patches/F-042.md) · [Rotina](../../scripts/maintenance/evolution-go-cleanup) · [Testes](../../scripts/maintenance/test_cleanup.py) · [Operação](RETENTION.md)
+
 ## Histórico por etapa
 
 ### [Cobertura da auditoria dos 31 commits](HISTORY.md#cobertura-da-auditoria-dos-31-commits)

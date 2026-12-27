@@ -1,0 +1,11 @@
+[Unit]
+Description=Check for a successful Evolution Go deployment every two minutes
+
+[Timer]
+OnBootSec=2min
+OnUnitInactiveSec=2min
+AccuracySec=5s
+Unit=evolution-go-post-update.service
+
+[Install]
+WantedBy=timers.target

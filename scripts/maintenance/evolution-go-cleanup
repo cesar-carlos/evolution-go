@@ -1,0 +1,595 @@
+#!/usr/bin/python3 -I
+"""Local Evolution Go maintenance. Preview by default, --apply to delete."""
+
+import argparse
+import datetime as dt
+import fcntl
+import hashlib
+import http.client
+import json
+import os
+import re
+import shutil
+import stat
+import subprocess
+import sys
+import tarfile
+import tempfile
+import time
+import uuid
+from pathlib import Path
+
+LOGS = Path("/var/lib/docker/volumes/evolution-go_evolution_logs/_data")
+DAYS = 30
+OWNER_UID = 0
+CONFIG = Path("/root/evolution-go")
+ROTATED = re.compile(r"instance-\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d\.\d{3}\.log(?:\.gz)?")
+
+
+def require(ok):
+    if not ok:
+        raise ValueError("unexpected state")
+
+
+def safe_dir(path):
+    s = path.lstat()
+    require(
+        path.resolve() == path
+        and stat.S_ISDIR(s.st_mode)
+        and s.st_uid == OWNER_UID
+        and not s.st_mode & 0o022
+    )
+
+
+def regular(p):
+    s = p.lstat()
+    require(
+        stat.S_ISREG(s.st_mode)
+        and s.st_uid == OWNER_UID
+        and s.st_nlink == 1
+        and not s.st_mode & 0o022
+    )
+    return s
+
+
+def stamp(p):
+    s = p.lstat()
+    return s.st_dev, s.st_ino, s.st_ctime_ns, s.st_mtime_ns, s.st_size
+
+
+def opened():
+    # Match file identities even if a process sees a different container path.
+    result = set()
+    for d in Path("/proc").glob("[0-9]*/fd"):
+        try:
+            for fd in d.iterdir():
+                try:
+                    s = fd.stat()
+                    result.add((s.st_dev, s.st_ino))
+                except FileNotFoundError:
+                    pass
+        except FileNotFoundError:
+            pass
+    return result
+
+
+def verify_manifest(root, expected, filename="SHA256SUMS"):
+    manifest = root / filename
+    regular(manifest)
+    lines = manifest.read_text().splitlines()
+    require(len(lines) == len(expected))
+    seen = set()
+    for line in lines:
+        digest, name = line.split("  ", 1)
+        require(name in expected and name not in seen)
+        seen.add(name)
+        f = root / name
+        require(regular(f).st_size > 0)
+        with f.open("rb") as stream:
+            require(hashlib.file_digest(stream, "sha256").hexdigest() == digest)
+
+
+REPO = "ghcr.io/cesar-carlos/evolution-go"
+SOURCE = "https://github.com/cesar-carlos/evolution-go"
+DIGEST = re.compile(re.escape(REPO) + r"@sha256:[0-9a-f]{64}")
+VERSION = re.compile(r"(\d+)\.(\d+)\.(\d+)-cesar\.(\d+)")
+DONE = Path("/var/lib/evolution-go-cleanup/maintenance-completed")
+APP = "evolution-go"
+PG = "evolution-go-postgres"
+
+
+def read_json(p):
+    regular(p)
+    return json.loads(p.read_text())
+
+
+def version(s):
+    m = VERSION.fullmatch(s)
+    require(m is not None)
+    return tuple(map(int, m.groups()))
+
+
+BASE = Path("/root/maintenance")
+RELEASE = re.compile(r"evolution-go-(\d+\.\d+\.\d+-cesar\.\d+)-(\d{8})")
+FILES = {
+    "config.tar.gz",
+    "previous",
+    "previous-image.tar.gz",
+    "oldid",
+    "globals.sql",
+    "evogo_auth.dump",
+    "evogo_users.dump",
+}
+META = {
+    "SHA256SUMS",
+    "restore-ok",
+    "user-stats",
+    "auth-stats",
+    "restored-status",
+    "globals-restore.log",
+    "evogo_auth-restore.log",
+    "evogo_users-restore.log",
+}
+MARKERS = {
+    "tag",
+    "revision",
+    "new-id",
+    "digest",
+    "started",
+    "deployed",
+    "baseline.json",
+    "publication-ok",
+    "smoke-ok",
+    "pulls-ok",
+    "after.sha256",
+}
+ARCHIVES = {
+    "evo.tar.gz",
+    "wa.tar.gz",
+    "red.tar.gz",
+    "green.tar.gz",
+    "fmt.tar.gz",
+    "formatted.tar.gz",
+    "final.tar.gz",
+    "mod.tar.gz",
+    "module.tar.gz",
+    "group.tar.gz",
+    "group2.tar.gz",
+    "group3.tar.gz",
+    "group4.tar.gz",
+}
+
+
+def text(p):
+    regular(p)
+    return p.read_text().strip()
+
+
+def releases():
+    safe_dir(BASE)
+    result = []
+    for p in BASE.iterdir():
+        m = RELEASE.fullmatch(p.name)
+        if not m:
+            continue
+        safe_dir(p)
+        result.append((version(m[1]), dt.datetime.strptime(m[2], "%Y%m%d"), p))
+    return sorted(result)
+
+
+def candidates(p, old):
+    # Only known build outputs. Preserve reports, rollback tools and custom files.
+    for name in ("notes-src.tar.gz", "notes", "__pycache__"):
+        q = p / name
+        if q.exists() or q.is_symlink():
+            yield q
+    if (p / "lab").exists():
+        safe_dir(p / "lab")
+        for q in (p / "lab").iterdir():
+            if q.name in ARCHIVES | {"evo", "wa", "__pycache__"}:
+                yield q
+    if old:
+        for name in ("verified-config.tar.gz", "lab/probe"):
+            if (p / name).exists():
+                yield p / name
+        for parent in (p, p / "last"):
+            b = parent / "backup"
+            if b.exists():
+                safe_dir(parent)
+                safe_dir(b)
+                require({x.name for x in b.iterdir()} <= FILES | META)
+                require(all(regular(x) for x in b.iterdir()))
+                yield b
+
+
+def select():
+    rows = releases()
+    if not rows:
+        return
+    ver, day, p = rows[-1]
+    if not all((p / n).is_file() for n in MARKERS | {"backup/restore-ok"}):
+        return
+    end = regular(p / "after.sha256").st_mtime
+    if time.time() - end < 300:
+        return
+    plan = []
+    for _, date, x in rows:
+        if x != p and (
+            date > day or not (x / "deployed").is_file() or regular(x / "deployed").st_mtime >= end
+        ):
+            return
+        plan.extend(candidates(x, x != p))
+    return p, ver, plan
+
+
+def fingerprint(p):
+    safe_dir(p / "backup")
+    files = MARKERS | {
+        "verified-config.tar.gz",
+        "binary.sha256",
+        "index.json",
+        "verified-bin.log",
+        "v" + RELEASE.fullmatch(p.name)[1] + ".json",
+    }
+    paths = [p / n for n in files] + list((p / "backup").iterdir())
+    require(all(regular(f) for f in paths))
+    return hashlib.sha256(repr([(str(f), stamp(f)) for f in sorted(paths)]).encode()).hexdigest()
+
+
+def verify(p):
+    b = p / "backup"
+    safe_dir(b)
+    verify_manifest(b, FILES)
+    ver = RELEASE.fullmatch(p.name)[1]
+    verify_manifest(
+        p,
+        {
+            "tag",
+            "index.json",
+            "revision",
+            "binary.sha256",
+            "verified-config.tar.gz",
+            "verified-bin.log",
+            "v" + ver + ".json",
+        },
+        "after.sha256",
+    )
+    restored = regular(b / "restore-ok").st_mtime
+    require(
+        max(
+            regular(b / n).st_mtime
+            for n in FILES | {"SHA256SUMS", "restored-status", "auth-stats", "user-stats"}
+        )
+        <= restored
+        <= dt.datetime.fromisoformat(text(p / "started")).timestamp()
+        <= regular(p / "deployed").st_mtime
+        <= regular(p / "after.sha256").st_mtime
+    )
+    previous = text(b / "previous")
+    require(DIGEST.fullmatch(previous) and previous != text(p / "tag"))
+    require(re.fullmatch("sha256:[0-9a-f]{64}", text(b / "oldid")))
+    with tarfile.open(b / "config.tar.gz") as t:
+        require(
+            {".env", "docker-compose.yml", "docker/examples/init-db.sql", "_data"}
+            <= set(t.getnames())
+        )
+        require(previous.encode() in t.extractfile(".env").read())
+    with tarfile.open(p / "verified-config.tar.gz") as t:
+        for n in (".env", "docker-compose.yml"):
+            require(t.extractfile(n).read() == (CONFIG / n).read_bytes())
+    check_rollback(b)
+    before = read_json(p / "baseline.json")
+    require(
+        before
+        and all(
+            str(uuid.UUID(k)) == k and v in ([True, True], [False, False])
+            for k, v in before.items()
+        )
+    )
+    rows = dict(line.split("|") for line in text(b / "restored-status").splitlines())
+    require(rows == {k: "t" if v[0] else "f" for k, v in before.items()})
+    active = sum(v[0] for v in before.values())
+    require(text(b / "user-stats") == f"{len(before)}|{active}")
+    devices, sessions = map(int, text(b / "auth-stats").splitlines())
+    require(devices >= active and sessions >= 0)
+    return before
+
+
+def check_rollback(b):
+    blobs, meta = set(), {}
+    with tarfile.open(b / "previous-image.tar.gz", "r|gz") as archive:
+        for m in archive:
+            if re.fullmatch("blobs/sha256/[0-9a-f]{64}", m.name):
+                stream = archive.extractfile(m)
+                h = hashlib.sha256()
+                while block := stream.read(1048576):
+                    h.update(block)
+                require(h.hexdigest() == m.name.split("/")[-1])
+                blobs.add(m.name)
+            elif m.name in ("index.json", "manifest.json"):
+                meta[m.name] = json.load(archive.extractfile(m))
+    require(
+        [m["digest"] for m in meta["index.json"]["manifests"]]
+        == [text(b / "previous").split("@")[1]]
+    )
+    (manifest,) = meta["manifest.json"]
+    require(manifest["Layers"] and {manifest["Config"], *manifest["Layers"]} <= blobs)
+
+
+def runtime(p):
+    c, pg = json.loads(docker("inspect", APP, PG))
+    for x in (c, pg):
+        require(
+            x["State"]["Health"]["Status"] == "healthy"
+            and x["State"]["Running"]
+            and x["Config"]["Labels"]["com.docker.compose.project"] == APP
+        )
+    labels = c["Config"]["Labels"]
+    tag = text(p / "tag")
+    require(
+        DIGEST.fullmatch(tag) and tag == REPO + "@" + text(p / "digest") == c["Config"]["Image"]
+    )
+    require(
+        c["Image"] == text(p / "new-id")
+        and labels["org.opencontainers.image.source"] == SOURCE
+        and labels["org.opencontainers.image.version"] == RELEASE.fullmatch(p.name)[1]
+        and labels["org.opencontainers.image.revision"] == text(p / "revision")
+    )
+    require(time.time() - dt.datetime.fromisoformat(c["State"]["StartedAt"]).timestamp() >= 300)
+    return c["Id"], pg["Id"], c["Image"], c["State"]["StartedAt"], pg["State"]["StartedAt"]
+
+
+def snapshot(q):
+    require(q.resolve() == q and q.is_relative_to(BASE))
+    if q.is_dir():
+        safe_dir(q)
+    else:
+        regular(q)
+    paths = [q, *q.rglob("*")] if q.is_dir() else [q]
+    result = {}
+    for f in paths:
+        s = f.lstat()
+        require(
+            s.st_uid == OWNER_UID
+            and (stat.S_ISDIR(s.st_mode) or (stat.S_ISREG(s.st_mode) and s.st_nlink == 1))
+        )
+        result[f] = stamp(f)
+    return result
+
+
+def check_idle(plan, trees):
+    check_locations(plan)
+    used = opened()
+    require(not any(s[:2] in used for t in trees.values() for s in t.values()))
+
+
+def check_locations(plan):
+    locations = [
+        Path(line.split()[4]) for line in Path("/proc/self/mountinfo").read_text().splitlines()
+    ]
+    for f in Path("/proc").glob("[0-9]*/cwd"):
+        try:
+            locations.append(f.resolve(strict=True))
+        except FileNotFoundError:
+            pass
+    ids = docker("ps", "-aq").splitlines()
+    for line in docker("inspect", "-f", "{{json .Mounts}}", *ids).splitlines() if ids else []:
+        mounts = json.loads(line)
+        locations.extend(Path(m["Source"]) for m in mounts if m.get("Source"))
+    require(not any(loc.is_relative_to(q) for loc in locations for q in plan))
+
+
+def clean_release(apply, fast=False):
+    choice = select()
+    if not choice:
+        print("pending_or_incomplete_deployment")
+        return
+    p, ver, plan = choice
+    fp = fingerprint(p)
+    if fast and not plan and DONE.exists() and text(DONE) == fp:
+        print("already_checked=" + p.name)
+        return
+    live = runtime(p)
+    before = verify(p)
+    trees = {q: snapshot(q) for q in plan}
+    if plan:
+        check_idle(plan, trees)
+    check_sessions(before)
+
+    def recheck():
+        rows = releases()
+        require(rows[-1][2] == p and fingerprint(p) == fp and runtime(p) == live)
+
+    recheck()
+    count = clean_images(ver, live, apply, recheck)
+    for q in plan:
+        recheck()
+        require(snapshot(q) == trees[q])
+        print("candidate=" + str(q.relative_to(BASE)), flush=True)
+        if apply:
+            # An open reader or mount may have appeared during the network checks.
+            check_idle([q], {q: trees[q]})
+            require(q.resolve() == q and q.is_relative_to(BASE))
+            if q.is_dir():
+                shutil.rmtree(q)
+            else:
+                q.unlink()
+    recheck()
+    print(
+        "validated=" + p.name,
+        "sessions=" + str(len(before)),
+        "old_images=" + str(count),
+        "targets=" + str(len(plan)),
+    )
+    if apply:
+        with tempfile.NamedTemporaryFile(dir=DONE.parent, mode="w", delete=False) as f:
+            f.write(fp + "\n")
+        os.replace(f.name, DONE)
+
+
+def check_sessions(before):
+    # Read-only loopback checks. Do not print credentials or API response bodies.
+    env = dict(
+        s.split("=", 1)
+        for s in json.loads(docker("inspect", "--format", "{{json .Config.Env}}", APP))
+    )
+
+    def get(endpoint, token):
+        conn = http.client.HTTPConnection("127.0.0.1", int(env["SERVER_PORT"]), timeout=5)
+        try:
+            conn.request("GET", "/instance/" + endpoint, headers={"apikey": token})
+            r = conn.getresponse()
+            require(r.status == 200)
+            return json.load(r)["data"]
+        finally:
+            conn.close()
+
+    live = get("all", env["GLOBAL_API_KEY"])
+    require(len(live) == len(before) and {r["id"] for r in live} == set(before))
+    for row in live:
+        expected = before[row["id"]]
+        status = get("status", row["token"])
+        require(
+            row["connected"] == expected[0] == status["Connected"]
+            and expected[1] == status["LoggedIn"] == expected[0]
+        )
+
+
+def old_refs(img, current, active_id):
+    """Ignore custom aliases, shared images, future versions and other repositories."""
+    labels = img["Config"].get("Labels") or {}
+    tag = labels.get("org.opencontainers.image.version", "")
+    rev = labels.get("org.opencontainers.image.revision", "")
+    digests = set(img.get("RepoDigests") or [])
+    if (
+        img["Id"] == active_id
+        or labels.get("org.opencontainers.image.source") != SOURCE
+        or not VERSION.fullmatch(tag)
+        or version(tag) >= current
+        or not re.fullmatch("[0-9a-f]{40}", rev)
+        or len(digests) != 1
+        or not all(DIGEST.fullmatch(d) for d in digests)
+    ):
+        return []
+    tags = set(img.get("RepoTags") or []) - digests
+    if not tags <= {REPO + ":" + tag, REPO + ":sha-" + rev}:
+        return []
+    return sorted(tags) or sorted(digests)
+
+
+def clean_images(current, live, apply, recheck):
+    ids = set(docker("image", "ls", "--no-trunc", "--quiet", REPO).splitlines())
+    require(live[2] in ids)
+    removed = 0
+    for image_id in sorted(ids - {live[2]}):
+        require(re.fullmatch("sha256:[0-9a-f]{64}", image_id))
+        img = json.loads(docker("image", "inspect", image_id))[0]
+        refs = old_refs(img, current, live[2])
+        if not refs:
+            continue
+        recheck()
+        # Include stopped containers. Never force removal or prune parent layers.
+        if docker("ps", "-aq", "--filter", "ancestor=" + image_id):
+            print("in_use=" + image_id[:19], flush=True)
+            raise RuntimeError("retry later")
+        for ref in refs:
+            require(docker("image", "inspect", "--format", "{{.Id}}", ref) == image_id)
+        if apply:
+            docker("image", "rm", "--no-prune", *refs)
+        print("old_image=" + image_id[:19], flush=True)
+        removed += 1
+    return removed
+
+
+def docker(*args):
+    r = subprocess.run(
+        ["/usr/bin/docker", *args], check=True, capture_output=True, timeout=25, text=True
+    )
+    return r.stdout.strip()
+
+
+def instance_ids():
+    fmt = '{{.State.Health.Status}} {{index .Config.Labels "com.docker.compose.project"}}'
+    mount = '{{range .Mounts}}{{if eq .Destination "/app/logs"}}{{.Source}}{{end}}{{end}}'
+    require(
+        docker("inspect", "-f", fmt + " " + mount, "evolution-go")
+        == "healthy evolution-go " + str(LOGS)
+    )
+    pg = "evolution-go-postgres"
+    require(docker("inspect", "-f", fmt, pg) == "healthy evolution-go")
+    result = docker(
+        "exec",
+        pg,
+        "sh",
+        "-ec",
+        'exec psql -XAtq -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" '
+        '-d evogo_users -c "select id from public.instances"',
+    )
+    ids = {str(uuid.UUID(i)) for i in result.splitlines()}
+    require(ids)
+    return ids
+
+
+def clean_logs(root, cutoff, apply):
+    safe_dir(root)
+    ids = instance_ids()
+    candidates = {}
+    for d in root.iterdir():
+        if not re.fullmatch(r"[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}", d.name):
+            continue
+        safe_dir(d)
+        require(not d.is_mount())
+        for f in d.iterdir():
+            eligible = ROTATED.fullmatch(f.name) or (f.name == "instance.log" and d.name not in ids)
+            if eligible and regular(f).st_mtime < cutoff:
+                candidates[f] = stamp(f)
+    if candidates:
+        ids |= instance_ids()
+    busy = opened()
+    count = 0
+    for f, before in candidates.items():
+        if before[:2] in busy or (f.name == "instance.log" and f.parent.name in ids):
+            continue
+        safe_dir(f.parent)
+        if not f.exists() or stamp(f) != before:
+            continue
+        if apply:
+            f.unlink()
+            if f.parent.name not in ids and not any(f.parent.iterdir()):
+                f.parent.rmdir()
+        count += 1
+    print(f"expired_logs={count}", flush=True)
+    return count
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--apply", action="store_true")
+    parser.add_argument(
+        "--post-update", action="store_true", help="Check for a new deployment only"
+    )
+    parser.add_argument("--logs-only", action="store_true")
+    args = parser.parse_args()
+    print("mode=%s" % ("apply" if args.apply else "preview"), flush=True)
+    failed = False
+    with open(__file__, "rb") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            if args.post_update:
+                return 0
+            fcntl.flock(lock, fcntl.LOCK_EX)
+        tasks = [] if args.logs_only else [(clean_release, (args.apply, args.post_update))]
+        if not args.post_update:
+            tasks.append((clean_logs, (LOGS, time.time() - DAYS * 86400, args.apply)))
+        for task, params in tasks:
+            try:
+                task(*params)
+            except Exception as ex:  # noqa: BLE001 - keep credentials and API bodies out of logs
+                print(task.__name__ + " failed: " + type(ex).__name__, file=sys.stderr)
+                failed = True
+    return int(failed)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

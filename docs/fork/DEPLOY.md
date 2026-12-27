@@ -33,6 +33,10 @@ e a entrega de eventos no consumidor. Registre resultados e eventuais regressõe
 separadamente da publicação. Em uma restauração, confira também o tratamento
 das [credenciais antigas](LOGS.md).
 
+Para instalações com systemd, confira o [formato de backup e a retenção](RETENTION.md)
+antes de criar o diretório da atualização. A limpeza depende dos registros de
+restauração e das verificações posteriores à implantação.
+
 Referências: [Git merge](https://git-scm.com/docs/git-merge),
 [sincronizar forks](https://docs.github.com/en/pull-requests/how-tos/work-with-forks/syncing-a-fork),
 [GHCR](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry).
