@@ -461,3 +461,12 @@ passaram. O [registro da release](releases/v0.7.3-cesar.17.json) também está
 disponível no [GitHub](https://github.com/cesar-carlos/evolution-go/releases/tag/v0.7.3-cesar.17).
 Verificamos o download anônimo pelo digest em Linux AMD64 e ARM64 e a versão
 do WhatsMeow no binário AMD64. A CI não usou sessões reais do WhatsApp.
+
+## Release 0.7.3-cesar.18
+
+A [correção F-040](patches/F-040.md) distingue sucesso e falha após mudança
+da identidade do remetente. O [fork do WhatsMeow](https://github.com/cesar-carlos/whatsmeow/commit/71c396cb426b87900637fa21d6026d9dfe61dc42)
+passou na [CI com duas versões do Go](https://github.com/cesar-carlos/whatsmeow/actions/runs/52134819214).
+O ajuste preserva as regras de confiança, o pareamento e o contrato da API.
+Não há migração de banco. Para reverter, consulte o [registro da versão
+anterior](releases/v0.7.3-cesar.17.json) e o [guia de implantação](DEPLOY.md).

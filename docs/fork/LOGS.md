@@ -76,3 +76,19 @@ do servidor que contém apenas `<pq_count/>` vazio. O registro omite o
 identificador e o conteúdo da notificação. Se houver também um elemento
 `count`, a biblioteca continua verificando seu valor. Uma contagem inválida
 continua gerando WARN. Consulte a [ficha F-039](patches/F-039.md).
+
+## Identidade do remetente
+
+Desde 0.7.3-cesar.18, ao receber uma mensagem com pré-chave e detectar
+uma identidade diferente da armazenada, o WhatsMeow informa o resultado
+da recuperação automática quando ela está habilitada.
+
+- INFO `Sender identity changed: prekey decryption succeeded on retry` indica
+  que a nova tentativa de descriptografia passou. A identidade do contato
+  não foi verificada por um canal independente. A entrega do webhook é outra etapa.
+- WARN `Sender identity changed: prekey recovery failed` indica falha. Verifique
+  os erros do armazenamento e da descriptografia na mesma janela. Preserve
+  a sessão e evite apagar chaves durante o diagnóstico.
+
+Esses dois registros omitem o identificador do remetente e o conteúdo.
+O envio mantém o diagnóstico anterior. Consulte a [ficha F-040](patches/F-040.md).
