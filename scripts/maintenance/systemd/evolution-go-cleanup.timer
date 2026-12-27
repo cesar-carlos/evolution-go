@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily Evolution Go retention at 04:15 Brasilia
+
+[Timer]
+OnCalendar=*-*-* 04:15:00 America/Sao_Paulo
+Persistent=true
+AccuracySec=1min
+
+[Install]
+WantedBy=timers.target
