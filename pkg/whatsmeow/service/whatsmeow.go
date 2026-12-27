@@ -846,6 +846,10 @@ func (mycli *MyClient) requestReconnect() {
 	}
 	if svc, ok := mycli.service.(*whatsmeowService); ok {
 		if err := svc.reconnect(mycli.userID, mycli.run); err != nil {
+			if err == errSessionsClosed {
+				svc.sessions.interruptedReconnect(mycli.userID, mycli.run)
+				return
+			}
 			mycli.loggerWrapper.GetLogger(mycli.userID).LogError("[%s] Reconnect rejected: %v", mycli.userID, err)
 		}
 	}
@@ -980,6 +984,8 @@ func (mycli *MyClient) handleEvent(rawEvt interface{}) {
 		mycli.Instance.DisconnectReason = ""
 		if err := mycli.instanceRepository.UpdateConnected(mycli.Instance.Id, true, ""); err != nil {
 			mycli.loggerWrapper.GetLogger(mycli.userID).LogError("[%s] Error updating instance: %T", mycli.Instance.Id, err)
+		} else {
+			mycli.run.rememberStartupJID(mycli.Instance.Jid)
 		}
 		if err := mycli.instanceRepository.UpdateQrcode(mycli.Instance.Id, ""); err != nil {
 			mycli.loggerWrapper.GetLogger(mycli.userID).LogError("[%s] Error updating instance: %T", mycli.Instance.Id, err)
@@ -1007,6 +1013,7 @@ func (mycli *MyClient) handleEvent(rawEvt interface{}) {
 		if err != nil {
 			mycli.loggerWrapper.GetLogger(mycli.userID).LogError("[%s] Error updating instance: %s", mycli.userID, err)
 		} else {
+			mycli.run.rememberStartupJID(instance.Jid)
 			mycli.loggerWrapper.GetLogger(mycli.userID).LogInfo("[%s] Instance successfully updated", mycli.userID)
 		}
 
@@ -1903,9 +1910,13 @@ func (mycli *MyClient) handleEvent(rawEvt interface{}) {
 		doWebhook = true
 		postMap["event"] = "Disconnected"
 
-		mycli.markDisconnected("Disconnected emitted because the websocket is closed by the server.")
-
-		if mycli.run != nil {
+		draining := mycli.drainingSession()
+		if draining {
+			mycli.userInfoCache.Delete(mycli.Instance.Token)
+		} else {
+			mycli.markDisconnected(socketClosedReason)
+		}
+		if mycli.run != nil && !draining {
 			// Queue the event before cancelling the execution. A replacement
 			// cannot start until all admitted workers have finished.
 			defer mycli.run.cancel()
