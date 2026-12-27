@@ -433,3 +433,10 @@ O WhatsMeow permanece em `b6bcf3bf1021`. A versão da libsignal é a mesma
 da [release anterior](releases/v0.7.3-cesar.15.json). A aplicação agora importa
 seus tipos de erro diretamente. Não há migração, alteração de sessão ou
 mudança na política de tentativas. Consulte o [guia de reversão](DEPLOY.md).
+
+A [CI da Evolution Go](https://github.com/cesar-carlos/evolution-go/actions/runs/52129706773)
+e a [publicação](https://github.com/cesar-carlos/evolution-go/actions/runs/52129945815)
+passaram. O [registro da release](releases/v0.7.3-cesar.16.json) acompanha a
+[versão no GitHub](https://github.com/cesar-carlos/evolution-go/releases/tag/v0.7.3-cesar.16).
+Verificamos o download anônimo por digest para Linux AMD64 e ARM64 e o módulo
+WhatsMeow do binário AMD64. A publicação foi testada sem sessões reais.

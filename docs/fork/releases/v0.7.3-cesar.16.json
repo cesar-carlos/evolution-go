@@ -1,0 +1,63 @@
+{
+  "version": "0.7.3-cesar.16",
+  "tag": "v0.7.3-cesar.16",
+  "date": "2026-12-27",
+  "commit": "9821dd19851ffbc3378a2b3ee93182ea14d0402f",
+  "upstream": {
+    "repository": "evolution-foundation/evolution-go",
+    "tag": "0.7.3",
+    "sha": "80d7c72c0727e091425d10f5654b7ccf07e01abe"
+  },
+  "image": "ghcr.io/cesar-carlos/evolution-go",
+  "digest": "sha256:539f8e499e75afabcf83861b68bbae2c2f0512cd891de7146f13b0513d785a14",
+  "platforms": [
+    "linux/amd64",
+    "linux/arm64"
+  ],
+  "aliases": [
+    "0.7.3-cesar.16",
+    "sha-9821dd19851ffbc3378a2b3ee93182ea14d0402f"
+  ],
+  "latest_alias_published": false,
+  "release": "https://github.com/cesar-carlos/evolution-go/releases/tag/v0.7.3-cesar.16",
+  "workflow": "https://github.com/cesar-carlos/evolution-go/actions/runs/52129945815",
+  "previous_release": {
+    "tag": "v0.7.3-cesar.15",
+    "digest": "sha256:f70a33724947979164175a739557a23173fc32e1776088c2660733af0e78b004"
+  },
+  "verification": {
+    "status": "verified",
+    "changes": [
+      "https://github.com/cesar-carlos/evolution-go/commit/09711ca0bfb1470b0aaaca82579d35dd696a1a55"
+    ],
+    "preparation": "https://github.com/cesar-carlos/evolution-go/pull/53",
+    "main_quality": "https://github.com/cesar-carlos/evolution-go/actions/runs/52129706773",
+    "main_quality_result": "success",
+    "release_workflow_result": "success",
+    "image_publication_result": "success",
+    "anonymous_pull": true,
+    "anonymous_pull_platforms": [
+      "linux/amd64",
+      "linux/arm64"
+    ],
+    "anonymous_config": "Docker CLI with a new empty configuration. Anonymous GHCR API for index, manifests and aliases.",
+    "version_and_sha_aliases_match_digest": true,
+    "manifest_revision_version_source_and_upstream_verified": true,
+    "runtime_smoke_checks": [
+      "linux/amd64",
+      "linux/arm64"
+    ],
+    "runtime_smoke_environment": "Native GitHub Actions runners. Additional offline Linux AMD64 check after anonymous pull.",
+    "anonymous_manifest_inspection": true,
+    "release_notes_verified": true,
+    "real_whatsapp_sessions_tested": false
+  },
+  "publication": {
+    "created_at": "2026-12-27T15:25:55Z",
+    "published_at": "2026-12-27T15:30:30Z",
+    "wall_seconds": 275
+  },
+  "migration": {
+    "changes_since_previous_release": "F-037 uses sanitized DEBUG diagnostics for two missing sender key errors on personal status broadcasts and for OfflineSyncPreview. OfflineSyncCompleted retains its webhook. No changes to module versions, retry behavior, session handling or database schema."
+  }
+}

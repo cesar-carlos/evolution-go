@@ -20,7 +20,7 @@
 |---|---|
 | [Código 0.7.3-cesar.16](VERSION) | Identifica status pessoais sem chave e a prévia de sincronização nos logs. Consulte o [histórico](docs/fork/HISTORY.md#release-073-cesar16) e o [índice de implementações](docs/fork/PATCHES.md) |
 | [Base oficial 0.7.3](.github/upstream-base.json) | Consulte as [mudanças de contrato e migração](docs/fork/UPGRADE-0.7.3.md) |
-| [Registro de 0.7.3-cesar.15](docs/fork/releases/v0.7.3-cesar.15.json) | Imagem verificada para Linux AMD64 e ARM64. Inclui o digest, os testes de publicação e a referência para reversão |
+| [Registro de 0.7.3-cesar.16](docs/fork/releases/v0.7.3-cesar.16.json) | Imagem verificada para Linux AMD64 e ARM64. Inclui o digest, os testes de publicação e a referência para reversão |
 | [Registro de 0.7.3-cesar.9](docs/fork/releases/v0.7.3-cesar.9.json) | Publicação e implantação verificadas em 2026-12-19. Inclui digest, restauração do backup e comparação das sessões |
 
 O [Compose](docker-compose.yml) seleciona a imagem por `EVOLUTION_IMAGE`. Para
