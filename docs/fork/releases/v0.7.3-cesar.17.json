@@ -1,0 +1,63 @@
+{
+  "version": "0.7.3-cesar.17",
+  "tag": "v0.7.3-cesar.17",
+  "date": "2026-12-27",
+  "commit": "f6d1b08a539ff7cc1069b7b4c6f1a8c45ad446ac",
+  "upstream": {
+    "repository": "evolution-foundation/evolution-go",
+    "tag": "0.7.3",
+    "sha": "80d7c72c0727e091425d10f5654b7ccf07e01abe"
+  },
+  "image": "ghcr.io/cesar-carlos/evolution-go",
+  "digest": "sha256:4c48fac5c1f7d646d368e820e7a1634fe7fb429fd9129b12a5f8d202097125ac",
+  "platforms": [
+    "linux/amd64",
+    "linux/arm64"
+  ],
+  "aliases": [
+    "0.7.3-cesar.17",
+    "sha-f6d1b08a539ff7cc1069b7b4c6f1a8c45ad446ac"
+  ],
+  "latest_alias_published": false,
+  "release": "https://github.com/cesar-carlos/evolution-go/releases/tag/v0.7.3-cesar.17",
+  "workflow": "https://github.com/cesar-carlos/evolution-go/actions/runs/52133205984",
+  "previous_release": {
+    "tag": "v0.7.3-cesar.16",
+    "digest": "sha256:539f8e499e75afabcf83861b68bbae2c2f0512cd891de7146f13b0513d785a14"
+  },
+  "verification": {
+    "status": "verified",
+    "changes": [
+      "https://github.com/cesar-carlos/evolution-go/commit/8d19ba18959e549de8547fd61174374aaccd9c76"
+    ],
+    "preparation": "https://github.com/cesar-carlos/evolution-go/pull/54",
+    "main_quality": "https://github.com/cesar-carlos/evolution-go/actions/runs/52132980880",
+    "main_quality_result": "success",
+    "release_workflow_result": "success",
+    "image_publication_result": "success",
+    "anonymous_pull": true,
+    "anonymous_pull_platforms": [
+      "linux/amd64",
+      "linux/arm64"
+    ],
+    "anonymous_config": "Docker CLI with a new empty configuration. Anonymous GHCR API for index, manifests and aliases.",
+    "version_and_sha_aliases_match_digest": true,
+    "manifest_revision_version_source_and_upstream_verified": true,
+    "runtime_smoke_checks": [
+      "linux/amd64",
+      "linux/arm64"
+    ],
+    "runtime_smoke_environment": "Native GitHub Actions runners. Additional offline Linux AMD64 check after anonymous pull.",
+    "anonymous_manifest_inspection": true,
+    "release_notes_verified": true,
+    "real_whatsapp_sessions_tested": false
+  },
+  "publication": {
+    "created_at": "2026-12-27T15:52:18Z",
+    "published_at": "2026-12-27T15:56:39Z",
+    "wall_seconds": 261
+  },
+  "migration": {
+    "changes_since_previous_release": "F-020 preserves startup eligibility across graceful shutdown for paired sessions. Recovery checks the same device, token and transient disconnect reason. Manual stops, logout and replacement are excluded. No changes to the API, dependencies or database schema."
+  }
+}

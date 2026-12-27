@@ -454,3 +454,10 @@ pela primeira vez, confira as sessões antes e depois da troca. Não há
 migração de esquema ou mudança de dependências. Para reverter, consulte
 o [registro da versão anterior](releases/v0.7.3-cesar.16.json) e o
 [guia de implantação](DEPLOY.md).
+
+A [CI da versão integrada](https://github.com/cesar-carlos/evolution-go/actions/runs/52132980880)
+e a [publicação da imagem](https://github.com/cesar-carlos/evolution-go/actions/runs/52133205984)
+passaram. O [registro da release](releases/v0.7.3-cesar.17.json) também está
+disponível no [GitHub](https://github.com/cesar-carlos/evolution-go/releases/tag/v0.7.3-cesar.17).
+Verificamos o download anônimo pelo digest em Linux AMD64 e ARM64 e a versão
+do WhatsMeow no binário AMD64. A CI não usou sessões reais do WhatsApp.
