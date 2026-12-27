@@ -419,3 +419,17 @@ passaram. O [registro da release](releases/v0.7.3-cesar.15.json) acompanha a
 [versão no GitHub](https://github.com/cesar-carlos/evolution-go/releases/tag/v0.7.3-cesar.15).
 Conferimos o download anônimo por digest para Linux AMD64 e ARM64 e a revisão
 do WhatsMeow no binário AMD64. Os testes de publicação rodaram sem WhatsApp real.
+
+## Release 0.7.3-cesar.16
+
+A prévia de sincronização após reconexão passa a DEBUG sem gerar webhook.
+A conclusão continua publicando `OfflineSyncCompleted`. O adaptador da
+Evolution Go identifica os dois erros de chave do remetente ausente em
+status pessoais antes do filtro de eventos. O diagnóstico DEBUG registra
+somente o motivo e um contador. Falhas em conversas e grupos mantêm WARN.
+Consulte [F-037](patches/F-037.md) e o [guia de logs](LOGS.md#eventos-sem-webhook).
+
+O WhatsMeow permanece em `b6bcf3bf1021`. A versão da libsignal é a mesma
+da [release anterior](releases/v0.7.3-cesar.15.json). A aplicação agora importa
+seus tipos de erro diretamente. Não há migração, alteração de sessão ou
+mudança na política de tentativas. Consulte o [guia de reversão](DEPLOY.md).

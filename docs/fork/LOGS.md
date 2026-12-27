@@ -44,6 +44,7 @@ do destino nem inclui todos os filtros que retornam antes dessa decisão.
 | Nível | Evento | Motivo |
 |---|---|---|
 | DEBUG | AppState / AppStateSyncComplete | internal_state / sync_complete |
+| DEBUG | OfflineSyncPreview | offline_sync_preview |
 | DEBUG | IdentityChange | internal_identity |
 | DEBUG | BusinessName | internal_business_name |
 | DEBUG | Message / UndecryptableMessage de status pessoal | personal_status |
@@ -55,7 +56,18 @@ O campo `process_total` conta ocorrências desde o início do processo, somando
 as instâncias. Há um contador por tipo listado, um compartilhado para tipos
 sem tratamento e outro para `UserAbout ignored reason=nil_content` em DEBUG.
 Esse último indica recado sem conteúdo interpretável. Não apaga o recado
-nem gera evento. Demais avisos do cliente seguem o nível original.
+nem gera evento. A prévia da fila offline não gera webhook. O evento
+`OfflineSyncCompleted` continua indicando o fim da sincronização.
+
+### Chave ausente em status pessoal
+
+Desde 0.7.3-cesar.16, `Personal status unavailable reason=missing_sender_key`
+registra em DEBUG uma tentativa de leitura sem a chave do remetente ou sem
+o estado da chave solicitada em `status@broadcast`. O contador é independente
+do filtro `personal_status`. Uma mesma tentativa pode passar pelos dois.
+Ele conta tentativas, sem indicar se uma entrega posterior teve sucesso.
+O WhatsMeow mantém a recuperação normal. Outras falhas de descriptografia
+e destinos como grupos, conversas diretas e newsletters mantêm o nível original.
 
 ## Notificação pq_count
 
