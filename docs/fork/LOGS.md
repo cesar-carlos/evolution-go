@@ -92,3 +92,21 @@ da recuperação automática quando ela está habilitada.
 
 Esses dois registros omitem o identificador do remetente e o conteúdo.
 O envio mantém o diagnóstico anterior. Consulte a [ficha F-040](patches/F-040.md).
+
+## Chave ausente em grupo
+
+Desde 0.7.3-cesar.19, `Group message unavailable reason=missing_sender_key`
+em DEBUG indica que faltou a chave do remetente ou o estado necessário
+para ler aquela mensagem. Confira o desfecho no log da instância.
+
+- `reason=ignored_group` respeita o filtro de grupos. Não há pedido ao celular.
+- `Group recovery waiting for sender retry` aguarda o reenvio nativo.
+- `Group message recovered` em INFO identifica a primeira cópia legível
+  com `source=sender` ou `source=primary_device`. Verifique a entrega do
+  webhook separadamente.
+- WARN indica falha de solicitação, limite, ausência de dispositivo ou
+  falta de resposta no prazo. O aviso de tentativa exclusivamente nativa
+  identifica mensagens fora dos critérios da [recuperação](patches/F-041.md).
+
+Preserve a sessão e as chaves existentes. A cópia do celular não reconstitui
+a chave ausente e não garante a recuperação de outras mensagens.

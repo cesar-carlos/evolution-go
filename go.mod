@@ -1,7 +1,7 @@
 module github.com/evolution-foundation/evolution-go
 
-// Interactive compatibility, status ACK, pq_count and incoming identity diagnostics on upstream 64f7de68a738.
-replace go.mau.fi/whatsmeow => github.com/cesar-carlos/whatsmeow v0.0.0-20261227160515-71c396cb426b
+// Interactive compatibility, status ACK, pq_count, identity and group key diagnostics on upstream 64f7de68a738.
+replace go.mau.fi/whatsmeow => github.com/cesar-carlos/whatsmeow v0.0.0-20261227163042-85b63fa3e82e
 
 go 1.26.0
 

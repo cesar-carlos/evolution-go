@@ -138,6 +138,7 @@ type MyClient struct {
 	qrcodeCount        int
 	run                *sessionRun
 	settingsMu         *sync.RWMutex
+	groupRecovery      *groupRecovery
 	passkeyCeremony    *ceremony.Store
 }
 
@@ -385,8 +386,9 @@ func (w whatsmeowService) runClient(run *sessionRun) {
 	// Disconnected carries no status. Keep native stream/socket evidence
 	// attributable to the instance without guessing a cause from timing.
 	clientLog := clientStatusLogger{
-		Logger: waLog.Stdout("Client/"+cd.Instance.Id, minLevel, true),
-		debug:  w.loggerWrapper.GetLogger(cd.Instance.Id).LogDebug,
+		groupRecovery: true,
+		Logger:        waLog.Stdout("Client/"+cd.Instance.Id, minLevel, true),
+		debug:         w.loggerWrapper.GetLogger(cd.Instance.Id).LogDebug,
 	}
 	client := whatsmeow.NewClient(deviceStore, clientLog)
 
@@ -488,6 +490,7 @@ func (w whatsmeowService) runClient(run *sessionRun) {
 		passkeyCeremony: w.passkeyCeremony,
 	}
 
+	mycli.groupRecovery = newGroupRecovery(mycli)
 	mycli.eventHandlerID = mycli.WAClient.AddEventHandler(mycli.myEventHandler)
 
 	// Armazena o MyClient no map para permitir atualizações posteriores
@@ -1192,10 +1195,18 @@ func (mycli *MyClient) handleEvent(rawEvt interface{}) {
 		if evt == nil {
 			return
 		}
+		if mycli.groupRecovery != nil && !mycli.groupRecovery.accept(evt) {
+			return
+		}
 		// whatsmeow may deliver this event to other handlers. Normalize an owned
 		// copy; protobuf messages remain read-only unless replaced after decrypt.
 		messageEvent := *evt
 		evt = &messageEvent
+		if mycli.groupRecovery != nil && evt.Info.Chat.Server == types.GroupServer && evt.UnavailableRequestID != "" {
+			// Forward only the decoded message, without the phone's response envelope.
+			evt.SourceWebMsg = nil
+			evt.UnavailableRequestID = ""
+		}
 		postMap["data"] = evt
 		doWebhook = true
 		postMap["event"] = "Message"
@@ -1973,6 +1984,10 @@ func (mycli *MyClient) handleEvent(rawEvt interface{}) {
 		doWebhook = true
 		postMap["event"] = "NewsletterLeave"
 	case *events.UndecryptableMessage:
+		if evt.MissingGroupSenderKey && mycli.groupRecovery != nil && evt.Info.Chat.Server == types.GroupServer {
+			mycli.groupRecovery.schedule(evt)
+			return
+		}
 		if evt.UnavailableType == "view_once" {
 			mycli.loggerWrapper.GetLogger(mycli.userID).LogWarn("[%s] Undecryptable message received view_once", mycli.userID)
 
