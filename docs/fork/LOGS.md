@@ -55,3 +55,11 @@ as instâncias. Há um contador por tipo listado, um compartilhado para tipos
 sem tratamento e outro para `UserAbout ignored reason=nil_content` em DEBUG.
 Esse último indica recado sem conteúdo interpretável. Não apaga o recado
 nem gera evento. Demais avisos do cliente seguem o nível original.
+
+## Notificação pq_count
+
+Desde a versão 0.7.3-cesar.14, o WhatsMeow registra em DEBUG a notificação
+do servidor que contém apenas `<pq_count/>` vazio. O registro omite o
+identificador e o conteúdo da notificação. Se houver também um elemento
+`count`, a biblioteca continua verificando seu valor. Uma contagem inválida
+continua gerando WARN. Consulte a [ficha F-039](patches/F-039.md).

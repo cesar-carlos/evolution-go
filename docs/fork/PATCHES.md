@@ -171,6 +171,10 @@ e o [guia do domínio](../wiki/README.md).
 
 [Figurinhas e diagnóstico de mídia](patches/F-038.md) · [sticker_media.go](../../pkg/whatsmeow/service/sticker_media.go) · [sticker_media_test.go](../../pkg/whatsmeow/service/sticker_media_test.go)
 
+## F-039 — Notificação pq_count vazia no WhatsMeow
+
+[Contagem e diagnóstico](patches/F-039.md) · [Dependência](../../go.mod) · [Teste no fork](https://github.com/cesar-carlos/whatsmeow/blob/dfc59492cea696375c30bec40f20b286b8bca4f0/notification_count_test.go) · [Guia](LOGS.md#notificação-pq_count)
+
 ## Histórico por etapa
 
 ### [Cobertura da auditoria dos 31 commits](HISTORY.md#cobertura-da-auditoria-dos-31-commits)
@@ -208,3 +212,5 @@ e o [guia do domínio](../wiki/README.md).
 ### [Release 0.7.3-cesar.12](HISTORY.md#release-073-cesar12)
 
 ### [Release 0.7.3-cesar.13](HISTORY.md#release-073-cesar13)
+
+### [Release 0.7.3-cesar.14](HISTORY.md#release-073-cesar14)
