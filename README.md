@@ -18,7 +18,7 @@
 
 | Referência | O que identifica |
 |---|---|
-| [Código 0.7.3-cesar.14](VERSION) | Distingue o marcador vazio `pq_count` de uma contagem inválida. Consulte o [histórico](docs/fork/HISTORY.md#release-073-cesar14) e o [índice de implementações](docs/fork/PATCHES.md) |
+| [Código 0.7.3-cesar.15](VERSION) | Atualiza o WhatsMeow e mantém status pessoais fora dos webhooks de conversa. Consulte o [histórico](docs/fork/HISTORY.md#release-073-cesar15) e o [índice de implementações](docs/fork/PATCHES.md) |
 | [Base oficial 0.7.3](.github/upstream-base.json) | Consulte as [mudanças de contrato e migração](docs/fork/UPGRADE-0.7.3.md) |
 | [Registro de 0.7.3-cesar.14](docs/fork/releases/v0.7.3-cesar.14.json) | Imagem verificada para Linux AMD64 e ARM64. Inclui o digest, os testes de publicação e a referência para reversão |
 | [Registro de 0.7.3-cesar.9](docs/fork/releases/v0.7.3-cesar.9.json) | Publicação e implantação verificadas em 2026-12-19. Inclui digest, restauração do backup e comparação das sessões |

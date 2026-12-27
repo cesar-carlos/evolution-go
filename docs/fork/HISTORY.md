@@ -396,3 +396,18 @@ Na [release do GitHub](https://github.com/cesar-carlos/evolution-go/releases/tag
 use o [registro v0.7.3-cesar.14.json](releases/v0.7.3-cesar.14.json).
 Ele corrige o texto de migração do anexo marcado como `superseded`.
 O digest da imagem permanece o mesmo.
+
+## Release 0.7.3-cesar.15
+
+O [fork do WhatsMeow](https://github.com/cesar-carlos/whatsmeow/commit/b6bcf3bf10213318faa171e362407d5185ed44a0)
+incorpora os 50 commits da base de novembro até [64f7de6](https://github.com/tulir/whatsmeow/commit/64f7de68a738bd9960b30bad8072fb460454f478).
+Mantém o tratamento de listas e botões ([F-013](patches/F-013.md)) e do
+marcador vazio `pq_count` ([F-039](patches/F-039.md)).
+
+O WhatsMeow agora processa status com conteúdo no handler de mensagens.
+O filtro da Evolution Go preserva as newsletters e descarta status pessoais
+antes da entrega aos bots ([F-025](patches/F-025.md)). O log DEBUG registra
+o motivo `personal_status` sem incluir a mensagem ([F-037](patches/F-037.md)).
+Eventos de mensagem podem incluir novos campos do WhatsMeow, como `StanzaTag`.
+Não há migração SQL nesta atualização. Para reverter, consulte o
+[registro anterior](releases/v0.7.3-cesar.14.json) e o [guia](DEPLOY.md).

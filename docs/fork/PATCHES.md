@@ -117,7 +117,7 @@ e o [guia do domínio](../wiki/README.md).
 
 ## F-025 — Confirmação de nós status do WhatsApp
 
-[Status ACK substituído pelo upstream](patches/F-025.md) · [go.mod](../../go.mod) · [quality.yml](../../.github/workflows/quality.yml) · [Guia](UPGRADE-0.7.3.md)
+[Status e confirmação de recebimento](patches/F-025.md) · [Filtro de status](../../pkg/whatsmeow/service/event_diagnostics.go) · [Testes](../../pkg/whatsmeow/service/event_diagnostics_test.go) · [Histórico](HISTORY.md#release-073-cesar15)
 
 ## F-026 — Validação e falhas de mídia no carrossel
 
@@ -214,3 +214,5 @@ e o [guia do domínio](../wiki/README.md).
 ### [Release 0.7.3-cesar.13](HISTORY.md#release-073-cesar13)
 
 ### [Release 0.7.3-cesar.14](HISTORY.md#release-073-cesar14)
+
+### [Release 0.7.3-cesar.15](HISTORY.md#release-073-cesar15)
