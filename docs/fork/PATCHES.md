@@ -177,6 +177,10 @@ e o [guia do domínio](../wiki/README.md).
 
 [Contagem e diagnóstico](patches/F-039.md) · [Dependência](../../go.mod) · [Teste no fork](https://github.com/cesar-carlos/whatsmeow/blob/dfc59492cea696375c30bec40f20b286b8bca4f0/notification_count_test.go) · [Guia](LOGS.md#notificação-pq_count)
 
+## F-040 — Mudança de identidade do remetente no WhatsMeow
+
+[Resultado da nova tentativa](patches/F-040.md) · [Dependência](../../go.mod) · [Teste no fork](https://github.com/cesar-carlos/whatsmeow/blob/71c396cb426b87900637fa21d6026d9dfe61dc42/identity_retry_test.go) · [Guia](LOGS.md#identidade-do-remetente)
+
 ## Histórico por etapa
 
 ### [Cobertura da auditoria dos 31 commits](HISTORY.md#cobertura-da-auditoria-dos-31-commits)
@@ -222,3 +226,5 @@ e o [guia do domínio](../wiki/README.md).
 ### [Release 0.7.3-cesar.16](HISTORY.md#release-073-cesar16)
 
 ### [Release 0.7.3-cesar.17](HISTORY.md#release-073-cesar17)
+
+### [Release 0.7.3-cesar.18](HISTORY.md#release-073-cesar18)
