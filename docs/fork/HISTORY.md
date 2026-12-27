@@ -470,3 +470,11 @@ passou na [CI com duas versões do Go](https://github.com/cesar-carlos/whatsmeow
 O ajuste preserva as regras de confiança, o pareamento e o contrato da API.
 Não há migração de banco. Para reverter, consulte o [registro da versão
 anterior](releases/v0.7.3-cesar.17.json) e o [guia de implantação](DEPLOY.md).
+
+A [CI da versão integrada](https://github.com/cesar-carlos/evolution-go/actions/runs/52135923428)
+e a [publicação da imagem](https://github.com/cesar-carlos/evolution-go/actions/runs/52136537738)
+passaram. O [registro da release](releases/v0.7.3-cesar.18.json) também está
+disponível no [GitHub](https://github.com/cesar-carlos/evolution-go/releases/tag/v0.7.3-cesar.18).
+Verificamos o download anônimo por digest em Linux AMD64 e ARM64 e a revisão
+do WhatsMeow no binário AMD64. Os testes de publicação usaram sessões simuladas
+ou rodaram sem conexão com o WhatsApp.
