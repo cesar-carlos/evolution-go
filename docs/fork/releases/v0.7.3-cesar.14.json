@@ -1,0 +1,65 @@
+{
+  "version": "0.7.3-cesar.14",
+  "tag": "v0.7.3-cesar.14",
+  "date": "2026-12-27",
+  "commit": "cc6518184fe74f289a4a51daa9106b38acdffd1e",
+  "upstream": {
+    "repository": "evolution-foundation/evolution-go",
+    "tag": "0.7.3",
+    "sha": "80d7c72c0727e091425d10f5654b7ccf07e01abe"
+  },
+  "image": "ghcr.io/cesar-carlos/evolution-go",
+  "digest": "sha256:051feb725129d8c0ebbf92b29c0b8d7452d444210357090c7f366e041fed5184",
+  "platforms": [
+    "linux/amd64",
+    "linux/arm64"
+  ],
+  "aliases": [
+    "0.7.3-cesar.14",
+    "sha-cc6518184fe74f289a4a51daa9106b38acdffd1e"
+  ],
+  "latest_alias_published": false,
+  "release": "https://github.com/cesar-carlos/evolution-go/releases/tag/v0.7.3-cesar.14",
+  "workflow": "https://github.com/cesar-carlos/evolution-go/actions/runs/52124043800",
+  "previous_release": {
+    "tag": "v0.7.3-cesar.13",
+    "digest": "sha256:361fe5a05d1bb52ff5f5e32b74cb177c048e9f6e99514d369b17d871bcc1f3c1"
+  },
+  "verification": {
+    "status": "verified",
+    "changes": [
+      "https://github.com/cesar-carlos/evolution-go/commit/ef540e33f71e046f63ea7809cea594cbe2e16087",
+      "https://github.com/cesar-carlos/whatsmeow/commit/dfc59492cea696375c30bec40f20b286b8bca4f0",
+      "https://github.com/cesar-carlos/whatsmeow/commit/9ba0bdaeb9f6286ee86e664794b4287dcdd30ecd"
+    ],
+    "preparation": "https://github.com/cesar-carlos/evolution-go/pull/51",
+    "main_quality": "https://github.com/cesar-carlos/evolution-go/actions/runs/52123490163",
+    "main_quality_result": "success",
+    "release_workflow_result": "success",
+    "image_publication_result": "success",
+    "anonymous_pull": true,
+    "anonymous_pull_platforms": [
+      "linux/amd64",
+      "linux/arm64"
+    ],
+    "anonymous_config": "Docker CLI with a new empty configuration. Anonymous GHCR API for index, manifests and aliases.",
+    "version_and_sha_aliases_match_digest": true,
+    "manifest_revision_version_source_and_upstream_verified": true,
+    "runtime_smoke_checks": [
+      "linux/amd64",
+      "linux/arm64"
+    ],
+    "runtime_smoke_environment": "Native GitHub Actions runners. Additional offline Linux AMD64 check after anonymous pull.",
+    "anonymous_manifest_inspection": true,
+    "release_notes_verified": true,
+    "real_whatsapp_sessions_tested": false
+  },
+  "publication": {
+    "created_at": "2026-12-27T14:38:14Z",
+    "published_at": "2026-12-27T14:42:16Z",
+    "wall_seconds": 242
+  },
+  "migration": {
+    "changes_since_previous_release": "F-039 pins the WhatsMeow revision that recognizes a standalone empty pq_count server notification. No changes to the API, session format, key management or database schema."
+  }
+}

@@ -387,3 +387,12 @@ A revisão do WhatsMeow é a única mudança de dependência. Os contratos da AP
 o esquema dos bancos e o formato das sessões permanecem iguais aos da
 [versão anterior](releases/v0.7.3-cesar.13.json). Consulte o
 [procedimento de implantação e reversão](DEPLOY.md).
+
+A [CI do commit](https://github.com/cesar-carlos/evolution-go/actions/runs/52123490163)
+e a [publicação](https://github.com/cesar-carlos/evolution-go/actions/runs/52124043800)
+passaram. Conferimos o download anônimo por digest para Linux AMD64 e ARM64.
+Os testes de publicação rodaram sem conectar sessões de WhatsApp.
+Na [release do GitHub](https://github.com/cesar-carlos/evolution-go/releases/tag/v0.7.3-cesar.14),
+use o [registro v0.7.3-cesar.14.json](releases/v0.7.3-cesar.14.json).
+Ele corrige o texto de migração do anexo marcado como `superseded`.
+O digest da imagem permanece o mesmo.
