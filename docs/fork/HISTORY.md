@@ -368,3 +368,10 @@ O modelo de ambiente adota `GIN_MODE=release` ([F-009](patches/F-009.md)).
 Os contratos públicos, as dependências, o esquema de banco e o formato das
 sessões permanecem iguais aos da [versão anterior](releases/v0.7.3-cesar.12.json).
 Para atualizar ou reverter uma instalação, siga o [guia de implantação](DEPLOY.md).
+
+A [CI do commit](https://github.com/cesar-carlos/evolution-go/actions/runs/52119998517)
+e a [publicação](https://github.com/cesar-carlos/evolution-go/actions/runs/52120467919)
+passaram. O [registro da versão](releases/v0.7.3-cesar.13.json) acompanha a
+[release no GitHub](https://github.com/cesar-carlos/evolution-go/releases/tag/v0.7.3-cesar.13).
+O download anônimo por digest foi verificado em Linux AMD64 e ARM64. Os testes
+de publicação rodaram sem conectar sessões de WhatsApp.
