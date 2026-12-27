@@ -72,7 +72,8 @@ logs rotacionados ou de instâncias removidas, com mais de 30 dias e sem uso.
 - Em falha, confira datas, integridade, permissões, arquivos abertos, montagens,
   sessões e a versão ativa. Um diretório de tentativa incompleta pode bloquear
   a retenção até revisão. Não fabrique marcadores nem altere os hashes para liberar a rotina.
-- Para suspender novas execuções, use `systemctl stop evolution-go-post-update.timer`
-  e confira se o serviço em andamento terminou. A exclusão não é transacional.
+- Antes de restaurar, suspenda novas execuções com `systemctl stop evolution-go-post-update.timer`
+  e aguarde o término do serviço. A rotina repete a verificação de arquivos abertos
+  e montagens antes de cada exclusão, mas não bloqueia novos leitores de forma atômica.
   Corrija a causa, simule novamente e reative com `systemctl start evolution-go-post-update.timer`.
   Para reversão da aplicação, siga [DEPLOY.md](DEPLOY.md).

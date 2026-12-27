@@ -83,6 +83,34 @@ class Retention(unittest.TestCase):
             self.run_clean()
         self.assertTrue((self.old / "backup").exists())
 
+    def test_reader_started_after_preflight(self):
+        dump = self.old / "backup/evogo_auth.dump"
+
+        def start_reader(*args):
+            self.g["opened"] = lambda: {self.g["stamp"](dump)[:2]}
+            return 0
+
+        self.g["clean_images"] = start_reader
+        with self.assertRaises(ValueError):
+            self.run_clean()
+        self.assertTrue(dump.exists())
+        self.assertFalse(self.g["DONE"].exists())
+
+    def test_mount_added_after_preflight(self):
+        backup = self.old / "backup"
+
+        def check_mounts(plan):
+            self.g["require"](backup not in plan)
+
+        def mount_backup(*args):
+            self.g["check_locations"] = check_mounts
+            return 0
+
+        self.g["clean_images"] = mount_backup
+        with self.assertRaises(ValueError):
+            self.run_clean()
+        self.assertTrue(backup.exists())
+
     def test_link(self):
         (self.new / "lab/evo/link").symlink_to(self.new / "backup")
         with self.assertRaises(ValueError):

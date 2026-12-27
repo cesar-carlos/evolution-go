@@ -358,9 +358,9 @@ def snapshot(q):
 
 
 def check_idle(plan, trees):
+    check_locations(plan)
     used = opened()
     require(not any(s[:2] in used for t in trees.values() for s in t.values()))
-    check_locations(plan)
 
 
 def check_locations(plan):
@@ -407,6 +407,8 @@ def clean_release(apply, fast=False):
         require(snapshot(q) == trees[q])
         print("candidate=" + str(q.relative_to(BASE)), flush=True)
         if apply:
+            # An open reader or mount may have appeared during the network checks.
+            check_idle([q], {q: trees[q]})
             require(q.resolve() == q and q.is_relative_to(BASE))
             if q.is_dir():
                 shutil.rmtree(q)
