@@ -1,0 +1,64 @@
+{
+  "version": "0.7.3-cesar.15",
+  "tag": "v0.7.3-cesar.15",
+  "date": "2026-12-27",
+  "commit": "f5b47d695f9074ba1b71151dd1e4649d10fbaa0c",
+  "upstream": {
+    "repository": "evolution-foundation/evolution-go",
+    "tag": "0.7.3",
+    "sha": "80d7c72c0727e091425d10f5654b7ccf07e01abe"
+  },
+  "image": "ghcr.io/cesar-carlos/evolution-go",
+  "digest": "sha256:f70a33724947979164175a739557a23173fc32e1776088c2660733af0e78b004",
+  "platforms": [
+    "linux/amd64",
+    "linux/arm64"
+  ],
+  "aliases": [
+    "0.7.3-cesar.15",
+    "sha-f5b47d695f9074ba1b71151dd1e4649d10fbaa0c"
+  ],
+  "latest_alias_published": false,
+  "release": "https://github.com/cesar-carlos/evolution-go/releases/tag/v0.7.3-cesar.15",
+  "workflow": "https://github.com/cesar-carlos/evolution-go/actions/runs/52127591257",
+  "previous_release": {
+    "tag": "v0.7.3-cesar.14",
+    "digest": "sha256:051feb725129d8c0ebbf92b29c0b8d7452d444210357090c7f366e041fed5184"
+  },
+  "verification": {
+    "status": "verified",
+    "changes": [
+      "https://github.com/cesar-carlos/evolution-go/commit/04d1dab107705e316e2417611700490f4c5f200d",
+      "https://github.com/cesar-carlos/whatsmeow/commit/b6bcf3bf10213318faa171e362407d5185ed44a0"
+    ],
+    "preparation": "https://github.com/cesar-carlos/evolution-go/pull/52",
+    "main_quality": "https://github.com/cesar-carlos/evolution-go/actions/runs/52126965437",
+    "main_quality_result": "success",
+    "release_workflow_result": "success",
+    "image_publication_result": "success",
+    "anonymous_pull": true,
+    "anonymous_pull_platforms": [
+      "linux/amd64",
+      "linux/arm64"
+    ],
+    "anonymous_config": "Docker CLI with a new empty configuration. Anonymous GHCR API for index, manifests and aliases.",
+    "version_and_sha_aliases_match_digest": true,
+    "manifest_revision_version_source_and_upstream_verified": true,
+    "runtime_smoke_checks": [
+      "linux/amd64",
+      "linux/arm64"
+    ],
+    "runtime_smoke_environment": "Native GitHub Actions runners. Additional offline Linux AMD64 check after anonymous pull.",
+    "anonymous_manifest_inspection": true,
+    "release_notes_verified": true,
+    "real_whatsapp_sessions_tested": false
+  },
+  "publication": {
+    "created_at": "2026-12-27T15:07:13Z",
+    "published_at": "2026-12-27T15:11:31Z",
+    "wall_seconds": 258
+  },
+  "migration": {
+    "changes_since_previous_release": "WhatsMeow now includes upstream 64f7de68a738 and preserves interactive, status ACK and pq_count behavior. Personal status stanzas are filtered before chat webhook delivery. Message metadata may include StanzaTag. No changes to the SQL database schema."
+  }
+}

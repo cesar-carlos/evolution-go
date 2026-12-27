@@ -411,3 +411,11 @@ o motivo `personal_status` sem incluir a mensagem ([F-037](patches/F-037.md)).
 Eventos de mensagem podem incluir novos campos do WhatsMeow, como `StanzaTag`.
 Não há migração SQL nesta atualização. Para reverter, consulte o
 [registro anterior](releases/v0.7.3-cesar.14.json) e o [guia](DEPLOY.md).
+
+A [CI do WhatsMeow](https://github.com/cesar-carlos/whatsmeow/actions/runs/52126396884),
+a [CI da Evolution Go](https://github.com/cesar-carlos/evolution-go/actions/runs/52126965437)
+e a [publicação](https://github.com/cesar-carlos/evolution-go/actions/runs/52127591257)
+passaram. O [registro da release](releases/v0.7.3-cesar.15.json) acompanha a
+[versão no GitHub](https://github.com/cesar-carlos/evolution-go/releases/tag/v0.7.3-cesar.15).
+Conferimos o download anônimo por digest para Linux AMD64 e ARM64 e a revisão
+do WhatsMeow no binário AMD64. Os testes de publicação rodaram sem WhatsApp real.
