@@ -375,3 +375,15 @@ passaram. O [registro da versão](releases/v0.7.3-cesar.13.json) acompanha a
 [release no GitHub](https://github.com/cesar-carlos/evolution-go/releases/tag/v0.7.3-cesar.13).
 O download anônimo por digest foi verificado em Linux AMD64 e ARM64. Os testes
 de publicação rodaram sem conectar sessões de WhatsApp.
+
+## Release 0.7.3-cesar.14
+
+A [correção do WhatsMeow](https://github.com/cesar-carlos/whatsmeow/commit/dfc59492cea696375c30bec40f20b286b8bca4f0)
+reconhece notificações do servidor com um único marcador `pq_count` vazio.
+O diagnóstico passa a DEBUG e preserva os avisos de contagem inválida.
+Veja [F-039](patches/F-039.md) para os limites e as regressões.
+
+A revisão do WhatsMeow é a única mudança de dependência. Os contratos da API,
+o esquema dos bancos e o formato das sessões permanecem iguais aos da
+[versão anterior](releases/v0.7.3-cesar.13.json). Consulte o
+[procedimento de implantação e reversão](DEPLOY.md).
