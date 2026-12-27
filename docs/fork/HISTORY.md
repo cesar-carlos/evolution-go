@@ -478,3 +478,12 @@ disponível no [GitHub](https://github.com/cesar-carlos/evolution-go/releases/ta
 Verificamos o download anônimo por digest em Linux AMD64 e ARM64 e a revisão
 do WhatsMeow no binário AMD64. Os testes de publicação usaram sessões simuladas
 ou rodaram sem conexão com o WhatsApp.
+
+## Release 0.7.3-cesar.19
+
+A [correção F-041](patches/F-041.md) trata a falta de chave do remetente em
+grupos e preserva o filtro de grupos ignorados. O [fork do WhatsMeow](https://github.com/cesar-carlos/whatsmeow/commit/85b63fa3e82e9b72652d3c9c2ede855012a5f520)
+passou na [CI com duas versões do Go](https://github.com/cesar-carlos/whatsmeow/actions/runs/52137991069).
+O reenvio depende da disponibilidade de uma cópia. Não há migração de banco
+nem mudança na API HTTP. Para reverter, consulte o [registro da versão
+anterior](releases/v0.7.3-cesar.18.json) e o [guia de implantação](DEPLOY.md).
