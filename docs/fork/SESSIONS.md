@@ -21,6 +21,19 @@ dos bancos do entrypoint. O orçamento total é 30 segundos; encerramento incomp
 é registrado. O PostgreSQL mantém o pool configurado no entrypoint; SQLite de
 sessões usa dbdata/main.db, WAL e uma conexão, separado de users.db.
 
+Desde 0.7.3-cesar.17, um `Disconnected` de sessão pareada durante o
+encerramento preserva o campo `connected` usado na próxima inicialização.
+Se o encerramento interromper a gravação ou a reconexão automática, o
+serviço aguarda os workers e só restaura a indicação de retomada quando
+`CONNECT_ON_STARTUP` está ativo e a mesma sessão ainda tem o motivo exato
+de queda do transporte. Uma parada manual, revogação, troca de dispositivo
+ou exclusão impede a recuperação. Consulte `GET /instance/status` para
+confirmar conexão e autenticação reais depois do reinício.
+
+O mecanismo depende de uma parada ordenada e do banco disponível até o fim.
+Ele não recupera sessões deixadas offline por versões anteriores nem atua
+após encerramento forçado. Compare os estados antes e depois de cada troca.
+
 ## Diagnóstico de reconexões
 
 Consulte o arquivo da instância em `LOG_DIRECTORY/<id>/instance.log` ou

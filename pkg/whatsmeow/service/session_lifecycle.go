@@ -62,6 +62,7 @@ type sessionRun struct {
 	stopAction      func(*sessionRun) error
 	stopErr         error
 	paired          atomic.Bool
+	startupJID      atomic.Pointer[string]
 	loggedOut       atomic.Bool
 	disconnected    atomic.Bool
 	retryRequested  atomic.Bool
@@ -109,14 +110,15 @@ func (r *sessionRun) current() bool {
 }
 
 type sessionRegistry struct {
-	mu         sync.Mutex
-	slots      map[string]*sessionSlot
-	closed     bool
-	ctx        context.Context
-	cancel     context.CancelFunc
-	operations sync.WaitGroup
-	logs       *logger_wrapper.LoggerManager
-	wait       func(context.Context, time.Duration) error
+	mu          sync.Mutex
+	slots       map[string]*sessionSlot
+	interrupted map[string]*sessionRun
+	closed      bool
+	ctx         context.Context
+	cancel      context.CancelFunc
+	operations  sync.WaitGroup
+	logs        *logger_wrapper.LoggerManager
+	wait        func(context.Context, time.Duration) error
 }
 
 func newSessionRegistry(logs *logger_wrapper.LoggerManager) *sessionRegistry {
@@ -215,6 +217,9 @@ func (s *sessionRegistry) startLocked(ctx context.Context, slot *sessionSlot, cd
 		transportCtx, transportCancel := context.WithCancel(s.ctx)
 		r := &sessionRun{ctx: runCtx, cancel: cancel, transportCtx: transportCtx, transportCancel: transportCancel,
 			done: make(chan struct{}), ready: make(chan struct{}), pairingReady: make(chan struct{}), slot: slot, data: &copyData}
+		if copyInstance.Connected {
+			r.rememberStartupJID(copyInstance.Jid)
+		}
 		slot.run = r
 		slot.deletedToken = ""
 		slot.pairingExpired = false
@@ -346,6 +351,12 @@ func (s *sessionRegistry) reconnect(id string, expected *sessionRun, load func(c
 // callback racing successful handoff must either invalidate this attempt
 // or be admitted as a new operation under the same slot lock.
 func (s *sessionRegistry) runReconnect(ctx context.Context, slot *sessionSlot, id string, expected *sessionRun, load func(context.Context) (*ClientData, error), execute func(*sessionRun)) {
+	result := "cancelled"
+	defer func() {
+		if result == "cancelled" {
+			s.interruptedReconnect(id, expected)
+		}
+	}()
 	if lockSession(ctx, slot) != nil {
 		slot.finishReconnect(nil)
 		return
@@ -371,7 +382,6 @@ func (s *sessionRegistry) runReconnect(ctx context.Context, slot *sessionSlot, i
 		report.log = s.logs.GetLogger(id)
 	}
 	report.record("started")
-	result := "cancelled"
 	defer func() { report.record(result) }()
 
 	previous := expected
@@ -417,7 +427,7 @@ func (s *sessionRegistry) runReconnect(ctx context.Context, slot *sessionSlot, i
 		cd.automatic = expected != nil
 		r, err := s.startLocked(ctx, slot, cd, execute)
 		if err != nil {
-			if ctx.Err() == nil {
+			if ctx.Err() == nil && !errors.Is(err, errSessionsClosed) {
 				result = "start_failed"
 			}
 			return

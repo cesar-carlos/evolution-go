@@ -161,5 +161,6 @@ func (w whatsmeowService) Shutdown(ctx context.Context) error {
 	if err := w.sessions.shutdown(ctx); err != nil {
 		return err
 	}
-	return w.authStore.close(ctx)
+	resumeErr := w.restoreInterruptedSessions(ctx)
+	return errors.Join(resumeErr, w.authStore.close(ctx))
 }

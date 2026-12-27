@@ -26,6 +26,7 @@ type InstanceRepository interface {
 	GetInstanceByName(name string) (*instance_model.Instance, error)
 	Update(*instance_model.Instance) error
 	UpdateConnected(userId string, status bool, disconnectReason string) error
+	ResumeInterruptedSession(ctx context.Context, id, token, jid, reason string) error
 	UpdateQrcode(userId string, qr string) error
 	UpdateProxy(userId string, proxy string) error
 	UpdateProxyContext(ctx context.Context, instanceID string, proxy string) error
@@ -114,7 +115,15 @@ func (i *instanceRepository) Update(instance *instance_model.Instance) error {
 }
 
 func (i *instanceRepository) UpdateConnected(userId string, status bool, disconnectReason string) error {
-	return i.db.Model(&instance_model.Instance{}).Where("id = ?", userId).Update("connected", status).Update("disconnect_reason", disconnectReason).Error
+	return i.db.Model(&instance_model.Instance{}).Where("id = ?", userId).
+		Updates(map[string]any{"connected": status, "disconnect_reason": disconnectReason}).Error
+}
+
+// A changed row means the original transport drop no longer owns the state.
+func (i *instanceRepository) ResumeInterruptedSession(ctx context.Context, id, token, jid, reason string) error {
+	return i.db.WithContext(ctx).Model(&instance_model.Instance{}).
+		Where("id = ? AND token = ? AND jid = ? AND connected = ? AND disconnect_reason = ?", id, token, jid, false, reason).
+		Updates(map[string]any{"connected": true, "disconnect_reason": ""}).Error
 }
 
 func (i *instanceRepository) UpdateQrcode(userId string, qr string) error {

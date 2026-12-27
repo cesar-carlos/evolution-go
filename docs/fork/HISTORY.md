@@ -440,3 +440,17 @@ passaram. O [registro da release](releases/v0.7.3-cesar.16.json) acompanha a
 [versão no GitHub](https://github.com/cesar-carlos/evolution-go/releases/tag/v0.7.3-cesar.16).
 Verificamos o download anônimo por digest para Linux AMD64 e ARM64 e o módulo
 WhatsMeow do binário AMD64. A publicação foi testada sem sessões reais.
+
+## Release 0.7.3-cesar.17
+
+Uma queda de transporte durante o encerramento podia retirar uma sessão
+da lista de inicialização. A [correção F-020](patches/F-020.md) preserva a
+retomada de sessões pareadas e protege a atualização no banco contra mudanças
+de identidade, logout e parada manual. A [seleção de sessões](SESSIONS.md)
+continua respeitando `CONNECT_ON_STARTUP` e o cliente configurado.
+
+O processo que encerra precisa conter a correção. Ao instalar esta versão
+pela primeira vez, confira as sessões antes e depois da troca. Não há
+migração de esquema ou mudança de dependências. Para reverter, consulte
+o [registro da versão anterior](releases/v0.7.3-cesar.16.json) e o
+[guia de implantação](DEPLOY.md).

@@ -99,6 +99,8 @@ e o [guia do domínio](../wiki/README.md).
 
 [Reconexão, reconnect, shutdown e passkey](patches/F-020.md) · [session_lifecycle.go](../../pkg/whatsmeow/service/session_lifecycle.go) · [session_lifecycle_test.go](../../pkg/whatsmeow/service/session_lifecycle_test.go) · [Guia](SESSIONS.md)
 
+[Retomada de sessões](../../pkg/whatsmeow/service/session_shutdown.go) · [Regressões de encerramento](../../pkg/whatsmeow/service/session_shutdown_test.go) · [Teste PostgreSQL](../../pkg/instance/repository/session_shutdown_test.go)
+
 ## F-021 — QR após logout remoto e favicon do Manager
 
 [/instance/qr e logout remoto 401](patches/F-021.md) · [whatsmeow.go](../../pkg/whatsmeow/service/whatsmeow.go) · [session_logout_test.go](../../pkg/whatsmeow/service/session_logout_test.go) · [Guia](../wiki/recursos-avancados/qrcode-connection.md)
@@ -218,3 +220,5 @@ e o [guia do domínio](../wiki/README.md).
 ### [Release 0.7.3-cesar.15](HISTORY.md#release-073-cesar15)
 
 ### [Release 0.7.3-cesar.16](HISTORY.md#release-073-cesar16)
+
+### [Release 0.7.3-cesar.17](HISTORY.md#release-073-cesar17)
