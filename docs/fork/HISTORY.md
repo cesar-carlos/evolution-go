@@ -580,3 +580,21 @@ está anexado à [release no GitHub](https://github.com/cesar-carlos/evolution-g
 As imagens Linux AMD64 e ARM64 passaram pelos testes nativos e pelo download
 anônimo por digest. A verificação adicional do binário AMD64 confirmou
 `CallReject`, `callreject` e o WhatsMeow `f4ef70afa0d8`.
+
+## Release 0.7.3-cesar.24
+
+O [PR #70](https://github.com/cesar-carlos/evolution-go/pull/70) atualiza o
+WhatsMeow para [44638702edd1](https://github.com/cesar-carlos/whatsmeow/commit/44638702edd1081fbfd6fab54e32070b0e3a68f1).
+O [diagnóstico por instância](patches/F-047.md) distingue a leitura com
+uma sessão anterior da falha da tentativa. Apenas os dois registros
+intermediários conhecidos da libsignal passam a DEBUG.
+
+A [recuperação em grupos](patches/F-041.md) registra por que não solicitou
+uma cópia ao celular. Nos casos de indisponibilidade comum ou idade acima
+de 14 dias, observa o reenvio nativo por 35 segundos. O fim da janela sem
+cópia legível não comprova perda. Envelopes vazios ou só de contexto deixam
+a recuperação ativa aberta para uma cópia posterior.
+
+Sem migração de banco, sessões ou configuração. Os contratos de eventos
+e limites de reenvio permanecem iguais. Para reverter, use o
+[digest anterior](releases/v0.7.3-cesar.23.json) conforme o [guia](DEPLOY.md).
