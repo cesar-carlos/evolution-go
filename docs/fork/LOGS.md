@@ -87,8 +87,8 @@ registra em DEBUG uma tentativa de leitura sem a chave do remetente ou sem
 o estado da chave solicitada em `status@broadcast`. O contador é independente
 do filtro `personal_status`. Uma mesma tentativa pode passar pelos dois.
 Ele conta tentativas, sem indicar se uma entrega posterior teve sucesso.
-O WhatsMeow mantém a recuperação normal. Outras falhas de descriptografia
-e destinos como grupos, conversas diretas e newsletters mantêm o nível original.
+O WhatsMeow mantém a recuperação normal. Para um erro de sessão, consulte
+[descriptografia por instância](#descriptografia-por-instância).
 
 ## Notificação pq_count
 
@@ -114,6 +114,26 @@ da recuperação automática quando ela está habilitada.
 Esses dois registros omitem o identificador do remetente e o conteúdo.
 O envio mantém o diagnóstico anterior. Consulte a [ficha F-040](patches/F-040.md).
 
+## Descriptografia por instância
+
+Com [F-047](patches/F-047.md), procure `Session decryption` no log da
+instância. O campo `scope` distingue `personal_status`, `newsletter`,
+`direct`, `group` e `broadcast`. Cada resultado descreve a leitura de um
+elemento recebido. A entrega do evento ao consumidor exige verificação própria.
+
+| Registro | Interpretação |
+|---|---|
+| `result=recovered reason=previous_session` | A sessão anterior funcionou. DEBUG em status pessoal e INFO nos demais casos. |
+| WARN `result=failed` | A tentativa falhou. Verifique recorrência por instância, escopo e motivo, inclusive em status pessoal. |
+| WARN `result=unknown` | O formato do diagnóstico mudou. Revise a dependência fixada. |
+| DEBUG `result=pending` no processo, com `DEBUG_ENABLED=1` | Etapa intermediária da libsignal, sem identificação de cliente. Não atribua pelo horário. |
+
+`missing_session` e `no_valid_session` indicam ausência de sessão ou de
+uma sessão utilizável. `verification_failed` indica falha de verificação e
+`recovery_failed` indica que a tentativa com a sessão anterior não terminou
+com sucesso. Preserve sessões e chaves. Uma tentativa falha pode ser seguida
+de reenvio. Os registros antigos sem instância continuam sem atribuição segura.
+
 ## Chave ausente em grupo
 
 Desde 0.7.3-cesar.19, `Group message unavailable reason=missing_sender_key`
@@ -128,6 +148,15 @@ para ler aquela mensagem. Confira o desfecho no log da instância.
 - WARN indica falha de solicitação, limite, ausência de dispositivo ou
   falta de resposta no prazo. O aviso de tentativa exclusivamente nativa
   identifica mensagens fora dos critérios da [recuperação](patches/F-041.md).
+
+Com a revisão de [F-041](patches/F-041.md#observação-do-reenvio-nativo-em-30122026),
+`native retry only` inclui o motivo do bloqueio do pedido ao celular.
+Em `reason=unavailable` ou `reason=too_old` (mais de 14 dias),
+`observation=started` abre uma janela de 35 segundos. `result=readable`
+confirma uma cópia legível. `result=not_observed` indica apenas que nenhuma
+cópia foi observada nesse período. O recebimento posterior continua possível.
+`observation=skipped` identifica exclusões como edição ou visualização única.
+`observation=capacity` indica que os oito observadores já estavam ocupados.
 
 Preserve a sessão e as chaves existentes. A cópia do celular não reconstitui
 a chave ausente e não garante a recuperação de outras mensagens.

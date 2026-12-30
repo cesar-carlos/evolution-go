@@ -375,11 +375,8 @@ func (w whatsmeowService) runClient(run *sessionRun) {
 	}
 	// Disconnected carries no status. Keep native stream/socket evidence
 	// attributable to the instance without guessing a cause from timing.
-	clientLog := clientStatusLogger{
-		groupRecovery: true,
-		Logger:        waLog.Stdout("Client/"+cd.Instance.Id, minLevel, true),
-		debug:         w.loggerWrapper.GetLogger(cd.Instance.Id).LogDebug,
-	}
+	clientLog := newSessionLogger(cd.Instance.Id, w.loggerWrapper.GetLogger(cd.Instance.Id),
+		waLog.Stdout("Client/"+cd.Instance.Id, minLevel, true))
 	client := whatsmeow.NewClient(deviceStore, clientLog)
 	client.PreRetryCallback = allowMessageRetry
 

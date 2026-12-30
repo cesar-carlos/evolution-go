@@ -135,8 +135,14 @@ func TestGroupRecoveryNativeAndConcurrent(t *testing.T) {
 		}
 		m.myEventHandler(e)
 		synctest.Wait()
-		if m.groupRecovery.accept(&events.Message{Info: e.Info, Message: &waE2E.Message{SenderKeyDistributionMessage: &waE2E.SenderKeyDistributionMessage{}}}) {
-			t.Error("key-only envelope counted as content")
+		for _, envelope := range []*waE2E.Message{
+			{},
+			{MessageContextInfo: &waE2E.MessageContextInfo{}},
+			{SenderKeyDistributionMessage: &waE2E.SenderKeyDistributionMessage{}},
+		} {
+			if m.groupRecovery.accept(&events.Message{Info: e.Info, Message: envelope}) {
+				t.Error("empty, metadata or key-only envelope counted as content")
+			}
 		}
 		var n atomic.Int32
 		for i := 0; i < 20; i++ {

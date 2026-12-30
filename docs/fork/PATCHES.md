@@ -187,7 +187,7 @@ e o [guia do domínio](../wiki/README.md).
 
 ## F-041 — Chave ausente em mensagens de grupo
 
-[Recuperação e limites](patches/F-041.md) · [group_recovery.go](../../pkg/whatsmeow/service/group_recovery.go) · [Testes](../../pkg/whatsmeow/service/group_recovery_test.go) · [Guia](LOGS.md#chave-ausente-em-grupo)
+[Recuperação e limites](patches/F-041.md) · [Pedido ao celular](../../pkg/whatsmeow/service/group_recovery.go) · [Reenvio nativo](../../pkg/whatsmeow/service/group_native.go) · [Testes](../../pkg/whatsmeow/service/group_recovery_test.go) · [Observação](../../pkg/whatsmeow/service/group_native_test.go) · [Guia](LOGS.md#chave-ausente-em-grupo)
 
 ## F-042 — Limpeza automática após atualização
 
@@ -208,6 +208,10 @@ e o [guia do domínio](../wiki/README.md).
 ## F-046 — Rejeição de chamada na categoria CALL
 
 [CallReject](patches/F-046.md) · [Despacho](../../pkg/whatsmeow/service/whatsmeow.go) · [Filas RabbitMQ](../../pkg/events/rabbitmq/rabbitmq_producer.go) · [Regressões](../../pkg/whatsmeow/service/call_events_test.go) · [Guia](../wiki/recursos-avancados/events-system.md#rejeição-de-chamada)
+
+## F-047 — Diagnóstico de descriptografia por instância
+
+[Sessão anterior e falha de leitura](patches/F-047.md) · [WhatsMeow](https://github.com/cesar-carlos/whatsmeow/pull/2) · [Logs por cliente](../../pkg/whatsmeow/service/session_diagnostics.go) · [libsignal](../../cmd/evolution-go/signal_diagnostics.go) · [Guia](LOGS.md#descriptografia-por-instância)
 
 ## Histórico por etapa
 

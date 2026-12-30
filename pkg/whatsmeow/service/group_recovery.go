@@ -46,11 +46,16 @@ type groupRecovery struct {
 	mu       sync.Mutex
 	active   int
 	attempts map[groupMessageKey]*groupAttempt
+	native   map[groupMessageKey]*nativeObservation
 	send     func(context.Context, types.JID, *waE2E.Message, ...whatsmeow.SendRequestExtra) (whatsmeow.SendResponse, error)
 }
 
 func newGroupRecovery(m *MyClient) *groupRecovery {
-	return &groupRecovery{owner: m, attempts: make(map[groupMessageKey]*groupAttempt), send: m.WAClient.SendMessage}
+	return &groupRecovery{
+		owner: m, send: m.WAClient.SendMessage,
+		attempts: make(map[groupMessageKey]*groupAttempt),
+		native:   make(map[groupMessageKey]*nativeObservation),
+	}
 }
 
 func (g *groupRecovery) ignored() bool {
@@ -70,11 +75,12 @@ func (g *groupRecovery) schedule(evt *events.UndecryptableMessage) {
 		log.LogDebug("[%s] Group recovery skipped reason=ignored_group", m.userID)
 		return
 	}
-	if evt.IsUnavailable || (!info.Timestamp.IsZero() && time.Since(info.Timestamp) > groupMaxAge) ||
-		!info.IsGroup || info.Chat.User == "" || info.Chat.Server != types.GroupServer || info.IsFromMe || info.ID == "" || len(info.ID) > 128 ||
-		info.Sender.User == "" || (info.Sender.Server != types.HiddenUserServer && info.Sender.Server != types.DefaultUserServer) ||
-		info.Edit != "" || info.StanzaTag != "message" || evt.DecryptFailMode != events.DecryptFailShow || evt.UnavailableType != events.UnavailableTypeUnknown {
-		log.LogWarn("[%s] Group sender key unavailable, native retry only", m.userID)
+	if reason := groupNativeReason(evt); reason != "" {
+		if reason == "unavailable" || reason == "too_old" {
+			g.observeNative(info, reason)
+		} else {
+			log.LogWarn("[%s] Group sender key unavailable, native retry only reason=%s observation=skipped", m.userID, reason)
+		}
 		return
 	}
 	key := groupMessageKey{info.Chat, info.ID}
@@ -91,9 +97,11 @@ func (g *groupRecovery) schedule(evt *events.UndecryptableMessage) {
 	}
 	if g.active >= groupMaxActive || len(g.attempts) >= groupMaxTracked {
 		g.mu.Unlock()
-		log.LogWarn("[%s] Group recovery limit reached, native retry only", m.userID)
+		log.LogWarn("[%s] Group recovery limit reached, native retry only reason=capacity", m.userID)
 		return
 	}
+	// A later, eligible event takes precedence over passive diagnostics.
+	g.stopNativeLocked(key)
 	attempt := &groupAttempt{sender: info.Sender.ToNonAD(), alt: info.SenderAlt.ToNonAD(), expires: now.Add(groupRetention), done: make(chan struct{})}
 	g.attempts[key] = attempt
 	g.active++
@@ -166,20 +174,25 @@ func isGroupDone(a *groupAttempt) bool {
 
 // A standalone key distribution can share the ID with the following group
 // ciphertext. It is not a recovered user message.
-func onlyDistribution(msg *waE2E.Message) bool {
-	if msg.GetSenderKeyDistributionMessage() == nil {
+func hasGroupContent(msg *waE2E.Message) bool {
+	if msg == nil {
 		return false
 	}
-	only := true
+	content := false
 	msg.ProtoReflect().Range(func(f protoreflect.FieldDescriptor, _ protoreflect.Value) bool {
 		switch f.Name() {
 		case "senderKeyDistributionMessage", "messageContextInfo":
 		default:
-			only = false
+			content = true
 		}
-		return only
+		return !content
 	})
-	return only
+	return content
+}
+
+func sameGroupSender(info types.MessageInfo, expected, alternate types.JID) bool {
+	sender, alt := info.Sender.ToNonAD(), info.SenderAlt.ToNonAD()
+	return !sender.IsEmpty() && (sender == expected || sender == alternate || !alt.IsEmpty() && (alt == expected || alt == alternate))
 }
 
 func (g *groupRecovery) ownsRequest(id types.MessageID) bool {
@@ -213,16 +226,18 @@ func (g *groupRecovery) accept(evt *events.Message) bool {
 	g.mu.Lock()
 	a := g.attempts[key]
 	if a == nil || !time.Now().Before(a.expires) {
+		reason := g.matchNativeLocked(key, evt)
+		g.mu.Unlock()
+		if reason != "" {
+			g.logNativeOutcome(reason, true)
+		}
+		return !phone
+	}
+	if !sameGroupSender(info, a.sender, a.alt) || phone && a.requestID != evt.UnavailableRequestID {
 		g.mu.Unlock()
 		return !phone
 	}
-	sender, alt := info.Sender.ToNonAD(), info.SenderAlt.ToNonAD()
-	matches := !sender.IsEmpty() && (sender == a.sender || sender == a.alt || !alt.IsEmpty() && (alt == a.sender || alt == a.alt))
-	if !matches || phone && a.requestID != evt.UnavailableRequestID {
-		g.mu.Unlock()
-		return !phone
-	}
-	if evt.Message == nil || onlyDistribution(evt.Message) || isGroupDone(a) || phone && (evt.IsViewOnce || evt.IsViewOnceV2 || evt.IsViewOnceV2Extension) {
+	if isGroupDone(a) || !hasGroupContent(evt.Message) || phone && (evt.IsViewOnce || evt.IsViewOnceV2 || evt.IsViewOnceV2Extension) {
 		g.mu.Unlock()
 		return false
 	}
