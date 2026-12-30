@@ -122,6 +122,15 @@ func setupRouter(db *gorm.DB, authDB *sql.DB, sqliteDB *sql.DB, config *config.C
 	)
 
 	webhookProducer := webhook_producer.NewWebhookProducer(config.WebhookUrl, loggerWrapper)
+	if config.WebhookDurableQueue {
+		pool, dbErr := db.DB()
+		if dbErr != nil {
+			log.Fatal("Webhook queue database unavailable")
+		}
+		if queueErr := webhookProducer.EnableDurable(pool, config.ClientName, config.WebhookQueueKey); queueErr != nil {
+			log.Fatal(queueErr)
+		}
+	}
 	websocketProducer := websocket_producer.NewWebsocketProducer(loggerWrapper)
 
 	// Cria filas globais se o RabbitMQ global estiver habilitado
@@ -300,16 +309,12 @@ func initAuthDB(config *config.Config) (*sql.DB, string, error) {
 	return db, exPath, nil
 }
 
-func initPostgresAuthDB(config *config.Config) (*sql.DB, error) {
-	if config.PostgresAuthDB == "" {
+func initPostgresAuthDB(cfg *config.Config) (*sql.DB, error) {
+	if cfg.PostgresAuthDB == "" {
 		return nil, nil
 	}
 
-	if err := config.EnsureDBExists(config.PostgresAuthDB); err != nil {
-		logger.LogWarn("Auto-setup auth DB failed (will try connecting anyway): %v", err)
-	}
-
-	db, err := sql.Open("postgres", config.PostgresAuthDB)
+	db, err := sql.Open("postgres", cfg.PostgresAuthDB)
 	if err != nil {
 		return nil, fmt.Errorf("erro ao conectar ao banco AUTH PostgreSQL: %v", err)
 	}
@@ -320,12 +325,12 @@ func initPostgresAuthDB(config *config.Config) (*sql.DB, error) {
 	db.SetConnMaxLifetime(5 * time.Minute) // Reconectar após 5 minutos para evitar timeouts
 	db.SetConnMaxIdleTime(1 * time.Minute) // Fechar conexões ociosas após 1 minuto
 
-	pingCtx, pingCancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer pingCancel()
-	err = db.PingContext(pingCtx)
+	startupCtx, stopStartup := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stopStartup()
+	err = waitAuthDatabase(startupCtx, db.PingContext, cfg.PostgresAuthDB, config.EnsureDBExistsContext)
 	if err != nil {
 		_ = db.Close() // Preserve the ping error while releasing the failed pool.
-		return nil, fmt.Errorf("erro ao pingar banco AUTH PostgreSQL: %w", err)
+		return nil, fmt.Errorf("erro ao pingar banco AUTH PostgreSQL (%T)", err)
 	}
 
 	logger.LogInfo("Conectado ao banco AUTH PostgreSQL com pool configurado")

@@ -42,6 +42,8 @@ para execução fora do container. Veja o [ambiente mínimo](../fundamentos/inst
 | Variável | Comportamento |
 |---|---|
 | `WEBHOOK_URL` | Destino global. Deixe vazio se não houver receptor autorizado |
+| `WEBHOOK_DURABLE_QUEUE` | Apenas `true` ativa a [fila no PostgreSQL](../../fork/WEBHOOK-DELIVERY.md#fila-persistente-opcional). Padrão `false` |
+| `WEBHOOK_QUEUE_KEY` | Chave independente de 32 bytes aleatórios em Base64 padrão. Obrigatória e estável no modo persistente |
 | `WEBHOOK_FILES` | Controle de arquivos no webhook. Ausente vale `true` |
 | `AMQP_URL` | Endereço `amqp://` ou `amqps://`. Vazio evita conexão inicial com RabbitMQ |
 | `AMQP_GLOBAL_ENABLED` | Ativa o modo global quando `true` |

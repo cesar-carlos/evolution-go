@@ -44,6 +44,7 @@ type webhookProducer struct {
 	closeOnce     sync.Once
 	retryDelay    time.Duration
 	deliveryLimit time.Duration
+	durable       *deliveryQueue
 }
 
 var _ producer_interfaces.Producer = (*webhookProducer)(nil)
@@ -77,10 +78,24 @@ func (p *webhookProducer) Produce(queueName string, payload []byte, webhookURL s
 		destinations = append(destinations, destination)
 	}
 	p.mu.Lock()
-	defer p.mu.Unlock()
 	if p.closed {
+		p.mu.Unlock()
 		return ErrClosed
 	}
+	// Pairing codes and passkey challenges must stay volatile.
+	if p.durable != nil && len(destinations) > 0 && !ephemeral(queueName) {
+		if p.active >= maxDeliveries {
+			p.mu.Unlock()
+			return ErrCapacity
+		}
+		p.active++
+		p.wg.Add(1)
+		p.mu.Unlock()
+		defer p.wg.Done()
+		defer func() { p.mu.Lock(); p.active--; p.mu.Unlock() }()
+		return p.durable.enqueue(p.ctx, userID, webhookURL, p.url, payload)
+	}
+	defer p.mu.Unlock()
 	if p.active+len(destinations) > maxDeliveries {
 		return ErrCapacity
 	}
@@ -130,12 +145,16 @@ func (p *webhookProducer) sendWebhookWithRetry(ctx context.Context, destination 
 }
 
 func (p *webhookProducer) sendWebhook(ctx context.Context, destination string, body []byte) (int, bool, error) {
+	return sendRequest(ctx, p.client, destination, body)
+}
+
+func sendRequest(ctx context.Context, client *http.Client, destination string, body []byte) (int, bool, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, destination, bytes.NewReader(body))
 	if err != nil {
 		return 0, false, err
 	}
 	req.Header.Set("Content-Type", "application/json")
-	resp, err := p.client.Do(req)
+	resp, err := client.Do(req)
 	if err != nil {
 		var certificateError *tls.CertificateVerificationError
 		// A rejected redirect (non-nil response) or invalid TLS certificate is
@@ -154,7 +173,7 @@ func (p *webhookProducer) sendWebhook(ctx context.Context, destination string, b
 }
 
 // Close is concurrent-safe and idempotent. Pending deliveries are canceled, not
-// drained or replayed; new admission stops before waiting for owned workers.
+// drained. Committed durable jobs survive. Admission stops before waiting.
 func (p *webhookProducer) Close() {
 	p.closeOnce.Do(func() {
 		p.mu.Lock()

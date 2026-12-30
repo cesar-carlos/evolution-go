@@ -1,5 +1,6 @@
 import copy
 import json
+import re
 from pathlib import Path
 import subprocess
 import tempfile
@@ -21,6 +22,17 @@ class ReleaseGuardsTest(unittest.TestCase):
                           for arch in ("amd64", "arm64")],
         }
         self.digest = "sha256:" + "c" * 64
+
+    def test_runtime_and_webp_security_floor(self):
+        root = Path(__file__).resolve().parents[2]
+        for path, pattern, minimum in [
+            ("Dockerfile", r"^FROM alpine:(\d+)\.(\d+)\.(\d+) AS final$", (3, 25, 1)),
+            ("go.mod", r"^\s*github.com/chai2010/webp v(\d+)\.(\d+)\.(\d+)$", (1, 4, 0)),
+        ]:
+            with self.subTest(path=path):
+                match = re.search(pattern, (root / path).read_text(encoding="utf-8"), re.M)
+                self.assertIsNotNone(match)
+                self.assertGreaterEqual(tuple(map(int, match.groups())), minimum)
 
     def test_valid_and_invalid_version_tags(self):
         release.validate_version(self.version, "v" + self.version, self.base)

@@ -242,7 +242,12 @@ responsabilidade do serviço e pode continuar a conexão após o término da req
 Os JIDs perdem o prefixo `+` e a parte do dispositivo antes do IQ. Quando houver
 um mapeamento de LID para PN no store da própria sessão, o PN é usado; um mapeamento
 ausente ou uma falha comum do store mantém o LID original. Timeout/cancelamento
-interrompe o fluxo. A consulta não envia `ExistingID` e não repete o IQ automaticamente.
+interrompe o fluxo. A consulta não envia `ExistingID`.
+Somente quando a foto de um grupo recebe acesso negado, o serviço tenta
+uma vez o namespace de comunidades no mesmo prazo, preservando o preview.
+Sem foto utilizável nessa segunda consulta, permanece o 403. Cancelamento,
+prazo e limite de consultas têm precedência. Foto ausente na consulta
+inicial retorna 404 sem nova tentativa.
 
 **Resposta de Sucesso (200)**:
 ```json

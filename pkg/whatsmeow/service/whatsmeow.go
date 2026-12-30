@@ -318,26 +318,16 @@ func (w whatsmeowService) runClient(run *sessionRun) {
 
 	w.loggerWrapper.GetLogger(cd.Instance.Id).LogInfo("Starting websocket connection to Whatsapp for user '%s'", cd.Instance.Id)
 
-	var deviceStore *store.Device
-	var err error
-
-	container, err := w.authStore.get(run.ctx)
+	container, deviceStore, err := w.authStore.forSession(run, func(delay time.Duration) {
+		w.loggerWrapper.GetLogger(cd.Instance.Id).LogWarn("[%s] Authentication store unavailable, retry in %s", cd.Instance.Id, delay)
+	})
 
 	if err != nil {
-		w.loggerWrapper.GetLogger(cd.Instance.Id).LogError("[%s] Failed to create container: %v", cd.Instance.Id, err)
+		w.loggerWrapper.GetLogger(cd.Instance.Id).LogError("[%s] Authentication store initialization stopped (%T)", cd.Instance.Id, err)
 		return
 	}
 
-	if cd.Instance.Jid != "" {
-		jid, _ := utils.ParseJID(cd.Instance.Jid)
-		w.loggerWrapper.GetLogger(cd.Instance.Id).LogInfo("[%s] Jid found. Getting device store for jid: %s", cd.Instance.Id, jid)
-		deviceStore, err = container.GetDevice(run.ctx, jid)
-		if err != nil {
-			w.loggerWrapper.GetLogger(cd.Instance.Id).LogError("[%s] Erro ao obter device store: %v", cd.Instance.Id, err)
-			return
-		}
-	} else {
-		w.loggerWrapper.GetLogger(cd.Instance.Id).LogWarn("[%s] No jid found. Creating new device", cd.Instance.Id)
+	if cd.Instance.Jid == "" {
 		deviceStore = container.NewDevice()
 	}
 
@@ -391,6 +381,7 @@ func (w whatsmeowService) runClient(run *sessionRun) {
 		debug:         w.loggerWrapper.GetLogger(cd.Instance.Id).LogDebug,
 	}
 	client := whatsmeow.NewClient(deviceStore, clientLog)
+	client.PreRetryCallback = allowMessageRetry
 
 	if !run.current() {
 		return

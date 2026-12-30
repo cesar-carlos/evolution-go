@@ -13,6 +13,7 @@ import (
 )
 
 const (
+	groupMaxAge       = 14 * 24 * time.Hour
 	groupRetryDelay   = 5 * time.Second
 	groupResponseWait = 30 * time.Second
 	groupRetention    = 5 * time.Minute
@@ -30,6 +31,12 @@ type groupAttempt struct {
 	expires     time.Time
 	requestID   types.MessageID
 	done        chan struct{}
+}
+
+// Limit server-requested resends of outgoing messages. Incoming group
+// recovery below is independent and never enables blanket phone requests.
+func allowMessageRetry(_ *events.Receipt, _ types.MessageID, count int, _ *waE2E.Message) bool {
+	return count >= 0 && count < 5
 }
 
 // One tracker per connected client, shared by its settings snapshots. Retain
@@ -63,7 +70,8 @@ func (g *groupRecovery) schedule(evt *events.UndecryptableMessage) {
 		log.LogDebug("[%s] Group recovery skipped reason=ignored_group", m.userID)
 		return
 	}
-	if !info.IsGroup || info.Chat.User == "" || info.Chat.Server != types.GroupServer || info.IsFromMe || info.ID == "" || len(info.ID) > 128 ||
+	if evt.IsUnavailable || (!info.Timestamp.IsZero() && time.Since(info.Timestamp) > groupMaxAge) ||
+		!info.IsGroup || info.Chat.User == "" || info.Chat.Server != types.GroupServer || info.IsFromMe || info.ID == "" || len(info.ID) > 128 ||
 		info.Sender.User == "" || (info.Sender.Server != types.HiddenUserServer && info.Sender.Server != types.DefaultUserServer) ||
 		info.Edit != "" || info.StanzaTag != "message" || evt.DecryptFailMode != events.DecryptFailShow || evt.UnavailableType != events.UnavailableTypeUnknown {
 		log.LogWarn("[%s] Group sender key unavailable, native retry only", m.userID)

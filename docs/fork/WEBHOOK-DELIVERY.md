@@ -7,6 +7,9 @@ Preserva o POST JSON, payloads, nomes de eventos e os destinos global/por instâ
 recebidos pelo producer. O filtro de eventos e a condição de despacho do service
 não mudam: esta correção não habilita destinos nem muda assinaturas de instâncias.
 
+O modo padrão usa memória. A [fila opcional](#fila-persistente-opcional)
+altera a retenção de eventos admitidos e os intervalos de nova tentativa.
+
 ## Prazos e recursos
 
 - Cliente HTTP reutilizado, com transporte próprio e timeout de **10 segundos**
@@ -20,7 +23,7 @@ não mudam: esta correção não habilita destinos nem muda assinaturas de inst�
   O dispatcher registra o erro; não há replay automático do evento rejeitado.
 - Payload copiado antes da execução assíncrona. A resposta é descartada, lendo
   no máximo **64 KiB** para reaproveitar a conexão; o corpo é sempre fechado.
-- Limites fixos no código, sem novas variáveis de ambiente.
+- Esses limites descrevem o modo em memória.
 
 ## Tentativas e confirmação
 
@@ -50,7 +53,7 @@ mantendo a admissão de eventos durante essas etapas. Depois fecha webhook e NAT
 Se o encerramento das sessões exceder seu orçamento, o erro é registrado e os
 producers ainda são fechados. Eventos pendentes são cancelados, não drenados.
 
-Não há persistência, outbox ou garantia de entrega após reinício. O limite é global,
+No modo em memória não há persistência, outbox ou garantia de entrega após reinício. O limite é global,
 sem cotas por instância; saturação de um destino pode afetar novas admissões.
 Não foi adicionada política nova de redirects ou bloqueio de redes privadas.
 
@@ -66,3 +69,79 @@ dos headers e durante o corpo, retries/permanência, cancelamento em request/bac
 prazo total, capacidade, snapshot do payload, destinos e concorrência de shutdown.
 São testes locais sem credenciais ou WhatsApp real. Não constituem homologação
 de um endpoint de produção nem prova de consumo externo.
+
+## Fila persistente opcional
+
+[F-044](patches/F-044.md) protege eventos já admitidos durante reinícios e
+indisponibilidade temporária do receptor. O padrão `WEBHOOK_DURABLE_QUEUE=false`
+preserva o envio em memória, sem criar tabelas ou workers adicionais.
+Apenas o valor literal `true` ativa a fila. Eventos de QR e passkey continuam
+em memória porque expiram rapidamente. Assinaturas, filtro por instância e
+formato do POST continuam iguais.
+
+### Ativação
+
+1. Faça backup do PostgreSQL de usuários. Confirme `CLIENT_NAME`, o destino
+   da instância e, se usado, o `WEBHOOK_URL` global. Use URLs HTTPS finais
+   autorizadas. Entregas persistidas recusam redirecionamentos.
+2. Gere em um gerenciador de segredos uma chave independente de 32 bytes
+   aleatórios em Base64 padrão. Configure `WEBHOOK_QUEUE_KEY` por injeção
+   segura. Mantenha cópia protegida separada do banco e use a mesma chave
+   e configuração nas réplicas do mesmo escopo. Não reutilize a chave da API.
+3. Ative `WEBHOOK_DURABLE_QUEUE=true` e reinicie. O processo cria
+   `evo_webhook_scopes` e `evo_webhook_jobs` em `POSTGRES_USERS_DB`,
+   com referência a `instances.id`. Garanta permissão para tabelas, índices
+   e sequência. Uma chave ausente, inválida ou diferente da registrada, ou
+   uma falha de inicialização da fila, interrompe o início da aplicação.
+4. Confira a fila sem selecionar corpos, tokens ou URLs.
+
+```sql
+SELECT scope, count(*) AS pendentes, min(ready_at) AS proxima_tentativa,
+       count(*) FILTER (WHERE expires_at <= now()) AS expiradas
+FROM evo_webhook_jobs GROUP BY scope;
+```
+
+### Garantias e limites
+
+- A fila usa o banco de usuários mesmo se a autenticação usar SQLite.
+  O corpo contém dados privados e fica criptografado com AES-256-GCM.
+  Os metadados de roteamento, datas e tentativas ficam visíveis no banco.
+  O destino é lido da configuração na reserva. Mudanças de token, cliente,
+  assinatura ou webhook da instância invalidam entregas pendentes quando
+  detectadas. Uma mudança da URL global invalida a parte global.
+  A exclusão da instância remove suas pendências. Um POST em andamento
+  pode terminar no destino já selecionado.
+- Uma transação admite os destinos juntos. Cada destino ocupa uma vaga.
+  Limites por escopo de `CLIENT_NAME` de 10 mil entregas e 512 MiB de
+  corpos cifrados. Cada evento aceita até 8 MiB de JSON, incluindo mídia.
+  Há até 64 admissões ou entregas em memória concorrentes por processo.
+  Erro, saturação ou excesso de tamanho impedem a admissão. Confira os
+  erros do dispatcher. Uma interrupção antes do commit pode perder eventos.
+  O resultado do commit pode ficar incerto se a conexão cair.
+- Quatro workers por processo reservam cada tentativa por um minuto.
+  O POST tem prazo de 10 s. Falhas transitórias aguardam 30 s, 60 s,
+  120 s e assim por diante, até uma hora entre tentativas. Limite de
+  16 reservas e validade de 24 h. A próxima reserva remove eventos
+  expirados sem envio. Erros permanentes, entregas confirmadas e a última
+  tentativa concluída removem a linha. Não há fila de descarte.
+- Um encerramento interrompe as entregas. Após uma queda, a reserva vencida
+  permite retomada. O receptor pode ter aceitado o POST antes da confirmação
+  no banco. Deduplicar no consumidor e tolerar mudança de ordem.
+  O backup restaurado também pode conter eventos já entregues.
+
+### Reversão e recuperação
+
+Para desligar, aguarde o esvaziamento ou aceite a suspensão das pendências.
+Desative a opção e reinicie. As tabelas ficam preservadas. Ao reativar,
+use o mesmo escopo e a chave original. Enquanto a fila estiver desativada
+não há expurgo automático. Para trocar a chave, primeiro esvazie o escopo,
+pare todas as réplicas e faça backup. Remova somente a linha do escopo
+em `evo_webhook_scopes` depois de confirmar que não há pendências.
+Reinicie todas as réplicas com a nova chave. Preserve a anterior para backups.
+
+### Regressão local
+
+`WEBHOOK_TEST_POSTGRES_DSN` deve apontar para PostgreSQL de testes descartável
+em formato `postgres://`. O teste cria e remove seu próprio schema.
+Execute `go test -race ./pkg/events/webhook -run Durable`. Sem essa variável,
+os casos de PostgreSQL são ignorados. A CI configura o banco de testes.

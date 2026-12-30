@@ -23,7 +23,7 @@ RUN sed -i 's/\r$//' VERSION && \
     test "${VERSION:-$release_version}" = "$release_version" && \
     CGO_ENABLED=1 go build -mod=readonly -ldflags "-X main.version=${release_version}" -o server ./cmd/evolution-go
 
-FROM alpine:3.19.1 AS final
+FROM alpine:3.25.1 AS final
 
 # poppler-utils provides pdftoppm, used to rasterize PDF page 1 for /send/media document thumbnails
 RUN apk add --no-cache tzdata ffmpeg libjpeg-turbo libwebp poppler-utils
