@@ -550,3 +550,11 @@ Os eventos desconhecidos continuam em WARN. Os recibos de mensagens
 A versão mantém o WhatsMeow `f4ef70afa0d8`, a API e o formato das sessões.
 Não há migração de banco ou mudança de configuração. Para reverter, use o
 [digest anterior](releases/v0.7.3-cesar.21.json) conforme o [guia](DEPLOY.md).
+
+A [CI da main](https://github.com/cesar-carlos/evolution-go/actions/runs/52831284364)
+e a [publicação](https://github.com/cesar-carlos/evolution-go/actions/runs/52831656914)
+passaram. O [registro da release](releases/v0.7.3-cesar.22.json) também está
+disponível no [GitHub](https://github.com/cesar-carlos/evolution-go/releases/tag/v0.7.3-cesar.22).
+As imagens Linux AMD64 e ARM64 passaram pelos testes nativos e pelo download
+anônimo por digest. A conferência do binário AMD64 confirmou a presença de
+`chat_read_sync` da [F-037](patches/F-037.md) e do WhatsMeow `f4ef70afa0d8`.
