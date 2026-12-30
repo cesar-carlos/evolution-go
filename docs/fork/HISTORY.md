@@ -509,3 +509,11 @@ A atualização padrão preserva a API, o formato das sessões e a entrega em me
 Somente a ativação explícita cria as tabelas da fila no PostgreSQL de usuários.
 Antes de reverter, confira [as pendências](WEBHOOK-DELIVERY.md#reversão-e-recuperação)
 e use o [digest anterior](releases/v0.7.3-cesar.19.json) conforme o [guia](DEPLOY.md).
+
+A [CI da main](https://github.com/cesar-carlos/evolution-go/actions/runs/52814134737)
+e a [publicação](https://github.com/cesar-carlos/evolution-go/actions/runs/52814414415)
+passaram. O [registro da release](releases/v0.7.3-cesar.20.json) também está
+disponível no [GitHub](https://github.com/cesar-carlos/evolution-go/releases/tag/v0.7.3-cesar.20).
+Os testes nativos cobriram Linux AMD64 e ARM64. Conferimos o download anônimo
+pelo digest nas duas arquiteturas e as versões do WebP e WhatsMeow no binário
+AMD64 sem iniciar sessões reais na homologação da imagem.

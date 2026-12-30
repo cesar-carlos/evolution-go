@@ -1,0 +1,64 @@
+{
+  "version": "0.7.3-cesar.20",
+  "tag": "v0.7.3-cesar.20",
+  "date": "2026-12-30",
+  "commit": "94aa66fa7df23d7c6ac9ccca864d866a133dacad",
+  "upstream": {
+    "repository": "evolution-foundation/evolution-go",
+    "tag": "0.7.3",
+    "sha": "80d7c72c0727e091425d10f5654b7ccf07e01abe"
+  },
+  "image": "ghcr.io/cesar-carlos/evolution-go",
+  "digest": "sha256:7ab9ac81df4b9bad540462c1cc08815110166777cab49439c0d8fa6b682410f9",
+  "platforms": [
+    "linux/amd64",
+    "linux/arm64"
+  ],
+  "aliases": [
+    "0.7.3-cesar.20",
+    "sha-94aa66fa7df23d7c6ac9ccca864d866a133dacad"
+  ],
+  "latest_alias_published": false,
+  "release": "https://github.com/cesar-carlos/evolution-go/releases/tag/v0.7.3-cesar.20",
+  "workflow": "https://github.com/cesar-carlos/evolution-go/actions/runs/52814414415",
+  "previous_release": {
+    "tag": "v0.7.3-cesar.19",
+    "digest": "sha256:9b68115a6cf2553f8937aae59bbbda2ac862b4ead4ce808094f1e8e2d818df70"
+  },
+  "verification": {
+    "status": "verified",
+    "changes": [
+      "https://github.com/cesar-carlos/evolution-go/pull/57",
+      "https://github.com/cesar-carlos/evolution-go/pull/58"
+    ],
+    "preparation": "https://github.com/cesar-carlos/evolution-go/pull/59",
+    "main_quality": "https://github.com/cesar-carlos/evolution-go/actions/runs/52814134737",
+    "main_quality_result": "success",
+    "release_workflow_result": "success",
+    "image_publication_result": "success",
+    "anonymous_pull": true,
+    "anonymous_pull_platforms": [
+      "linux/amd64",
+      "linux/arm64"
+    ],
+    "anonymous_config": "Docker CLI with a new empty configuration. Anonymous GHCR API for index, manifests and aliases.",
+    "version_and_sha_aliases_match_digest": true,
+    "manifest_revision_version_source_and_upstream_verified": true,
+    "runtime_smoke_checks": [
+      "linux/amd64",
+      "linux/arm64"
+    ],
+    "runtime_smoke_environment": "Native GitHub Actions runners. Additional offline Linux AMD64 smoke check and binary inspection for WebP 1.4.0 and WhatsMeow 85b63fa3e82e.",
+    "anonymous_manifest_inspection": true,
+    "release_notes_verified": true,
+    "real_whatsapp_sessions_tested": false
+  },
+  "publication": {
+    "created_at": "2026-12-30T18:35:23Z",
+    "published_at": "2026-12-30T18:39:24Z",
+    "wall_seconds": 241
+  },
+  "migration": {
+    "changes_since_previous_release": "F-043 updates Alpine and WebP. Bounded auth retries, community avatar lookup and message recovery preserve public contracts. F-044 adds PostgreSQL tables only when the encrypted webhook queue is explicitly enabled. No session schema change. F-042 is maintained separately on the host."
+  }
+}
