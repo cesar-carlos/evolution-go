@@ -1,6 +1,7 @@
 package config
 
 import (
+	"context"
 	"database/sql"
 	"fmt"
 	"log"
@@ -13,7 +14,7 @@ import (
 	"github.com/gomessguii/logger"
 	// The binary's only registration of the "postgres" driver. Without it the
 	// build still passes and sql.Open("postgres") fails at boot.
-	_ "github.com/lib/pq"
+	"github.com/lib/pq"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 	gormlogger "gorm.io/gorm/logger"
@@ -85,6 +86,13 @@ func (c *Config) EnsureDBExists(dsn string) error {
 
 // ensureDBExists connects to postgres (without the target database) and creates it if it doesn't exist.
 func ensureDBExists(dsn string) error {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	return EnsureDBExistsContext(ctx, dsn)
+}
+
+// EnsureDBExistsContext bounds the catalog lookup and creation by the caller's deadline.
+func EnsureDBExistsContext(ctx context.Context, dsn string) error {
 	dbName, adminDSN, err := extractDBNameAndAdminDSN(dsn)
 	if err != nil {
 		return err
@@ -97,16 +105,16 @@ func ensureDBExists(dsn string) error {
 	defer db.Close()
 
 	var exists bool
-	err = db.QueryRow("SELECT EXISTS(SELECT 1 FROM pg_database WHERE datname = $1)", dbName).Scan(&exists)
+	err = db.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM pg_database WHERE datname = $1)", dbName).Scan(&exists)
 	if err != nil {
-		return fmt.Errorf("failed to check database existence: %v", err)
+		return fmt.Errorf("failed to check database existence: %w", err)
 	}
 
 	if !exists {
 		logger.LogInfo("[CONFIG] Database %q not found, creating it automatically...", dbName)
-		_, err = db.Exec(fmt.Sprintf("CREATE DATABASE %q", dbName))
+		_, err = db.ExecContext(ctx, "CREATE DATABASE "+pq.QuoteIdentifier(dbName))
 		if err != nil {
-			return fmt.Errorf("failed to create database %q: %v", dbName, err)
+			return fmt.Errorf("failed to create database %q: %w", dbName, err)
 		}
 		logger.LogInfo("[CONFIG] Database %q created successfully", dbName)
 	}
