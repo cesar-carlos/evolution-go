@@ -558,3 +558,17 @@ disponível no [GitHub](https://github.com/cesar-carlos/evolution-go/releases/ta
 As imagens Linux AMD64 e ARM64 passaram pelos testes nativos e pelo download
 anônimo por digest. A conferência do binário AMD64 confirmou a presença de
 `chat_read_sync` da [F-037](patches/F-037.md) e do WhatsMeow `f4ef70afa0d8`.
+
+## Release 0.7.3-cesar.23
+
+O [PR #67](https://github.com/cesar-carlos/evolution-go/pull/67) inclui
+[`CallReject`](patches/F-046.md) na categoria `CALL`. Os assinantes de
+`CALL` e `ALL` devem aceitar esse novo valor de `event`. O webhook e o
+WebSocket mantêm o formato dos eventos de chamada. RabbitMQ e NATS usam
+`<instanceId>.callreject` por instância e `callreject` no modo global.
+O [filtro específico do RabbitMQ](../wiki/recursos-avancados/events-system.md#rejeição-de-chamada)
+continua com prioridade. A rejeição automática permanece restrita a `CallOffer`.
+
+O WhatsMeow continua em `f4ef70afa0d8`. Não há migração de banco, sessões
+ou configuração. Para reverter, use o [digest anterior](releases/v0.7.3-cesar.22.json)
+conforme o [guia](DEPLOY.md).
