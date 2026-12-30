@@ -306,7 +306,7 @@ func initPostgresAuthDB(config *config.Config) (*sql.DB, error) {
 	}
 
 	if err := config.EnsureDBExists(config.PostgresAuthDB); err != nil {
-		logger.LogWarn("Auto-setup auth DB failed (will try connecting anyway): %v", err)
+		logger.LogWarn("Auto-setup auth DB failed (will try connecting anyway): %T", err)
 	}
 
 	db, err := sql.Open("postgres", config.PostgresAuthDB)
@@ -320,12 +320,16 @@ func initPostgresAuthDB(config *config.Config) (*sql.DB, error) {
 	db.SetConnMaxLifetime(5 * time.Minute) // Reconectar após 5 minutos para evitar timeouts
 	db.SetConnMaxIdleTime(1 * time.Minute) // Fechar conexões ociosas após 1 minuto
 
-	pingCtx, pingCancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer pingCancel()
-	err = db.PingContext(pingCtx)
+	startupCtx, stopStartup := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stopStartup()
+	err = whatsmeow_service.RetryAuthStartup(startupCtx, func(ctx context.Context) error {
+		pingCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
+		defer cancel()
+		return db.PingContext(pingCtx)
+	}, func(delay time.Duration) { logger.LogWarn("PostgreSQL AUTH unavailable, retry in %s", delay) })
 	if err != nil {
 		_ = db.Close() // Preserve the ping error while releasing the failed pool.
-		return nil, fmt.Errorf("erro ao pingar banco AUTH PostgreSQL: %w", err)
+		return nil, fmt.Errorf("erro ao pingar banco AUTH PostgreSQL (%T)", err)
 	}
 
 	logger.LogInfo("Conectado ao banco AUTH PostgreSQL com pool configurado")
