@@ -286,3 +286,40 @@ func TestGroupRecoveryLogger(t *testing.T) {
 		t.Fatal("diagnostic classification failed")
 	}
 }
+
+func TestGroupRecoveryAgeAndUnavailable(t *testing.T) {
+	runGroupTest(t, func(t *testing.T, m *MyClient, e *events.UndecryptableMessage, _ *editWebhookCapture) {
+		var sent atomic.Int32
+		m.groupRecovery.send = func(context.Context, types.JID, *waE2E.Message, ...whatsmeow.SendRequestExtra) (whatsmeow.SendResponse, error) {
+			sent.Add(1)
+			return whatsmeow.SendResponse{}, nil
+		}
+		e.Info.Timestamp = time.Now().Add(-14*24*time.Hour - time.Second)
+		m.groupRecovery.schedule(e)
+		e.Info.ID = "hosted"
+		e.Info.Timestamp = time.Now()
+		e.IsUnavailable = true
+		m.groupRecovery.schedule(e)
+		time.Sleep(groupRetryDelay + time.Second)
+		synctest.Wait()
+		if sent.Load() != 0 {
+			t.Fatal("requested unavailable or expired message")
+		}
+		e.IsUnavailable = false
+		e.Info.Timestamp = time.Now().Add(-13 * 24 * time.Hour)
+		m.groupRecovery.schedule(e)
+		time.Sleep(groupRetryDelay + time.Second)
+		synctest.Wait()
+		if sent.Load() != 1 {
+			t.Fatal("eligible message not requested")
+		}
+	})
+}
+
+func TestOutgoingRetryLimit(t *testing.T) {
+	for count, want := range map[int]bool{-1: false, 0: true, 1: true, 4: true, 5: false, 99: false} {
+		if allowMessageRetry(nil, "", count, nil) != want {
+			t.Errorf("count=%d", count)
+		}
+	}
+}

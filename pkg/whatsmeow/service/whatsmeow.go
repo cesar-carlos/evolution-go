@@ -381,6 +381,7 @@ func (w whatsmeowService) runClient(run *sessionRun) {
 		debug:         w.loggerWrapper.GetLogger(cd.Instance.Id).LogDebug,
 	}
 	client := whatsmeow.NewClient(deviceStore, clientLog)
+	client.PreRetryCallback = allowMessageRetry
 
 	if !run.current() {
 		return
