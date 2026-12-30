@@ -572,3 +572,11 @@ continua com prioridade. A rejeição automática permanece restrita a `CallOffe
 O WhatsMeow continua em `f4ef70afa0d8`. Não há migração de banco, sessões
 ou configuração. Para reverter, use o [digest anterior](releases/v0.7.3-cesar.22.json)
 conforme o [guia](DEPLOY.md).
+
+A [CI da main](https://github.com/cesar-carlos/evolution-go/actions/runs/52838689212)
+e a [publicação](https://github.com/cesar-carlos/evolution-go/actions/runs/52838971822)
+passaram. O [registro de verificação](releases/v0.7.3-cesar.23.json) também
+está anexado à [release no GitHub](https://github.com/cesar-carlos/evolution-go/releases/tag/v0.7.3-cesar.23).
+As imagens Linux AMD64 e ARM64 passaram pelos testes nativos e pelo download
+anônimo por digest. A verificação adicional do binário AMD64 confirmou
+`CallReject`, `callreject` e o WhatsMeow `f4ef70afa0d8`.
