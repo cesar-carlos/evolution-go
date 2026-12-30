@@ -598,3 +598,11 @@ a recuperação ativa aberta para uma cópia posterior.
 Sem migração de banco, sessões ou configuração. Os contratos de eventos
 e limites de reenvio permanecem iguais. Para reverter, use o
 [digest anterior](releases/v0.7.3-cesar.23.json) conforme o [guia](DEPLOY.md).
+
+A [CI da main](https://github.com/cesar-carlos/evolution-go/actions/runs/52848210343)
+e a [publicação](https://github.com/cesar-carlos/evolution-go/actions/runs/52848443727)
+passaram. O [registro de verificação](releases/v0.7.3-cesar.24.json) também
+está anexado à [release no GitHub](https://github.com/cesar-carlos/evolution-go/releases/tag/v0.7.3-cesar.24).
+As imagens Linux AMD64 e ARM64 passaram pelos testes nativos e pelo download
+anônimo por digest. A inspeção do binário AMD64 confirmou os diagnósticos
+de sessão e de reenvio nativo, o WhatsMeow `44638702edd1` e o WebP 1.4.0.
