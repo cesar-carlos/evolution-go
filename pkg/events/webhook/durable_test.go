@@ -291,3 +291,24 @@ func TestDurableRejectsRedirectAndStaleGlobal(t *testing.T) {
 		t.Fatal("changed global destination or redirect received the event")
 	}
 }
+
+func TestDurableConcurrentFirstStart(t *testing.T) {
+	db := queueDB(t, "https://example.test")
+	start := make(chan struct{})
+	const replicas = 8
+	results := make(chan error, replicas)
+	for range replicas {
+		go func() {
+			<-start
+			_, err := openQueue(t.Context(), db, "test", fixtureKey(1))
+			results <- err
+		}()
+	}
+	close(start)
+	for range replicas {
+		if err := <-results; err != nil {
+			t.Error(err)
+		}
+	}
+	checkJobs(t, db, 0)
+}

@@ -50,6 +50,11 @@ func openQueue(ctx context.Context, db *sql.DB, scope, encoded string) (*deliver
 		return nil, errQueue
 	}
 	defer tx.Rollback()
+	// IF NOT EXISTS alone can race on the system catalogs during the first
+	// start. All scopes share these tables, so lock before the first DDL.
+	if _, err = tx.ExecContext(ctx, "SELECT pg_advisory_xact_lock(1702260591, 1044)"); err != nil {
+		return nil, errQueue
+	}
 	for _, stmt := range []string{
 		`CREATE TABLE IF NOT EXISTS evo_webhook_scopes (scope text PRIMARY KEY, key_check bytea NOT NULL)`,
 		`CREATE TABLE IF NOT EXISTS evo_webhook_jobs (
