@@ -495,3 +495,17 @@ disponível no [GitHub](https://github.com/cesar-carlos/evolution-go/releases/ta
 Verificamos o download anônimo pelo digest nas duas arquiteturas Linux
 e a revisão do WhatsMeow no binário AMD64. O teste de recuperação usou
 dispositivos simulados e um transporte local.
+
+## Release 0.7.3-cesar.20
+
+O [PR #58](https://github.com/cesar-carlos/evolution-go/pull/58) atualiza
+[Alpine e WebP](patches/F-043.md), trata [avatares de comunidades](patches/F-001.md)
+e limita novas tentativas na [inicialização do banco](patches/F-019.md)
+e na [recuperação de mensagens](patches/F-041.md). O [PR #57](https://github.com/cesar-carlos/evolution-go/pull/57)
+registra a [retenção no host](patches/F-042.md), independente da imagem.
+
+A [fila criptografada](patches/F-044.md) permanece desativada por padrão.
+A atualização padrão preserva a API, o formato das sessões e a entrega em memória.
+Somente a ativação explícita cria as tabelas da fila no PostgreSQL de usuários.
+Antes de reverter, confira [as pendências](WEBHOOK-DELIVERY.md#reversão-e-recuperação)
+e use o [digest anterior](releases/v0.7.3-cesar.19.json) conforme o [guia](DEPLOY.md).
