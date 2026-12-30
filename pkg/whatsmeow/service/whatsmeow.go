@@ -1887,6 +1887,9 @@ func (mycli *MyClient) handleEvent(rawEvt interface{}) {
 	case *events.CallAccept:
 		doWebhook = true
 		postMap["event"] = "CallAccept"
+	case *events.CallReject:
+		doWebhook = true
+		postMap["event"] = "CallReject"
 	case *events.CallTerminate:
 		doWebhook = true
 		postMap["event"] = "CallTerminate"
@@ -2143,7 +2146,7 @@ func (w *whatsmeowService) CallWebhook(instance *instance_model.Instance, queueN
 			w.loggerWrapper.GetLogger(instance.Id).LogInfo("[%s] Event received of type %s", instance.Id, eventType)
 			w.sendToQueueOrWebhook(instance, queueName, jsonData)
 		}
-	case "CallOffer", "CallAccept", "CallTerminate", "CallOfferNotice", "CallRelayLatency":
+	case "CallOffer", "CallAccept", "CallReject", "CallTerminate", "CallOfferNotice", "CallRelayLatency":
 		if contains(subscriptions, "CALL") {
 			w.loggerWrapper.GetLogger(instance.Id).LogInfo("[%s] Event received of type %s", instance.Id, eventType)
 			w.sendToQueueOrWebhook(instance, queueName, jsonData)
@@ -2454,7 +2457,7 @@ func (w *whatsmeowService) SendToGlobalQueues(eventType string, payload []byte, 
 				globalEventType = "HISTORY_SYNC"
 			case "ChatPresence", "Archive":
 				globalEventType = "CHAT_PRESENCE"
-			case "CallOffer", "CallAccept", "CallTerminate", "CallOfferNotice", "CallRelayLatency":
+			case "CallOffer", "CallAccept", "CallReject", "CallTerminate", "CallOfferNotice", "CallRelayLatency":
 				globalEventType = "CALL"
 			case "Connected", "PairSuccess", "TemporaryBan", "LoggedOut", "ConnectFailure", "Disconnected":
 				globalEventType = "CONNECTION"
@@ -2518,7 +2521,7 @@ func (w *whatsmeowService) SendToGlobalQueues(eventType string, payload []byte, 
 			globalEventType = "HISTORY_SYNC"
 		case "ChatPresence", "Archive":
 			globalEventType = "CHAT_PRESENCE"
-		case "CallOffer", "CallAccept", "CallTerminate", "CallOfferNotice", "CallRelayLatency":
+		case "CallOffer", "CallAccept", "CallReject", "CallTerminate", "CallOfferNotice", "CallRelayLatency":
 			globalEventType = "CALL"
 		case "Connected", "PairSuccess", "TemporaryBan", "LoggedOut", "ConnectFailure", "Disconnected":
 			globalEventType = "CONNECTION"

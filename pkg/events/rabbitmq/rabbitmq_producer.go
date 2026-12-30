@@ -269,7 +269,7 @@ func (p *rabbitMQProducer) CreateGlobalQueues() error {
 			"PRESENCE":      {"presence"},
 			"HISTORY_SYNC":  {"historysync"},
 			"CHAT_PRESENCE": {"chatpresence", "archive"},
-			"CALL":          {"calloffer", "callaccept", "callterminate", "calloffernotice", "callrelaylatency"},
+			"CALL":          {"calloffer", "callaccept", "callreject", "callterminate", "calloffernotice", "callrelaylatency"},
 			"CONNECTION":    {"connected", "pairsuccess", "temporaryban", "loggedout", "connectfailure", "disconnected"},
 			"LABEL":         {"labeledit", "labelassociationchat", "labelassociationmessage"},
 			"CONTACT":       {"contact", "pushname"},
