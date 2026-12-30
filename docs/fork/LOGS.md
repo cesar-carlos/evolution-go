@@ -44,6 +44,7 @@ do destino nem inclui todos os filtros que retornam antes dessa decisão.
 | Nível | Evento | Motivo |
 |---|---|---|
 | DEBUG | AppState / AppStateSyncComplete | internal_state / sync_complete |
+| DEBUG | MarkChatAsRead | chat_read_sync |
 | DEBUG | OfflineSyncPreview | offline_sync_preview |
 | DEBUG | IdentityChange | internal_identity |
 | DEBUG | BusinessName | internal_business_name |
@@ -58,6 +59,18 @@ sem tratamento e outro para `UserAbout ignored reason=nil_content` em DEBUG.
 Esse último indica recado sem conteúdo interpretável. Não apaga o recado
 nem gera evento. A prévia da fila offline não gera webhook. O evento
 `OfflineSyncCompleted` continua indicando o fim da sincronização.
+
+### Leitura da conversa em outro dispositivo
+
+`MarkChatAsRead` sincroniza a marcação da conversa inteira como lida ou
+não lida, inclusive durante uma sincronização completa. O diagnóstico
+`chat_read_sync` tem contador próprio e omite o identificador da conversa
+e o conteúdo da ação. Essa marcação interna não gera webhook.
+
+Até a versão `0.7.3-cesar.21`, o mesmo evento aparecia em WARN com
+`reason=unhandled`. Esse aviso isolado não indica falha de entrega. Para
+conferir a leitura de mensagens individuais, procure o evento `Receipt`
+com estado `Read` ou `ReadSelf`.
 
 ### Chave ausente em status pessoal
 
