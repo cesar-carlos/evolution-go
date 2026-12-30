@@ -110,3 +110,17 @@ para ler aquela mensagem. Confira o desfecho no log da instância.
 
 Preserve a sessão e as chaves existentes. A cópia do celular não reconstitui
 a chave ausente e não garante a recuperação de outras mensagens.
+
+## Reenvio para dispositivo hospedado
+
+O erro `didn't get prekey bundle` durante um `retry receipt` indica que
+faltou uma pré-chave utilizável para o dispositivo solicitado. O trecho
+`response size: 1` conta os resultados recebidos. Esse número sozinho não
+identifica a causa nem confirma falha de entrega ao destinatário.
+
+Confira a revisão do WhatsMeow em uso e a [correção F-045](patches/F-045.md).
+Correlacione o horário, a instância e os recibos posteriores da mesma mensagem
+por aparelho. Um dispositivo vinculado pode pedir outra cópia depois da
+entrega ao contato. Evite duplicar o envio pelo ERP ou apagar a sessão por
+esse aviso isolado. Ao compartilhar o diagnóstico, omita identificadores,
+chaves e conteúdo das mensagens.

@@ -15,8 +15,8 @@ github.com/bytedance/sonic v1.12.2/go.mod h1:B8Gt/XvtZ3Fqj+iSKMypzymZxw/FVwgIGKz
 github.com/bytedance/sonic/loader v0.1.1/go.mod h1:ncP89zfokxS5LZrJxl5z0UJcsk4M4yY2JpfqGeCtNLU=
 github.com/bytedance/sonic/loader v0.2.0 h1:zNprn+lsIP06C/IqCHs3gPQIvnvpKbbxyXQP1iU4kWM=
 github.com/bytedance/sonic/loader v0.2.0/go.mod h1:ncP89zfokxS5LZrJxl5z0UJcsk4M4yY2JpfqGeCtNLU=
-github.com/cesar-carlos/whatsmeow v0.0.0-20261227163042-85b63fa3e82e h1:tGy/n7xUoaOC89ZUltE8e3sNWokRQDpzjEUv/6+ZuCM=
-github.com/cesar-carlos/whatsmeow v0.0.0-20261227163042-85b63fa3e82e/go.mod h1:A3ZEl7M0cfw4/5luvHUeVwCpz0KdkhJ/ivOdzx3W2LU=
+github.com/cesar-carlos/whatsmeow v0.0.0-20261230185809-f4ef70afa0d8 h1:pLxgUpXraFW8BEp9GZEsdsqOWMGxBhHg//FXcO4eCgU=
+github.com/cesar-carlos/whatsmeow v0.0.0-20261230185809-f4ef70afa0d8/go.mod h1:A3ZEl7M0cfw4/5luvHUeVwCpz0KdkhJ/ivOdzx3W2LU=
 github.com/chai2010/webp v1.4.0 h1:6DA2pkkRUPnbOHvvsmGI3He1hBKf/bkRlniAiSGuEko=
 github.com/chai2010/webp v1.4.0/go.mod h1:0XVwvZWdjjdxpUEIf7b9g9VkHFnInUSYujwqTLEuldU=
 github.com/cloudwego/base64x v0.1.4 h1:jwCgWpFanWmN8xoIUHa2rtzmkd5J2plF/dnLS6Xd/0Y=
