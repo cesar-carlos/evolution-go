@@ -517,3 +517,16 @@ disponível no [GitHub](https://github.com/cesar-carlos/evolution-go/releases/ta
 Os testes nativos cobriram Linux AMD64 e ARM64. Conferimos o download anônimo
 pelo digest nas duas arquiteturas e as versões do WebP e WhatsMeow no binário
 AMD64 sem iniciar sessões reais na homologação da imagem.
+
+## Release 0.7.3-cesar.21
+
+O [PR #61](https://github.com/cesar-carlos/evolution-go/pull/61) fixa a revisão
+[`f4ef70afa0d8` do WhatsMeow](https://github.com/cesar-carlos/whatsmeow/pull/1).
+Na [F-045](patches/F-045.md), o reenvio e o recebimento usam a sessão do
+dispositivo hospedado de origem. Uma pré-chave de outro dispositivo continua
+inválida. Os eventos públicos mantêm os identificadores normalizados.
+
+A atualização preserva os limites de reenvio, a API, o banco e o formato das
+sessões. Os testes isolados cobrem os dois domínios hospedados. A entrega no
+aparelho depende de homologação separada. Para reverter, use o [digest da
+versão anterior](releases/v0.7.3-cesar.20.json) conforme o [guia](DEPLOY.md).
