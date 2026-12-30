@@ -39,6 +39,8 @@ type Config struct {
 	AmqpUrl                 string
 	AmqpGlobalEnabled       bool
 	WebhookUrl              string
+	WebhookDurableQueue     bool
+	WebhookQueueKey         string `json:"-"`
 	ClientName              string
 	ApiAudioConverter       string
 	ApiAudioConverterKey    string
@@ -370,6 +372,8 @@ func Load() *Config {
 		AmqpUrl:                 amqpUrl,
 		AmqpGlobalEnabled:       amqpGlobalEnabled == "true",
 		WebhookUrl:              webhookUrl,
+		WebhookDurableQueue:     os.Getenv(config_env.WEBHOOK_DURABLE_QUEUE) == "true",
+		WebhookQueueKey:         os.Getenv(config_env.WEBHOOK_QUEUE_KEY),
 		ClientName:              clientName,
 		ApiAudioConverter:       apiAudioConverter,
 		ApiAudioConverterKey:    apiAudioConverterKey,

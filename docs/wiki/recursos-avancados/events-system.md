@@ -52,11 +52,12 @@ chamada ao produtor nesse fluxo. Quando chamado, o produtor considera tanto
 global não habilita esse caminho de despacho.
 
 - Responda com 2xx após aceitar o evento. Prepare o consumidor para duplicatas.
-- O limite é de cinco tentativas, com 10 segundos por tentativa, intervalos
+- No modo padrão, o limite é de cinco tentativas, com 10 segundos por tentativa, intervalos
   de 30 segundos e orçamento de três minutos por destino.
 - Erros de transporte elegíveis, 408, 429 e 5xx admitem nova tentativa.
   Ao atingir o limite de 64 entregas simultâneas, uma chamada pode ser rejeitada.
-  Não há fila persistente nem replay automático.
+- Para retomar entregas após reinícios, configure a [fila opcional](../../fork/WEBHOOK-DELIVERY.md#fila-persistente-opcional)
+  com chave independente. QR e passkey continuam em memória.
 
 Consulte [prazos, cancelamento e confirmação](../../fork/WEBHOOK-DELIVERY.md).
 
