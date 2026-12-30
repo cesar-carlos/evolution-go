@@ -60,6 +60,14 @@ Esse último indica recado sem conteúdo interpretável. Não apaga o recado
 nem gera evento. A prévia da fila offline não gera webhook. O evento
 `OfflineSyncCompleted` continua indicando o fim da sincronização.
 
+### Rejeição de chamada
+
+Em `0.7.3-cesar.22`, `WEBHOOK SKIPPED event=CallReject reason=unhandled`
+indicava que o evento ficou fora do despacho. Esse aviso por si só não
+comprova uma requisição a `/call/reject` nem uma falha HTTP. Com
+[F-046](patches/F-046.md), confira os [filtros de chamada](../wiki/recursos-avancados/events-system.md#rejeição-de-chamada)
+e o resultado no canal configurado. `UnknownCallEvent` continua em WARN.
+
 ### Leitura da conversa em outro dispositivo
 
 `MarkChatAsRead` sincroniza a marcação da conversa inteira como lida ou

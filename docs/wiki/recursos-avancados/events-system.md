@@ -64,7 +64,7 @@ Consulte [prazos, cancelamento e confirmação](../../fork/WEBHOOK-DELIVERY.md).
 ## RabbitMQ
 
 Configure `AMQP_URL` com o endereço do broker. Para receber por instância,
-use `rabbitmqEnable` e assine as categorias desejadas. Uma mensagem recebida
+use `rabbitmqEnable: "enabled"` e assine as categorias desejadas. Uma mensagem recebida
 usa a fila `<instanceId>.message`. Para filas globais, escolha um filtro.
 
 ```dotenv
@@ -160,14 +160,33 @@ O formato permanece `{ "queue": "nome-em-minusculas", "payload": "JSON como stri
 | `QRCODE` | `QRCode`, `QRTimeout`, `QRSuccess` |
 | `PRESENCE`, `CHAT_PRESENCE` | `Presence`, `ChatPresence`, `Archive` |
 | `GROUP` | `GroupInfo`, `JoinedGroup` |
-| `CALL` | `CallOffer`, `CallAccept`, `CallTerminate` |
+| `CALL` | `CallOffer`, `CallOfferNotice`, `CallAccept`, `CallReject`, `CallTerminate`, `CallRelayLatency` |
 | `CONTACT`, `PICTURE`, `USER_ABOUT` | `Contact`, `PushName`, `Picture`, `UserAbout` |
 | `LABEL` | `LabelEdit`, `LabelAssociationChat`, `LabelAssociationMessage` |
 | `NEWSLETTER` | `NewsletterJoin`, `NewsletterLeave` |
 | `HISTORY_SYNC` | `HistorySync` |
 
 `ALL` expande a assinatura para todas as categorias disponíveis.
-Nos campos abaixo, os caminhos são relativos a `data`.
+Nas seções de edição e exclusão de mensagens, os caminhos são relativos a `data`.
+
+### Rejeição de chamada
+
+O evento `CallReject` informa que o WhatsApp sinalizou a rejeição de uma
+chamada. Use `instanceId` e `data.CallID` para correlacioná-lo com os demais
+eventos da chamada. `data.CallCreator` identifica quem iniciou a chamada.
+O recebimento de `CallReject` não dispara uma nova rejeição nem envia
+mensagem de resposta. A [rejeição automática](../guias-api/api-call.md#rejeitar-automaticamente)
+é acionada por `CallOffer`.
+
+- Por instância, `CALL` ou `ALL` inclui `CallReject` nos canais habilitados.
+  A fila RabbitMQ e o tópico NATS usam `<instanceId>.callreject`.
+- No modo global, a categoria `CALL` em `AMQP_GLOBAL_EVENTS` ou
+  `NATS_GLOBAL_EVENTS` publica em `callreject`, independentemente da
+  assinatura da instância. Se usar `AMQP_SPECIFIC_EVENTS`, inclua o nome
+  exato `CallReject` nessa lista. Esse filtro tem prioridade no RabbitMQ.
+
+Consumidores que já recebem chamadas devem aceitar o novo valor de `event`.
+Trate `CallTerminate` separadamente, pois também pode ocorrer após a rejeição.
 
 ### Edição de mensagem recebida
 

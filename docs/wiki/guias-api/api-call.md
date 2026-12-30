@@ -3,6 +3,9 @@
 A API expõe `POST /call/reject` para rejeitar uma chamada recebida.
 Há também uma opção de rejeição automática nas [configurações da instância](api-instances.md#configurações-avançadas).
 
+Para receber notificações de rejeição, consulte o evento
+[`CallReject`](../recursos-avancados/events-system.md#rejeição-de-chamada).
+
 ## Rejeitar uma chamada específica
 
 Assine a categoria `CALL` e configure um [canal de eventos](../recursos-avancados/events-system.md).

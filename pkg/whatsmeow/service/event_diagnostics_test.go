@@ -67,6 +67,7 @@ func TestWebhookSkipDiagnostics(t *testing.T) {
 		{&events.UndecryptableMessage{Info: types.MessageInfo{StanzaTag: "status", ID: "66fake-private"}, UnavailableType: "view_once"}, "DEBUG", "UndecryptableMessage reason=personal_status"},
 		{&events.UndecryptableMessage{Info: types.MessageInfo{ID: "fake-private"}}, "WARN", "UndecryptableMessage reason=undecryptable"},
 		{&events.OfflineSyncPreview{Total: 12345, Messages: 12345}, "DEBUG", "OfflineSyncPreview reason=offline_sync_preview"},
+		{&events.UnknownCallEvent{}, "WARN", "UnknownCallEvent reason=unhandled"},
 		{struct{ Value string }{"fake-private"}, "WARN", "unknown reason=unhandled"},
 	} {
 		t.Run(tc.detail, func(t *testing.T) {

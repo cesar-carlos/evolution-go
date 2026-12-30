@@ -205,6 +205,10 @@ e o [guia do domínio](../wiki/README.md).
 
 [Pré-chave de reenvio, @hosted e @hosted.lid](patches/F-045.md) · [Dependência](../../go.mod) · [Teste no fork](https://github.com/cesar-carlos/whatsmeow/blob/f4ef70afa0d8d37f257044f8ead97c4dd3f60294/hosted_session_test.go) · [Guia](LOGS.md#reenvio-para-dispositivo-hospedado)
 
+## F-046 — Rejeição de chamada na categoria CALL
+
+[CallReject](patches/F-046.md) · [Despacho](../../pkg/whatsmeow/service/whatsmeow.go) · [Filas RabbitMQ](../../pkg/events/rabbitmq/rabbitmq_producer.go) · [Regressões](../../pkg/whatsmeow/service/call_events_test.go) · [Guia](../wiki/recursos-avancados/events-system.md#rejeição-de-chamada)
+
 ## Histórico por etapa
 
 ### [Cobertura da auditoria dos 31 commits](HISTORY.md#cobertura-da-auditoria-dos-31-commits)
