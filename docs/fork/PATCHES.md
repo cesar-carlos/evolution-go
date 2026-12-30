@@ -171,7 +171,7 @@ e o [guia do domínio](../wiki/README.md).
 
 ## F-037 — Diagnóstico de eventos sem webhook e recado nulo
 
-[WEBHOOK SKIPPED, AppState e UserAbout](patches/F-037.md) · [event_diagnostics.go](../../pkg/whatsmeow/service/event_diagnostics.go) · [event_diagnostics_test.go](../../pkg/whatsmeow/service/event_diagnostics_test.go) · [Guia](LOGS.md#eventos-sem-webhook)
+[WEBHOOK SKIPPED, AppState, MarkChatAsRead e UserAbout](patches/F-037.md) · [event_diagnostics.go](../../pkg/whatsmeow/service/event_diagnostics.go) · [event_diagnostics_test.go](../../pkg/whatsmeow/service/event_diagnostics_test.go) · [Guia](LOGS.md#eventos-sem-webhook)
 
 ## F-038 — Tamanho original e animação das figurinhas WebP
 

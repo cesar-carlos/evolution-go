@@ -20,8 +20,13 @@ type skipDiagnostic struct {
 }
 
 var (
-	appStateSkip       = skipDiagnostic{reason: "internal_state", expected: true}
-	syncSkip           = skipDiagnostic{reason: "sync_complete", expected: true}
+	appStateSkips = struct {
+		state, syncComplete, markChatAsRead skipDiagnostic
+	}{
+		state:          skipDiagnostic{reason: "internal_state", expected: true},
+		syncComplete:   skipDiagnostic{reason: "sync_complete", expected: true},
+		markChatAsRead: skipDiagnostic{reason: "chat_read_sync", expected: true},
+	}
 	offlinePreviewSkip = skipDiagnostic{reason: "offline_sync_preview", expected: true}
 	identitySkip       = skipDiagnostic{reason: "internal_identity", expected: true}
 	businessNameSkip   = skipDiagnostic{reason: "internal_business_name", expected: true}
@@ -54,9 +59,11 @@ func webhookSkip(event any) *skipDiagnostic {
 	}
 	switch event.(type) {
 	case *events.AppState:
-		return &appStateSkip
+		return &appStateSkips.state
 	case *events.AppStateSyncComplete:
-		return &syncSkip
+		return &appStateSkips.syncComplete
+	case *events.MarkChatAsRead:
+		return &appStateSkips.markChatAsRead
 	case *events.OfflineSyncPreview:
 		return &offlinePreviewSkip
 	case *events.IdentityChange:
