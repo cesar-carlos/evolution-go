@@ -250,3 +250,5 @@ e o [guia do domínio](../wiki/README.md).
 ### [Release 0.7.3-cesar.18](HISTORY.md#release-073-cesar18)
 
 ### [Release 0.7.3-cesar.19](HISTORY.md#release-073-cesar19)
+
+### [Release 0.7.3-cesar.20](HISTORY.md#release-073-cesar20)
