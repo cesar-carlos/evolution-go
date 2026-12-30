@@ -201,6 +201,10 @@ e o [guia do domínio](../wiki/README.md).
 
 [WEBHOOK_DURABLE_QUEUE e PostgreSQL](patches/F-044.md) · [Persistência](../../pkg/events/webhook/durable_store.go) · [Entrega](../../pkg/events/webhook/durable_worker.go) · [Regressões](../../pkg/events/webhook/durable_test.go) · [Ativação e reversão](WEBHOOK-DELIVERY.md#fila-persistente-opcional)
 
+## F-045 — Sessões de dispositivos hospedados no reenvio e recebimento
+
+[Pré-chave de reenvio, @hosted e @hosted.lid](patches/F-045.md) · [Dependência](../../go.mod) · [Teste no fork](https://github.com/cesar-carlos/whatsmeow/blob/f4ef70afa0d8d37f257044f8ead97c4dd3f60294/hosted_session_test.go) · [Guia](LOGS.md#reenvio-para-dispositivo-hospedado)
+
 ## Histórico por etapa
 
 ### [Cobertura da auditoria dos 31 commits](HISTORY.md#cobertura-da-auditoria-dos-31-commits)
