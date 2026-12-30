@@ -23,6 +23,8 @@ e o [guia do domínio](../wiki/README.md).
 
 [/user/avatar](patches/F-001.md) · [avatar_query.go](../../pkg/user/service/avatar_query.go) · [avatar_query_test.go](../../pkg/user/service/avatar_query_test.go) · [Guia](../wiki/guias-api/api-user.md)
 
+[Avatar de comunidade](../../pkg/user/service/community_avatar_test.go) · [Contrato HTTP](patches/F-030.md) · [Cooldown](patches/F-031.md)
+
 ## F-002 — Informações de usuário com PictureURL e enriquecimento limitado
 
 [/user/info](patches/F-002.md) · [user_queries.go](../../pkg/user/service/user_queries.go) · [user_queries_test.go](../../pkg/user/service/user_queries_test.go) · [Guia](../wiki/guias-api/api-user.md)
@@ -94,6 +96,8 @@ e o [guia do domínio](../wiki/README.md).
 ## F-019 — Store de autenticação compartilhado e recuperável
 
 [PostgreSQL, SQLite e sessões](patches/F-019.md) · [auth_store.go](../../pkg/whatsmeow/service/auth_store.go) · [auth_store_test.go](../../pkg/whatsmeow/service/auth_store_test.go) · [Guia](../wiki/conceitos-core/database.md)
+
+[Recuperação na inicialização](../../pkg/whatsmeow/service/auth_startup.go) · [Testes](../../pkg/whatsmeow/service/auth_startup_test.go)
 
 ## F-020 — Ciclo de conexão por instância e encerramento dos workers
 
@@ -188,6 +192,14 @@ e o [guia do domínio](../wiki/README.md).
 ## F-042 — Limpeza automática após atualização
 
 [Retenção de backups, imagens e logs](patches/F-042.md) · [Rotina](../../scripts/maintenance/evolution-go-cleanup) · [Testes](../../scripts/maintenance/test_cleanup.py) · [Operação](RETENTION.md)
+
+## F-043 — Imagem Alpine e biblioteca WebP
+
+[Dependências de mídia](patches/F-043.md) · [Dockerfile](../../Dockerfile) · [go.mod](../../go.mod) · [Teste de versões](../../scripts/release/test_release.py)
+
+## F-044 — Fila persistente opcional para webhooks
+
+[WEBHOOK_DURABLE_QUEUE e PostgreSQL](patches/F-044.md) · [Persistência](../../pkg/events/webhook/durable_store.go) · [Entrega](../../pkg/events/webhook/durable_worker.go) · [Regressões](../../pkg/events/webhook/durable_test.go) · [Ativação e reversão](WEBHOOK-DELIVERY.md#fila-persistente-opcional)
 
 ## Histórico por etapa
 
