@@ -538,3 +538,15 @@ disponível no [GitHub](https://github.com/cesar-carlos/evolution-go/releases/ta
 As imagens Linux AMD64 e ARM64 passaram pelos testes nativos e pelo download
 anônimo por digest. A conferência do binário AMD64 confirmou a revisão
 do WhatsMeow registrada na [F-045](patches/F-045.md).
+
+## Release 0.7.3-cesar.22
+
+O [PR #64](https://github.com/cesar-carlos/evolution-go/pull/64) corrige o
+[diagnóstico de MarkChatAsRead](patches/F-037.md). A sincronização de leitura
+da conversa passa a DEBUG com `reason=chat_read_sync` e contador próprio.
+Os eventos desconhecidos continuam em WARN. Os recibos de mensagens
+`Read` e `ReadSelf` mantêm o encaminhamento pelo webhook `Receipt`.
+
+A versão mantém o WhatsMeow `f4ef70afa0d8`, a API e o formato das sessões.
+Não há migração de banco ou mudança de configuração. Para reverter, use o
+[digest anterior](releases/v0.7.3-cesar.21.json) conforme o [guia](DEPLOY.md).
