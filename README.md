@@ -18,7 +18,7 @@
 
 | Referência | O que identifica |
 |---|---|
-| [Código 0.7.3-cesar.22](VERSION) | Classifica [MarkChatAsRead](docs/fork/LOGS.md#leitura-da-conversa-em-outro-dispositivo) como sincronização interna e preserva os recibos individuais. Consulte o [histórico](docs/fork/HISTORY.md#release-073-cesar22) e o [índice de implementações](docs/fork/PATCHES.md) |
+| [Código 0.7.3-cesar.23](VERSION) | Encaminha [CallReject](docs/wiki/recursos-avancados/events-system.md#rejeição-de-chamada) aos assinantes de chamadas. Consulte o [histórico](docs/fork/HISTORY.md#release-073-cesar23) e o [índice de implementações](docs/fork/PATCHES.md) |
 | [Base oficial 0.7.3](.github/upstream-base.json) | Consulte as [mudanças de contrato e migração](docs/fork/UPGRADE-0.7.3.md) |
 | [Registro de 0.7.3-cesar.22](docs/fork/releases/v0.7.3-cesar.22.json) | Imagem verificada para Linux AMD64 e ARM64. Inclui o digest, os testes de publicação e a referência para reversão |
 | [Registro de 0.7.3-cesar.9](docs/fork/releases/v0.7.3-cesar.9.json) | Publicação e implantação verificadas em 2026-12-19. Inclui digest, restauração do backup e comparação das sessões |
