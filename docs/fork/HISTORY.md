@@ -530,3 +530,11 @@ A atualização preserva os limites de reenvio, a API, o banco e o formato das
 sessões. Os testes isolados cobrem os dois domínios hospedados. A entrega no
 aparelho depende de homologação separada. Para reverter, use o [digest da
 versão anterior](releases/v0.7.3-cesar.20.json) conforme o [guia](DEPLOY.md).
+
+A [CI da main](https://github.com/cesar-carlos/evolution-go/actions/runs/52823480451)
+e a [publicação](https://github.com/cesar-carlos/evolution-go/actions/runs/52823739445)
+passaram. O [registro da release](releases/v0.7.3-cesar.21.json) também está
+disponível no [GitHub](https://github.com/cesar-carlos/evolution-go/releases/tag/v0.7.3-cesar.21).
+As imagens Linux AMD64 e ARM64 passaram pelos testes nativos e pelo download
+anônimo por digest. A conferência do binário AMD64 confirmou a revisão
+do WhatsMeow registrada na [F-045](patches/F-045.md).
