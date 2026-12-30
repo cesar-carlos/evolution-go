@@ -351,6 +351,7 @@ func main() {
 
 	cfg := config.Load()
 
+	installSignalDiagnostics()
 	logger.LogInfo("Starting Evolution GO version %s", version)
 
 	startTime := time.Now()
