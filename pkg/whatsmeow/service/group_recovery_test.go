@@ -36,7 +36,7 @@ func runGroupTest(t *testing.T, test func(*testing.T, *MyClient, *events.Undecry
 		m.run = &sessionRun{ctx: ctx, cancel: cancel, slot: &sessionSlot{}}
 		m.run.slot.run = m.run
 		t.Cleanup(func() { cancel(); m.run.workers.Wait() })
-		m.groupRecovery = newGroupRecovery(m)
+		m.initGroupRecovery()
 		info := types.MessageInfo{ID: "66-private-fixture", StanzaTag: "message", MessageSource: types.MessageSource{
 			Chat: types.NewJID("1234", types.GroupServer), IsGroup: true, Sender: types.NewJID("456", types.HiddenUserServer), SenderAlt: types.NewJID("789", types.DefaultUserServer)}}
 		test(t, m, &events.UndecryptableMessage{Info: info, MissingGroupSenderKey: true}, c)
@@ -50,6 +50,53 @@ func groupLogs(t *testing.T, m *MyClient) string {
 		t.Fatal(err)
 	}
 	return string(data)
+}
+
+func TestGroupRetryLiveSettings(t *testing.T) {
+	newSession := func() *MyClient {
+		m, _ := editHandlerFixture(t, &whatsmeow.Client{})
+		m.settingsMu = &sync.RWMutex{}
+		m.initGroupRecovery()
+		return m
+	}
+	first, second := newSession(), newSession()
+	update := func(ignore bool) {
+		first.settingsMu.Lock()
+		defer first.settingsMu.Unlock()
+		instance := *first.Instance
+		instance.IgnoreGroups = ignore
+		first.Instance = &instance
+	}
+	skip := first.WAClient.SkipGroupKeyRetry
+	if skip == nil || second.WAClient.SkipGroupKeyRetry == nil || skip() {
+		t.Fatal("expected native retries by default")
+	}
+	update(true)
+	if !skip() || second.WAClient.SkipGroupKeyRetry() {
+		t.Fatal("ignoring groups must be isolated to the updated instance")
+	}
+	update(false)
+	if skip() {
+		t.Fatal("re-enabling groups required a new client")
+	}
+	second.config.EventIgnoreGroup = true
+	if !second.WAClient.SkipGroupKeyRetry() {
+		t.Fatal("global group filter did not apply to native retries")
+	}
+
+	var wg sync.WaitGroup
+	wg.Go(func() {
+		for i := range 500 {
+			update(i%2 == 0)
+		}
+	})
+	for range 500 {
+		skip()
+	}
+	wg.Wait()
+	if skip() {
+		t.Fatal("callback retained stale settings")
+	}
 }
 
 func TestGroupRecoveryPhone(t *testing.T) {

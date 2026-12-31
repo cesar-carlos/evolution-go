@@ -80,6 +80,12 @@ O exemplo desativa a rejeição e apaga o texto sem alterar o filtro de grupos.
 O corpo inteiro deve ser um objeto. Enviar `null` em vez de um objeto resulta em 400.
 O PUT devolve `message` e o objeto persistido completo em `settings`.
 
+Com `ignoreGroups: true`, a instância também dispensa pedidos de reenvio por
+falta de chave de grupo. A alteração vale para novas decisões após a atualização
+em memória, sem reconectar. Com `EVENT_IGNORE_GROUP=true`, o filtro global
+continua ativo mesmo se a opção local for desligada. A recuperação de mensagens
+individuais permanece ativa. Consulte o [diagnóstico](../../fork/LOGS.md#chave-ausente-em-grupo).
+
 ## Administração por UUID
 
 Volte a usar `GLOBAL_API_KEY`. Substitua `:instanceId` pelo UUID de `data.id`.
