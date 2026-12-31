@@ -1,0 +1,63 @@
+{
+  "version": "0.7.3-cesar.26",
+  "tag": "v0.7.3-cesar.26",
+  "date": "2026-12-31",
+  "commit": "302fe4f3a909bf48b77ed0e3781dfd116de9f04e",
+  "upstream": {
+    "repository": "evolution-foundation/evolution-go",
+    "tag": "0.7.3",
+    "sha": "80d7c72c0727e091425d10f5654b7ccf07e01abe"
+  },
+  "image": "ghcr.io/cesar-carlos/evolution-go",
+  "digest": "sha256:42b5792a440a9ec943923340d673d75b51b414707e69dfa2933cde6df5836a1a",
+  "platforms": [
+    "linux/amd64",
+    "linux/arm64"
+  ],
+  "aliases": [
+    "0.7.3-cesar.26",
+    "sha-302fe4f3a909bf48b77ed0e3781dfd116de9f04e"
+  ],
+  "latest_alias_published": false,
+  "release": "https://github.com/cesar-carlos/evolution-go/releases/tag/v0.7.3-cesar.26",
+  "workflow": "https://github.com/cesar-carlos/evolution-go/actions/runs/52979695842",
+  "previous_release": {
+    "tag": "v0.7.3-cesar.25",
+    "digest": "sha256:992a695bf8b42c9c9e762602be61c075c73603e9fce44f90764775f8f4289542"
+  },
+  "verification": {
+    "status": "verified",
+    "changes": [
+      "https://github.com/cesar-carlos/evolution-go/pull/76"
+    ],
+    "preparation": "https://github.com/cesar-carlos/evolution-go/pull/77",
+    "main_quality": "https://github.com/cesar-carlos/evolution-go/actions/runs/52979422234",
+    "main_quality_result": "success",
+    "release_workflow_result": "success",
+    "image_publication_result": "success",
+    "anonymous_pull": true,
+    "anonymous_pull_platforms": [
+      "linux/amd64",
+      "linux/arm64"
+    ],
+    "anonymous_config": "Docker CLI with a new empty configuration. Anonymous GHCR API for index, manifests and aliases.",
+    "version_and_sha_aliases_match_digest": true,
+    "manifest_revision_version_source_and_upstream_verified": true,
+    "runtime_smoke_checks": [
+      "linux/amd64",
+      "linux/arm64"
+    ],
+    "runtime_smoke_environment": "Native GitHub Actions runners. Additional offline Linux AMD64 checks of the binary hash, newsletter, AppState, native group retry outcomes, late observation, recurrence and session diagnostics, CallReject, chat_read_sync, WhatsMeow b21ef1226cb7, golang.org/x/image v0.49.0 and WebP 1.4.0.",
+    "anonymous_manifest_inspection": true,
+    "release_notes_verified": true,
+    "real_whatsapp_sessions_tested": false
+  },
+  "publication": {
+    "created_at": "2026-12-31T14:14:01Z",
+    "published_at": "2026-12-31T14:19:16Z",
+    "wall_seconds": 315
+  },
+  "migration": {
+    "changes_since_previous_release": "F-041 records native group retry outcomes per client, tracks recurrence with protected references and recognizes eligible late copies for up to five minutes. Phone request limits and hidden-mode protections remain unchanged. No database, session, event or configuration migration is required."
+  }
+}
