@@ -606,3 +606,21 @@ está anexado à [release no GitHub](https://github.com/cesar-carlos/evolution-g
 As imagens Linux AMD64 e ARM64 passaram pelos testes nativos e pelo download
 anônimo por digest. A inspeção do binário AMD64 confirmou os diagnósticos
 de sessão e de reenvio nativo, o WhatsMeow `44638702edd1` e o WebP 1.4.0.
+
+## Release 0.7.3-cesar.25
+
+O [PR #73](https://github.com/cesar-carlos/evolution-go/pull/73) atualiza o
+WhatsMeow para [4008b49ff190](https://github.com/cesar-carlos/whatsmeow/commit/4008b49ff19004c279463d2cafcd77463d8a888f)
+e o leitor de [figurinhas](patches/F-038.md) para `golang.org/x/image v0.49.0`.
+A conversão em PNG conserva a transparência em WebP sem perdas com VP8X e VP8L.
+Animações e arquivos que não puderem ser convertidos mantêm os bytes originais.
+
+O [diagnóstico de canais](patches/F-048.md) diferencia conteúdo ausente,
+aninhado e inválido. A [observação em grupos](patches/F-041.md) acompanha
+reenvios nativos no modo oculto elegível por 35 segundos sem pedir uma
+cópia ao celular. O [AppState](patches/F-049.md) distingue divergências com
+progresso de falhas na mesma versão, sem redefinir coleções automaticamente.
+
+Sem migração de banco, sessão ou configuração. Contratos de eventos e limites
+de reenvio preservados. Para reverter, use o [digest anterior](releases/v0.7.3-cesar.24.json)
+conforme o [guia](DEPLOY.md).
