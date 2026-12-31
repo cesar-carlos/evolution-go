@@ -1,0 +1,63 @@
+{
+  "version": "0.7.3-cesar.25",
+  "tag": "v0.7.3-cesar.25",
+  "date": "2026-12-31",
+  "commit": "f4ecd618c602c881e7e5392549bfc4eacb41a0af",
+  "upstream": {
+    "repository": "evolution-foundation/evolution-go",
+    "tag": "0.7.3",
+    "sha": "80d7c72c0727e091425d10f5654b7ccf07e01abe"
+  },
+  "image": "ghcr.io/cesar-carlos/evolution-go",
+  "digest": "sha256:992a695bf8b42c9c9e762602be61c075c73603e9fce44f90764775f8f4289542",
+  "platforms": [
+    "linux/amd64",
+    "linux/arm64"
+  ],
+  "aliases": [
+    "0.7.3-cesar.25",
+    "sha-f4ecd618c602c881e7e5392549bfc4eacb41a0af"
+  ],
+  "latest_alias_published": false,
+  "release": "https://github.com/cesar-carlos/evolution-go/releases/tag/v0.7.3-cesar.25",
+  "workflow": "https://github.com/cesar-carlos/evolution-go/actions/runs/52967697077",
+  "previous_release": {
+    "tag": "v0.7.3-cesar.24",
+    "digest": "sha256:4c7a809c60a6b0d5e5810dbf9a9e5379dfc1871725137175d2644e0c5e60c820"
+  },
+  "verification": {
+    "status": "verified",
+    "changes": [
+      "https://github.com/cesar-carlos/evolution-go/pull/73"
+    ],
+    "preparation": "https://github.com/cesar-carlos/evolution-go/pull/74",
+    "main_quality": "https://github.com/cesar-carlos/evolution-go/actions/runs/52967496696",
+    "main_quality_result": "success",
+    "release_workflow_result": "success",
+    "image_publication_result": "success",
+    "anonymous_pull": true,
+    "anonymous_pull_platforms": [
+      "linux/amd64",
+      "linux/arm64"
+    ],
+    "anonymous_config": "Docker CLI with a new empty configuration. Anonymous GHCR API for index, manifests and aliases.",
+    "version_and_sha_aliases_match_digest": true,
+    "manifest_revision_version_source_and_upstream_verified": true,
+    "runtime_smoke_checks": [
+      "linux/amd64",
+      "linux/arm64"
+    ],
+    "runtime_smoke_environment": "Native GitHub Actions runners. Additional offline Linux AMD64 checks of the binary hash, newsletter, AppState, group and session diagnostics, CallReject, chat_read_sync, WhatsMeow 4008b49ff190, golang.org/x/image v0.49.0 and WebP 1.4.0.",
+    "anonymous_manifest_inspection": true,
+    "release_notes_verified": true,
+    "real_whatsapp_sessions_tested": false
+  },
+  "publication": {
+    "created_at": "2026-12-31T12:50:07Z",
+    "published_at": "2026-12-31T12:54:09Z",
+    "wall_seconds": 242
+  },
+  "migration": {
+    "changes_since_previous_release": "F-038 preserves transparency for extended lossless WebP stickers. F-041 observes eligible hidden-mode native retries. F-048 classifies newsletter stanzas and F-049 tracks AppState mismatches by client and collection. No database, session, event or configuration migration is required."
+  }
+}
