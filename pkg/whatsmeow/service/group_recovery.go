@@ -42,19 +42,23 @@ func allowMessageRetry(_ *events.Receipt, _ types.MessageID, count int, _ *waE2E
 // One tracker per connected client, shared by its settings snapshots. Retain
 // only routing metadata, never ciphertext, plaintext or key material.
 type groupRecovery struct {
-	owner    *MyClient
-	mu       sync.Mutex
-	active   int
-	attempts map[groupMessageKey]*groupAttempt
-	native   map[groupMessageKey]*nativeObservation
-	send     func(context.Context, types.JID, *waE2E.Message, ...whatsmeow.SendRequestExtra) (whatsmeow.SendResponse, error)
+	owner      *MyClient
+	mu         sync.Mutex
+	active     int
+	attempts   map[groupMessageKey]*groupAttempt
+	native     map[groupMessageKey]*nativeObservation
+	late       map[groupMessageKey]*nativeObservation
+	recurrence groupRecurrence
+	send       func(context.Context, types.JID, *waE2E.Message, ...whatsmeow.SendRequestExtra) (whatsmeow.SendResponse, error)
 }
 
 func newGroupRecovery(m *MyClient) *groupRecovery {
 	return &groupRecovery{
 		owner: m, send: m.WAClient.SendMessage,
-		attempts: make(map[groupMessageKey]*groupAttempt),
-		native:   make(map[groupMessageKey]*nativeObservation),
+		attempts:   make(map[groupMessageKey]*groupAttempt),
+		native:     make(map[groupMessageKey]*nativeObservation),
+		late:       make(map[groupMessageKey]*nativeObservation),
+		recurrence: newGroupRecurrence(),
 	}
 }
 
@@ -75,7 +79,11 @@ func (g *groupRecovery) schedule(evt *events.UndecryptableMessage) {
 		log.LogDebug("[%s] Group recovery skipped reason=ignored_group", m.userID)
 		return
 	}
-	if reason := groupNativeReason(evt); reason != "" {
+	reason := groupNativeReason(evt)
+	if reason != "invalid_group" && reason != "invalid_id" && reason != "invalid_sender" && reason != "outgoing" {
+		g.logRecurrence(info)
+	}
+	if reason != "" {
 		if reason == "unavailable" || reason == "too_old" || reason == "hidden" {
 			g.observeNative(info, reason)
 		} else {
@@ -226,10 +234,10 @@ func (g *groupRecovery) accept(evt *events.Message) bool {
 	g.mu.Lock()
 	a := g.attempts[key]
 	if a == nil || !time.Now().Before(a.expires) {
-		reason := g.matchNativeLocked(key, evt)
+		reason, result := g.matchNativeLocked(key, evt)
 		g.mu.Unlock()
 		if reason != "" {
-			g.logNativeOutcome(reason, true)
+			g.logNativeOutcome(reason, result)
 		}
 		return !phone
 	}
