@@ -18,7 +18,7 @@
 
 | Referência | O que identifica |
 |---|---|
-| [Código 0.7.3-cesar.26](VERSION) | Distingue o pedido de reenvio da [recuperação de mensagens de grupo](docs/fork/LOGS.md#chave-ausente-em-grupo) e reconhece cópias tardias por até cinco minutos. Consulte o [histórico](docs/fork/HISTORY.md#release-073-cesar26) e o [índice de implementações](docs/fork/PATCHES.md) |
+| [Código 0.7.3-cesar.27](VERSION) | Evita pedidos de reenvio por falta de chave em [grupos ignorados](docs/fork/patches/F-041.md#grupos-ignorados). Consulte o [histórico](docs/fork/HISTORY.md#release-073-cesar27) e o [índice de implementações](docs/fork/PATCHES.md) |
 | [Base oficial 0.7.3](.github/upstream-base.json) | Consulte as [mudanças de contrato e migração](docs/fork/UPGRADE-0.7.3.md) |
 | [Registro de 0.7.3-cesar.26](docs/fork/releases/v0.7.3-cesar.26.json) | Imagem verificada para Linux AMD64 e ARM64. Inclui o digest, os testes de publicação e a referência para reversão |
 | [Registro de 0.7.3-cesar.9](docs/fork/releases/v0.7.3-cesar.9.json) | Publicação e implantação verificadas em 2026-12-19. Inclui digest, restauração do backup e comparação das sessões |
