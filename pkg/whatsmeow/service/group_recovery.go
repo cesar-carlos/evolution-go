@@ -52,6 +52,13 @@ type groupRecovery struct {
 	send       func(context.Context, types.JID, *waE2E.Message, ...whatsmeow.SendRequestExtra) (whatsmeow.SendResponse, error)
 }
 
+// Install once before connecting. Both retry paths read the owning client's
+// current settings, even when a settings update replaces the instance.
+func (m *MyClient) initGroupRecovery() {
+	m.groupRecovery = newGroupRecovery(m)
+	m.WAClient.SkipGroupKeyRetry = m.groupRecovery.ignored
+}
+
 func newGroupRecovery(m *MyClient) *groupRecovery {
 	return &groupRecovery{
 		owner: m, send: m.WAClient.SendMessage,

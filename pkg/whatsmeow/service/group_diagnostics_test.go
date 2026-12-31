@@ -17,6 +17,8 @@ func TestGroupRetryDiagnostics(t *testing.T) {
 	l, logs := receiveFixture(t, "one")
 	other, otherLogs := receiveFixture(t, "two")
 	l.LogGroupRetry("missing_sender_key", "submitted", 1, false)
+	l.LogGroupRetry("missing_key_state", "skipped", 0, false)
+	l.LogGroupRetry("missing_sender_key", "skipped", 1, true)
 	l.LogGroupRetry("missing_key_state", "submitted", 2, true)
 	l.LogGroupRetry("missing_sender_key", "send_failed", 4, false)
 	l.LogGroupRetry("private-cause", "private-error", 123456, false)
@@ -24,6 +26,8 @@ func TestGroupRetryDiagnostics(t *testing.T) {
 	got := logs()
 	for _, want := range []string{
 		"INFO [one] Group retry receipt cause=missing_sender_key result=submitted attempt=1 prekey_failed=false",
+		"DEBUG [one] Group retry receipt cause=missing_key_state result=skipped attempt=0 prekey_failed=false",
+		"WARN [one] Group retry receipt cause=missing_sender_key result=skipped attempt=1 prekey_failed=true",
 		"WARN [one] Group retry receipt cause=missing_key_state result=submitted attempt=2 prekey_failed=true",
 		"WARN [one] Group retry receipt cause=missing_sender_key result=send_failed attempt=4",
 		"cause=unknown result=unknown attempt=5",

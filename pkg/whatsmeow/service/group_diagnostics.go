@@ -22,12 +22,14 @@ func (l sessionLogger) LogGroupRetry(cause, result string, attempt int, prekeyFa
 		cause = "unknown"
 	}
 	switch result {
-	case "handler_failed", "identity_failed", "limit", "send_failed", "submitted":
+	case "handler_failed", "identity_failed", "limit", "send_failed", "submitted", "skipped":
 	default:
 		result = "unknown"
 	}
 	write := l.log.LogWarn
-	if result == "submitted" && !prekeyFailed && cause != "unknown" {
+	if result == "skipped" && attempt == 0 && !prekeyFailed && cause != "unknown" {
+		write = l.log.LogDebug
+	} else if result == "submitted" && !prekeyFailed && cause != "unknown" {
 		write = l.log.LogInfo
 	}
 	write("[%s] Group retry receipt cause=%s result=%s attempt=%d prekey_failed=%t", l.id, cause, result, min(5, max(0, attempt)), prekeyFailed)

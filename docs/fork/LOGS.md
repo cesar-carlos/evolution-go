@@ -140,7 +140,12 @@ Desde 0.7.3-cesar.19, `Group message unavailable reason=missing_sender_key`
 em DEBUG indica que faltou a chave do remetente ou o estado necessário
 para ler aquela mensagem. Confira o desfecho no log da instância.
 
-- `reason=ignored_group` respeita o filtro de grupos. Não há pedido ao celular.
+- `reason=ignored_group` indica que o Evolution Go dispensou o pedido ao
+  celular. Até a versão `0.7.3-cesar.26`, o WhatsMeow ainda podia solicitar
+  reenvio ao remetente. Com o [filtro de F-041](patches/F-041.md#grupos-ignorados),
+  procure também `Group retry receipt` em DEBUG com `result=skipped attempt=0`
+  e `prekey_failed=false`. O pedido nativo foi dispensado antes da primeira
+  tentativa. Esse resultado não indica erro nem recuperação da mensagem.
 - `Group recovery waiting for sender retry` aguarda o reenvio nativo.
 - `Group message recovered` em INFO identifica a primeira cópia legível
   com `source=sender` ou `source=primary_device`. Verifique a entrega do

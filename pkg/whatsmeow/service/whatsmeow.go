@@ -478,7 +478,7 @@ func (w whatsmeowService) runClient(run *sessionRun) {
 		passkeyCeremony: w.passkeyCeremony,
 	}
 
-	mycli.groupRecovery = newGroupRecovery(mycli)
+	mycli.initGroupRecovery()
 	mycli.eventHandlerID = mycli.WAClient.AddEventHandler(mycli.myEventHandler)
 
 	// Armazena o MyClient no map para permitir atualizações posteriores
