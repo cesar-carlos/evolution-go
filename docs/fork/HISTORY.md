@@ -657,3 +657,18 @@ está anexado à [release no GitHub](https://github.com/cesar-carlos/evolution-g
 As imagens Linux AMD64 e ARM64 passaram pelos testes nativos e pelo download
 anônimo por digest. A inspeção do binário AMD64 confirmou o WhatsMeow
 `b21ef1226cb7` e os diagnósticos de recibos, recorrência e cópias tardias.
+
+## Release 0.7.3-cesar.27
+
+O [PR #79](https://github.com/cesar-carlos/evolution-go/pull/79) integra o
+[WhatsMeow 67b14b54be7e](https://github.com/cesar-carlos/whatsmeow/commit/67b14b54be7ee43bd095f9aef42ee26aa2417212).
+Com `ignoreGroups` ou `EVENT_IGNORE_GROUP` ativo, a falta de chave ou de
+estado da chave em [grupos ignorados](patches/F-041.md#grupos-ignorados)
+deixa de gerar pedidos de reenvio ao remetente. A opção por instância pode
+mudar sem reconexão. O [log em DEBUG](LOGS.md#chave-ausente-em-grupo)
+registra a dispensa antes da contagem de tentativas.
+
+A recuperação de mensagens individuais, as confirmações do protocolo e a
+distribuição de chaves continuam ativas. Sem migração de banco, sessão ou
+configuração. Para reverter, use o [digest anterior](releases/v0.7.3-cesar.26.json)
+conforme o [guia](DEPLOY.md).
