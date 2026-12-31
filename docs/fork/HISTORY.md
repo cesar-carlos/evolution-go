@@ -649,3 +649,11 @@ O modo oculto continua sem pedido adicional ao celular.
 Sem migração de banco, sessão ou configuração. Contratos de eventos e limites
 de reenvio preservados. Para reverter, use o [digest anterior](releases/v0.7.3-cesar.25.json)
 conforme o [guia](DEPLOY.md).
+
+A [CI da main](https://github.com/cesar-carlos/evolution-go/actions/runs/52979422234)
+e a [publicação](https://github.com/cesar-carlos/evolution-go/actions/runs/52979695842)
+passaram. O [registro de verificação](releases/v0.7.3-cesar.26.json) também
+está anexado à [release no GitHub](https://github.com/cesar-carlos/evolution-go/releases/tag/v0.7.3-cesar.26).
+As imagens Linux AMD64 e ARM64 passaram pelos testes nativos e pelo download
+anônimo por digest. A inspeção do binário AMD64 confirmou o WhatsMeow
+`b21ef1226cb7` e os diagnósticos de recibos, recorrência e cópias tardias.
