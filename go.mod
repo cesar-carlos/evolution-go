@@ -2,7 +2,7 @@ module github.com/evolution-foundation/evolution-go
 
 // Fork of 64f7de68a738 with interactive, status ACK, pq_count, identity, group key,
 // hosted session fixes and per-client decryption diagnostics.
-replace go.mau.fi/whatsmeow => github.com/cesar-carlos/whatsmeow v0.0.0-20261230212741-44638702edd1
+replace go.mau.fi/whatsmeow => github.com/cesar-carlos/whatsmeow v0.0.0-20261231122825-4008b49ff190
 
 go 1.26.0
 
@@ -29,7 +29,7 @@ require (
 	go.mau.fi/util v0.12.0
 	go.mau.fi/whatsmeow v0.0.0-20261222190848-64f7de68a738
 	golang.org/x/exp v0.0.0-20261214193729-c46b427933ef
-	golang.org/x/image v0.0.0-20211028202545-6944b10bf410
+	golang.org/x/image v0.49.0
 	golang.org/x/net v0.65.0
 	google.golang.org/protobuf v1.36.12
 	gopkg.in/natefinch/lumberjack.v2 v2.2.1

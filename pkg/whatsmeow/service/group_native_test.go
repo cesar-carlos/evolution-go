@@ -32,7 +32,7 @@ func TestGroupRecoveryNativeReasons(t *testing.T) {
 			"outgoing":            func(v *events.UndecryptableMessage) { v.Info.IsFromMe = true },
 			"edit":                func(v *events.UndecryptableMessage) { v.Info.Edit = types.EditAttributeMessageEdit },
 			"unsupported_stanza":  func(v *events.UndecryptableMessage) { v.Info.StanzaTag = "private-stanza" },
-			"hidden":              func(v *events.UndecryptableMessage) { v.DecryptFailMode = events.DecryptFailHide },
+			"unknown_mode":        func(v *events.UndecryptableMessage) { v.DecryptFailMode = "private-mode" },
 			"view_once":           func(v *events.UndecryptableMessage) { v.UnavailableType = events.UnavailableTypeViewOnce },
 			"special_unavailable": func(v *events.UndecryptableMessage) { v.UnavailableType = "private-type" },
 		} {
@@ -45,6 +45,44 @@ func TestGroupRecoveryNativeReasons(t *testing.T) {
 		}
 		if len(m.groupRecovery.native) != 0 || m.groupRecovery.active != 0 || strings.Contains(groupLogs(t, m), "private") {
 			t.Fatal("unexpected observation or identifying log")
+		}
+	})
+}
+
+func TestGroupRecoveryHiddenPassiveOnly(t *testing.T) {
+	runGroupTest(t, func(t *testing.T, m *MyClient, e *events.UndecryptableMessage, c *editWebhookCapture) {
+		g := m.groupRecovery
+		g.send = func(context.Context, types.JID, *waE2E.Message, ...whatsmeow.SendRequestExtra) (whatsmeow.SendResponse, error) {
+			t.Error("hidden message triggered phone request")
+			return whatsmeow.SendResponse{}, nil
+		}
+		e.DecryptFailMode = events.DecryptFailHide
+		special := *e
+		special.UnavailableType = events.UnavailableTypeViewOnce
+		g.schedule(&special)
+		if len(g.native) != 0 || groupNativeReason(&special) != "view_once" {
+			t.Fatal("hidden mode overrode view-once exclusion")
+		}
+		m.myEventHandler(e)
+		synctest.Wait()
+		if len(g.native) != 1 || len(g.attempts) != 0 {
+			t.Fatal("expected only a passive observation")
+		}
+		msg := &events.Message{Info: e.Info, Message: &waE2E.Message{Conversation: new("private")}, IsViewOnce: true}
+		if !g.accept(msg) || len(g.native) != 1 {
+			t.Fatal("view once completed observation or changed routing")
+		}
+		msg.IsViewOnce = false
+		if !g.accept(msg) {
+			t.Fatal("blocked sender copy")
+		}
+		e.Info.ID = "another"
+		g.schedule(e)
+		time.Sleep(nativeObservationWindow + time.Second)
+		synctest.Wait()
+		logs := groupLogs(t, m)
+		if !strings.Contains(logs, "reason=hidden result=readable") || !strings.Contains(logs, "reason=hidden result=not_observed") || strings.Contains(logs, "private") || len(g.native) != 0 || len(c.data) != 0 || m.run.retryRequested.Load() {
+			t.Fatal("incorrect outcome or side effects")
 		}
 	})
 }

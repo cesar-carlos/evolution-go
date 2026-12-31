@@ -1,6 +1,8 @@
 package whatsmeow_service
 
 import (
+	"sync/atomic"
+
 	"go.mau.fi/whatsmeow"
 	waLog "go.mau.fi/whatsmeow/util/log"
 
@@ -11,8 +13,9 @@ import (
 // element. Never infer the instance from adjacent process-wide log entries.
 type sessionLogger struct {
 	clientStatusLogger
-	id  string
-	log *logger_wrapper.Logger
+	id              string
+	log             *logger_wrapper.Logger
+	newsletterTotal *atomic.Uint64
 }
 
 var _ whatsmeow.SessionDecryptionLogger = sessionLogger{}
@@ -20,7 +23,9 @@ var _ whatsmeow.SessionDecryptionLogger = sessionLogger{}
 func newSessionLogger(id string, log *logger_wrapper.Logger, base waLog.Logger) sessionLogger {
 	return sessionLogger{
 		clientStatusLogger: clientStatusLogger{Logger: base, groupRecovery: true, debug: log.LogDebug},
-		id:                 id, log: log,
+		id:                 id,
+		log:                log,
+		newsletterTotal:    new(atomic.Uint64),
 	}
 }
 
