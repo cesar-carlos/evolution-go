@@ -18,7 +18,7 @@
 
 | Referência | O que identifica |
 |---|---|
-| [Código 0.7.3-cesar.24](VERSION) | Identifica o [resultado da descriptografia por instância](docs/fork/LOGS.md#descriptografia-por-instância) e acompanha o [reenvio nativo em grupos](docs/fork/LOGS.md#chave-ausente-em-grupo). Consulte o [histórico](docs/fork/HISTORY.md#release-073-cesar24) e o [índice de implementações](docs/fork/PATCHES.md) |
+| [Código 0.7.3-cesar.25](VERSION) | Corrige [figurinhas transparentes](docs/fork/LOGS.md#figurinhas) e melhora o diagnóstico de canais, grupos e [AppState](docs/fork/LOGS.md#progresso-de-appstate). Consulte o [histórico](docs/fork/HISTORY.md#release-073-cesar25) e o [índice de implementações](docs/fork/PATCHES.md) |
 | [Base oficial 0.7.3](.github/upstream-base.json) | Consulte as [mudanças de contrato e migração](docs/fork/UPGRADE-0.7.3.md) |
 | [Registro de 0.7.3-cesar.24](docs/fork/releases/v0.7.3-cesar.24.json) | Imagem verificada para Linux AMD64 e ARM64. Inclui o digest, os testes de publicação e a referência para reversão |
 | [Registro de 0.7.3-cesar.9](docs/fork/releases/v0.7.3-cesar.9.json) | Publicação e implantação verificadas em 2026-12-19. Inclui digest, restauração do backup e comparação das sessões |
