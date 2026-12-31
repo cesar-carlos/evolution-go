@@ -632,3 +632,20 @@ está anexado à [release no GitHub](https://github.com/cesar-carlos/evolution-g
 Os testes nativos e o download anônimo por digest passaram em Linux AMD64
 e ARM64. O binário AMD64 contém os diagnósticos de canais, grupos e AppState,
 o WhatsMeow `4008b49ff190` e o pacote `golang.org/x/image v0.49.0`.
+
+## Release 0.7.3-cesar.26
+
+O [PR #76](https://github.com/cesar-carlos/evolution-go/pull/76) integra o
+[WhatsMeow b21ef1226cb7](https://github.com/cesar-carlos/whatsmeow/commit/b21ef1226cb7913cdd0cfd9dcd7d119ef75a8d5b).
+O [diagnóstico de grupos](patches/F-041.md) distingue a falta da chave
+do remetente da falta de um estado específico e informa o resultado local
+do pedido de reenvio. Só uma cópia legível confirma a recuperação.
+
+A observação passiva libera a vaga inicial aos 35 segundos e pode reconhecer
+cópias tardias por até cinco minutos desde a falha. Os [logs](LOGS.md#chave-ausente-em-grupo)
+contam ocorrências por grupo e remetente com referências protegidas por sessão.
+O modo oculto continua sem pedido adicional ao celular.
+
+Sem migração de banco, sessão ou configuração. Contratos de eventos e limites
+de reenvio preservados. Para reverter, use o [digest anterior](releases/v0.7.3-cesar.25.json)
+conforme o [guia](DEPLOY.md).
