@@ -24,12 +24,14 @@ func groupNativeReason(evt *events.UndecryptableMessage) string {
 		return "edit"
 	case info.StanzaTag != "message":
 		return "unsupported_stanza"
-	case evt.DecryptFailMode != events.DecryptFailShow:
-		return "hidden"
 	case evt.UnavailableType == events.UnavailableTypeViewOnce:
 		return "view_once"
 	case evt.UnavailableType != events.UnavailableTypeUnknown:
 		return "special_unavailable"
+	case evt.DecryptFailMode == events.DecryptFailHide:
+		return "hidden"
+	case evt.DecryptFailMode != events.DecryptFailShow:
+		return "unknown_mode"
 	case evt.IsUnavailable:
 		return "unavailable"
 	case !info.Timestamp.IsZero() && time.Since(info.Timestamp) > groupMaxAge:

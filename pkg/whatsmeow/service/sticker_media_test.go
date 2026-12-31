@@ -92,3 +92,47 @@ func TestOtherDownloadedMedia(t *testing.T) {
 		t.Fatal("non-sticker modified")
 	}
 }
+
+func TestTransparentExtendedLosslessSticker(t *testing.T) {
+	img := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	copy(img.Pix, []byte{0, 0, 0, 0, 128, 0, 0, 128, 0, 255, 0, 255, 0, 0, 255, 255})
+	frame, err := codec.EncodeLosslessRGBA(img)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(frame[12:16]) != "VP8L" {
+		t.Fatal("expected VP8L fixture")
+	}
+	// VP8L carries its alpha internally even when VP8X indicates transparency.
+	raw := append([]byte("RIFF0000WEBPVP8X"), 10, 0, 0, 0, 16, 0, 0, 0, 1, 0, 0, 1, 0, 0)
+	raw = append(raw, frame[12:]...)
+	binary.LittleEndian.PutUint32(raw[4:], uint32(len(raw)-8))
+	if stickerFormat(raw) != "extended_alpha" {
+		t.Fatal("wrong format")
+	}
+	data, ext, mime, err := stickerMedia(raw)
+	if err != nil || ext != ".png" || mime != "image/png" {
+		t.Fatalf("conversion: %s %s %v", ext, mime, err)
+	}
+	got, err := png.Decode(bytes.NewReader(data))
+	if err != nil || got.Bounds() != img.Bounds() {
+		t.Fatal("wrong output dimensions")
+	}
+	for y := range 2 {
+		for x := range 2 {
+			_, _, _, a := got.At(x, y).RGBA()
+			_, _, _, want := img.At(x, y).RGBA()
+			if a != want {
+				t.Errorf("alpha at %d,%d got %d want %d", x, y, a, want)
+			}
+		}
+	}
+}
+
+func TestStickerDiagnosticUsesFixedCategories(t *testing.T) {
+	raw := []byte("RIFF0000WEBPprivate!")
+	binary.LittleEndian.PutUint32(raw[4:], uint32(len(raw)-8))
+	if stickerFormat(raw) != "other" || stickerFormat(raw[:19]) != "unknown" || stickerFormat(append(raw, 0)) != "size_mismatch" {
+		t.Fatal("unexpected header classification")
+	}
+}

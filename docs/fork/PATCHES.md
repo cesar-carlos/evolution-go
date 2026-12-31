@@ -213,6 +213,14 @@ e o [guia do domínio](../wiki/README.md).
 
 [Sessão anterior e falha de leitura](patches/F-047.md) · [WhatsMeow](https://github.com/cesar-carlos/whatsmeow/pull/2) · [Logs por cliente](../../pkg/whatsmeow/service/session_diagnostics.go) · [libsignal](../../cmd/evolution-go/signal_diagnostics.go) · [Guia](LOGS.md#descriptografia-por-instância)
 
+## F-048 — Eventos de canal sem conteúdo utilizável
+
+[Newsletter e revogação](patches/F-048.md) · [WhatsMeow](https://github.com/cesar-carlos/whatsmeow/blob/4008b49ff19004c279463d2cafcd77463d8a888f/newsletter_diagnostics.go) · [Diagnóstico](../../pkg/whatsmeow/service/receive_diagnostics.go) · [Guia](LOGS.md#canais-do-whatsapp)
+
+## F-049 — Progresso de AppState por coleção
+
+[AppState e LTHash](patches/F-049.md) · [WhatsMeow](https://github.com/cesar-carlos/whatsmeow/blob/4008b49ff19004c279463d2cafcd77463d8a888f/appstate/progress.go) · [Testes](../../pkg/whatsmeow/service/receive_diagnostics_test.go) · [Guia](LOGS.md#progresso-de-appstate)
+
 ## Histórico por etapa
 
 ### [Cobertura da auditoria dos 31 commits](HISTORY.md#cobertura-da-auditoria-dos-31-commits)

@@ -151,12 +151,19 @@ para ler aquela mensagem. Confira o desfecho no log da instância.
 
 Com a revisão de [F-041](patches/F-041.md#observação-do-reenvio-nativo-em-30122026),
 `native retry only` inclui o motivo do bloqueio do pedido ao celular.
-Em `reason=unavailable` ou `reason=too_old` (mais de 14 dias),
+Na versão `0.7.3-cesar.24`, em `reason=unavailable` ou `reason=too_old` (mais de 14 dias),
 `observation=started` abre uma janela de 35 segundos. `result=readable`
 confirma uma cópia legível. `result=not_observed` indica apenas que nenhuma
 cópia foi observada nesse período. O recebimento posterior continua possível.
 `observation=skipped` identifica exclusões como edição ou visualização única.
 `observation=capacity` indica que os oito observadores já estavam ocupados.
+
+A revisão de 31/12/2026 também observa `reason=hidden` quando o modo
+recebido é exatamente `hide` e as demais restrições permitem. Modos
+desconhecidos geram `reason=unknown_mode observation=skipped`. Visualização
+única e indisponibilidade especial têm prioridade sobre o modo. Nenhum
+desses casos dispara pedido ao celular. Antes dessa revisão, `hidden`
+também incluía valores desconhecidos.
 
 Preserve a sessão e as chaves existentes. A cópia do celular não reconstitui
 a chave ausente e não garante a recuperação de outras mensagens.
@@ -174,3 +181,47 @@ por aparelho. Um dispositivo vinculado pode pedir outra cópia depois da
 entrega ao contato. Evite duplicar o envio pelo ERP ou apagar a sessão por
 esse aviso isolado. Ao compartilhar o diagnóstico, omita identificadores,
 chaves e conteúdo das mensagens.
+
+## Canais do WhatsApp
+
+Em [F-048](patches/F-048.md), `Newsletter skipped` registra a categoria de
+`stanza`, de edição e a causa. O contador `client_total` soma as ocorrências
+desde a criação do cliente. Uma publicação válida passa normalmente pelo
+despacho de mensagens, inclusive quando a assinatura é `MESSAGE`.
+
+- `missing_content` indica corpo nulo. Só a combinação com `stanza=message`
+  e `edit=revoke` vai para DEBUG. A marca de revogação vem do protocolo.
+- `nested_content`, `unexpected_type` e `invalid_protobuf` ficam em WARN.
+  Investigue recorrência e compatibilidade do formato. Não registre o corpo
+  nem assuma que seja uma exclusão ou que a publicação tenha sido entregue.
+- A ausência do elemento `plaintext` e um elemento com bytes vazios são
+  caminhos diferentes, preservados como antes.
+
+## Figurinhas
+
+[Formato e conversão](patches/F-038.md). O aviso `Sticker conversion failed`
+mantém o arquivo original. Compare `bytes` com o tamanho do download.
+`format` descreve o cabeçalho, sem afirmar que a imagem inteira é válida.
+`extended_alpha` indica transparência sinalizada no VP8X. Uma animação
+reconhecida continua em WebP. Confira o resultado do webhook separadamente.
+
+## Progresso de AppState
+
+Em [F-049](patches/F-049.md), consulte a mesma instância e `collection`.
+Os contadores ficam em memória por cliente, limitados às cinco coleções
+conhecidas. A troca do cliente reinicia os contadores.
+
+| Registro | Interpretação e procedimento |
+|---|---|
+| `stored_mismatch` | O patch passou pela política de validação e foi gravado com divergência de LTHash. Acompanhe a versão. |
+| `check_consistency` | Três ou mais divergências em versões consecutivas. Compare as configurações sincronizadas com o aparelho. |
+| `fetch_failed` ou `apply_failed` | Falha na consulta ou no processamento. A versão é o último ponto concluído na tentativa. Verifique rede, limite remoto e gravação. |
+| `review_resync` | Três ou mais falhas na mesma versão. Avalie somente a coleção afetada após eliminar falhas transitórias. |
+| `check_version` | Gravação de patch sem avanço depois de uma versão conhecida. Confira repetição ou regressão. |
+| `progress` | Patch normal ou snapshot concluído após alertas. Confira a versão e o estado no dispositivo. |
+
+Uma consulta sem atualizações não é falha. A ressincronização completa
+com `FetchAppState` remove a versão local antes de buscar o snapshot.
+Exija evidência de inconsistência persistente, backup validado e janela
+de manutenção antes de considerar essa intervenção. Não há redefinição
+automática, alteração das verificações ou necessidade de excluir a sessão.

@@ -19,9 +19,38 @@ func (m *MyClient) prepareDownloadedMedia(raw []byte, expected int64, sticker bo
 	}
 	data, ext, mime, err := stickerMedia(raw)
 	if err != nil {
-		m.loggerWrapper.GetLogger(m.userID).LogWarn("[%s] Sticker conversion failed, keeping raw WebP: %v", m.userID, err)
+		m.loggerWrapper.GetLogger(m.userID).LogWarn("[%s] Sticker conversion failed, keeping original format=%s bytes=%d", m.userID, stickerFormat(raw), len(raw))
 	}
 	return data, ext, mime
+}
+
+// Keep untrusted FourCCs and decoder errors out of the diagnostic.
+func stickerFormat(b []byte) string {
+	if len(b) < 20 || string(b[:4]) != "RIFF" || string(b[8:12]) != "WEBP" {
+		return "unknown"
+	}
+	if int64(binary.LittleEndian.Uint32(b[4:])) != int64(len(b)-8) {
+		return "size_mismatch"
+	}
+	switch string(b[12:16]) {
+	case "VP8 ":
+		return "vp8"
+	case "VP8L":
+		return "vp8l"
+	case "VP8X":
+		if len(b) < 30 || binary.LittleEndian.Uint32(b[16:]) != 10 {
+			return "invalid_header"
+		}
+		if b[20]&2 != 0 {
+			return "animation"
+		}
+		if b[20]&16 != 0 {
+			return "extended_alpha"
+		}
+		return "extended"
+	default:
+		return "other"
+	}
 }
 
 // Preserve animations. The static decoder does not support animation frames.

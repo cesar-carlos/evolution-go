@@ -76,7 +76,7 @@ func (g *groupRecovery) schedule(evt *events.UndecryptableMessage) {
 		return
 	}
 	if reason := groupNativeReason(evt); reason != "" {
-		if reason == "unavailable" || reason == "too_old" {
+		if reason == "unavailable" || reason == "too_old" || reason == "hidden" {
 			g.observeNative(info, reason)
 		} else {
 			log.LogWarn("[%s] Group sender key unavailable, native retry only reason=%s observation=skipped", m.userID, reason)
