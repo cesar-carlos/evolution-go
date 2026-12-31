@@ -187,7 +187,7 @@ e o [guia do domínio](../wiki/README.md).
 
 ## F-041 — Chave ausente em mensagens de grupo
 
-[Recuperação e limites](patches/F-041.md) · [Pedido ao celular](../../pkg/whatsmeow/service/group_recovery.go) · [Reenvio nativo](../../pkg/whatsmeow/service/group_native.go) · [Testes](../../pkg/whatsmeow/service/group_recovery_test.go) · [Observação](../../pkg/whatsmeow/service/group_native_test.go) · [Guia](LOGS.md#chave-ausente-em-grupo)
+[Recuperação e limites](patches/F-041.md) · [Pedido ao celular](../../pkg/whatsmeow/service/group_recovery.go) · [Reenvio nativo](../../pkg/whatsmeow/service/group_native.go) · [Recorrência e recibos](../../pkg/whatsmeow/service/group_diagnostics.go) · [Testes](../../pkg/whatsmeow/service/group_recovery_test.go) · [Observação](../../pkg/whatsmeow/service/group_native_test.go) · [Cópias tardias](../../pkg/whatsmeow/service/group_late_test.go) · [Guia](LOGS.md#chave-ausente-em-grupo)
 
 ## F-042 — Limpeza automática após atualização
 

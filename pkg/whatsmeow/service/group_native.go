@@ -47,10 +47,10 @@ func groupNativeReason(evt *events.UndecryptableMessage) string {
 const nativeObservationWindow = groupRetryDelay + groupResponseWait
 
 type nativeObservation struct {
-	sender, alt types.JID
-	reason      string
-	expires     time.Time
-	done        chan struct{}
+	sender, alt         types.JID
+	reason              string
+	checkpoint, expires time.Time
+	done                chan struct{}
 }
 
 func (g *groupRecovery) observeNative(info types.MessageInfo, reason string) {
@@ -59,7 +59,10 @@ func (g *groupRecovery) observeNative(info types.MessageInfo, reason string) {
 	now := time.Now()
 	g.mu.Lock()
 	a := g.attempts[key]
-	if g.native[key] != nil || (a != nil && now.Before(a.expires)) {
+	if old := g.nativeLocked(key); old != nil && !now.Before(old.expires) {
+		g.stopNativeLocked(key)
+	}
+	if g.nativeLocked(key) != nil || (a != nil && now.Before(a.expires)) {
 		g.mu.Unlock()
 		return
 	}
@@ -68,59 +71,117 @@ func (g *groupRecovery) observeNative(info types.MessageInfo, reason string) {
 		m.loggerWrapper.GetLogger(m.userID).LogWarn("[%s] Group sender key unavailable, native retry only reason=%s observation=capacity", m.userID, reason)
 		return
 	}
+	// Reserve the worker before publishing its slot. Shutdown can reject
+	// new work even after the event handler has already started.
+	run := m.run
+	if run != nil && !run.beginWork() {
+		g.mu.Unlock()
+		return
+	}
 	w := &nativeObservation{
 		sender: info.Sender.ToNonAD(), alt: info.SenderAlt.ToNonAD(),
-		reason: reason, expires: now.Add(nativeObservationWindow), done: make(chan struct{}),
+		reason: reason, checkpoint: now.Add(nativeObservationWindow), expires: now.Add(groupRetention), done: make(chan struct{}),
 	}
 	g.native[key] = w
 	g.mu.Unlock()
 
 	m.loggerWrapper.GetLogger(m.userID).LogWarn("[%s] Group sender key unavailable, native retry only reason=%s observation=started", m.userID, reason)
-	m.async(func() {
-		select {
-		case <-w.done:
-			return
-		case <-m.runtimeContext().Done():
-		case <-time.After(time.Until(w.expires)):
+	go func() {
+		if run != nil {
+			defer run.workers.Done()
 		}
-		g.mu.Lock()
-		if g.native[key] != w {
-			g.mu.Unlock()
-			return
-		}
+		g.waitNative(key, w)
+	}()
+}
+
+// Release the short-window slot after 35s. A late observation only retains
+// routing metadata and its cancelable worker, never a phone request slot.
+func (g *groupRecovery) waitNative(key groupMessageKey, w *nativeObservation) {
+	m := g.owner
+	select {
+	case <-w.done:
+		return
+	case <-m.runtimeContext().Done():
+	case <-time.After(time.Until(w.checkpoint)):
+	}
+	current := m.run.current() && !g.ignored()
+	g.mu.Lock()
+	if g.native[key] != w {
+		g.mu.Unlock()
+		return
+	}
+	if !current || len(g.late) >= groupMaxTracked {
 		g.stopNativeLocked(key)
 		g.mu.Unlock()
-		g.logNativeOutcome(reason, false)
-	})
+		if current {
+			g.logNativeOutcome(w.reason, "capacity")
+		}
+		return
+	}
+	delete(g.native, key)
+	g.late[key] = w
+	g.mu.Unlock()
+	g.logNativeOutcome(w.reason, "pending")
+	select {
+	case <-w.done:
+		return
+	case <-m.runtimeContext().Done():
+	case <-time.After(time.Until(w.expires)):
+	}
+	g.mu.Lock()
+	if g.late[key] != w {
+		g.mu.Unlock()
+		return
+	}
+	g.stopNativeLocked(key)
+	g.mu.Unlock()
+	g.logNativeOutcome(w.reason, "expired")
+}
+
+func (g *groupRecovery) nativeLocked(key groupMessageKey) *nativeObservation {
+	if w := g.native[key]; w != nil {
+		return w
+	}
+	return g.late[key]
 }
 
 func (g *groupRecovery) stopNativeLocked(key groupMessageKey) {
-	if w := g.native[key]; w != nil {
+	if w := g.nativeLocked(key); w != nil {
 		delete(g.native, key)
+		delete(g.late, key)
 		close(w.done)
 	}
 }
 
-func (g *groupRecovery) matchNativeLocked(key groupMessageKey, evt *events.Message) string {
-	w := g.native[key]
-	if w == nil || !time.Now().Before(w.expires) || evt.UnavailableRequestID != "" ||
+func (g *groupRecovery) matchNativeLocked(key groupMessageKey, evt *events.Message) (string, string) {
+	w := g.nativeLocked(key)
+	now := time.Now()
+	if w == nil || !now.Before(w.expires) || evt.UnavailableRequestID != "" ||
 		!evt.Info.IsGroup || evt.Info.StanzaTag != "message" || evt.IsViewOnce || evt.IsViewOnceV2 || evt.IsViewOnceV2Extension ||
 		!sameGroupSender(evt.Info, w.sender, w.alt) || !hasGroupContent(evt.Message) {
-		return ""
+		return "", ""
 	}
 	g.stopNativeLocked(key)
-	return w.reason
+	if !now.Before(w.checkpoint) {
+		return w.reason, "late"
+	}
+	return w.reason, "early"
 }
 
-func (g *groupRecovery) logNativeOutcome(reason string, observed bool) {
+func (g *groupRecovery) logNativeOutcome(reason, outcome string) {
 	m := g.owner
 	if !m.run.current() || g.ignored() {
 		return
 	}
 	log := m.loggerWrapper.GetLogger(m.userID)
-	if observed {
-		log.LogInfo("[%s] Group message recovered source=sender mode=native_only reason=%s result=readable", m.userID, reason)
-	} else {
-		log.LogWarn("[%s] Group recovery mode=native_only reason=%s result=not_observed window=%s", m.userID, reason, nativeObservationWindow)
+	switch outcome {
+	case "early", "late":
+		log.LogInfo("[%s] Group message recovered source=sender mode=native_only reason=%s result=readable timing=%s", m.userID, reason, outcome)
+	case "pending":
+		log.LogInfo("[%s] Group recovery mode=native_only reason=%s result=not_observed window=%s observation=continued", m.userID, reason, nativeObservationWindow)
+	case "capacity":
+		log.LogWarn("[%s] Group recovery mode=native_only reason=%s result=not_observed window=%s observation=capacity", m.userID, reason, nativeObservationWindow)
+	case "expired":
+		log.LogWarn("[%s] Group recovery mode=native_only reason=%s result=not_observed window=%s observation=expired", m.userID, reason, groupRetention)
 	}
 }

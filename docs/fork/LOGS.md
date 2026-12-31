@@ -165,6 +165,33 @@ desconhecidos geram `reason=unknown_mode observation=skipped`. Visualização
 desses casos dispara pedido ao celular. Antes dessa revisão, `hidden`
 também incluía valores desconhecidos.
 
+### Diagnóstico após a versão 0.7.3-cesar.25
+
+1. Consulte o log da instância. Em `Group retry receipt`, a causa
+   `missing_sender_key` indica que faltou a chave do remetente.
+   `missing_key_state` indica que faltou o estado da chave solicitada.
+   O pedido pode parar no processamento do evento (`handler_failed`), na
+   preparação da identidade (`identity_failed`), no envio (`send_failed`)
+   ou no limite (`limit`). A tentativa vale 0 antes da contagem, 1 a 4 nos
+   pedidos e 5 ao atingir o limite. Mesmo com `prekey_failed=true`, a
+   biblioteca pode enviar o pedido. `submitted` confirma só o envio local.
+2. Em `Group recovery`, `window=35s observation=continued` é uma etapa
+   intermediária. Para `hidden`, `unavailable` e `too_old` elegíveis, a
+   observação passiva pode durar até cinco minutos desde a primeira falha.
+   `observation=capacity` indica limite de espaço. `observation=expired`
+   indica que o prazo acabou sem identificar cópia legível. Uma cópia ainda
+   pode chegar depois. Nenhum desses registros comprova perda definitiva.
+3. Em `Group message recovered`, procure `result=readable` no modo nativo.
+   `timing=early` indica leitura antes de 35 segundos. `timing=late` cobre o
+   intervalo de 35 segundos até antes dos cinco minutos. Verifique o webhook
+   separadamente. Horários próximos, por si só, não vinculam um recibo a
+   uma mensagem quando há falhas simultâneas.
+4. Em `Group key failure`, compare `group_ref` e `sender_ref` na mesma
+   sessão. O segundo identificador vale só dentro daquele grupo. Os campos
+   `group_events` e `sender_events` contam ocorrências em janelas de cinco
+   minutos, inclusive falhas repetidas da mesma mensagem. Podem reiniciar por
+   limite de memória. As referências mudam ao recriar o cliente.
+
 Preserve a sessão e as chaves existentes. A cópia do celular não reconstitui
 a chave ausente e não garante a recuperação de outras mensagens.
 

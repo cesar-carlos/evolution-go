@@ -1,8 +1,8 @@
 module github.com/evolution-foundation/evolution-go
 
 // Fork of 64f7de68a738 with interactive, status ACK, pq_count, identity, group key,
-// hosted session fixes and per-client decryption diagnostics.
-replace go.mau.fi/whatsmeow => github.com/cesar-carlos/whatsmeow v0.0.0-20261231122825-4008b49ff190
+// hosted session fixes, per-client decryption and group retry diagnostics.
+replace go.mau.fi/whatsmeow => github.com/cesar-carlos/whatsmeow v0.0.0-20261231131207-b21ef1226cb7
 
 go 1.26.0
 
