@@ -624,3 +624,11 @@ progresso de falhas na mesma versão, sem redefinir coleções automaticamente.
 Sem migração de banco, sessão ou configuração. Contratos de eventos e limites
 de reenvio preservados. Para reverter, use o [digest anterior](releases/v0.7.3-cesar.24.json)
 conforme o [guia](DEPLOY.md).
+
+A [CI da main](https://github.com/cesar-carlos/evolution-go/actions/runs/52967496696)
+e a [publicação](https://github.com/cesar-carlos/evolution-go/actions/runs/52967697077)
+passaram. O [registro de verificação](releases/v0.7.3-cesar.25.json) também
+está anexado à [release no GitHub](https://github.com/cesar-carlos/evolution-go/releases/tag/v0.7.3-cesar.25).
+Os testes nativos e o download anônimo por digest passaram em Linux AMD64
+e ARM64. O binário AMD64 contém os diagnósticos de canais, grupos e AppState,
+o WhatsMeow `4008b49ff190` e o pacote `golang.org/x/image v0.49.0`.
