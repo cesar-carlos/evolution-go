@@ -672,3 +672,12 @@ A recuperação de mensagens individuais, as confirmações do protocolo e a
 distribuição de chaves continuam ativas. Sem migração de banco, sessão ou
 configuração. Para reverter, use o [digest anterior](releases/v0.7.3-cesar.26.json)
 conforme o [guia](DEPLOY.md).
+
+### Evidência da publicação 0.7.3-cesar.27
+
+A [release](https://github.com/cesar-carlos/evolution-go/releases/tag/v0.7.3-cesar.27) e o
+[registro de verificação](releases/v0.7.3-cesar.27.json) identificam a
+imagem obtida anonimamente por digest para Linux AMD64 e ARM64. A
+[publicação](https://github.com/cesar-carlos/evolution-go/actions/runs/52990036263)
+validou as duas arquiteturas. A inspeção do binário AMD64 confirmou a
+revisão do WhatsMeow com o filtro de reenvio em grupos ignorados.
